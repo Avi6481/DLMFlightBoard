@@ -9,9 +9,7 @@
 namespace UI::Style
 {
 
-namespace {
-
-bool ParseHex(const std::string& s, uint32_t& out) {
+static bool ParseHex(const std::string& s, uint32_t& out) {
     std::string h = Trim(s);
     if (!h.empty() && h[0] == '#') h = h.substr(1);
     if (h.size() != 6) return false;
@@ -30,8 +28,6 @@ struct FloatField {
     const char* Name;
     float* Ptr;
 };
-
-}  // namespace
 
 bool LoadStyle(const std::wstring& path, Style& s, std::wstring& err) {
     std::string text;

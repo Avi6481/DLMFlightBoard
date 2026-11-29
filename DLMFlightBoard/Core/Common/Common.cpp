@@ -84,12 +84,10 @@ void Log(const wchar_t* fmt, ...) {
 
 // ------------------------------------------------------------------ clock
 
-namespace {
-std::mutex g_ClockMutex;
-bool g_Fixed = false;
-double g_FixedValue = 0;
-double g_Offset = 0;
-}
+static std::mutex s_ClockMutex;
+static bool s_Fixed = false;
+static double s_FixedValue = 0;
+static double s_Offset = 0;
 
 double AppClock::RealNow() {
     using namespace std::chrono;
@@ -97,29 +95,29 @@ double AppClock::RealNow() {
 }
 
 double AppClock::Now() {
-    std::lock_guard<std::mutex> lock(g_ClockMutex);
-    return g_Fixed ? g_FixedValue : RealNow() + g_Offset;
+    std::lock_guard<std::mutex> lock(s_ClockMutex);
+    return s_Fixed ? s_FixedValue : RealNow() + s_Offset;
 }
 
 void AppClock::SetOffset(double seconds) {
-    std::lock_guard<std::mutex> lock(g_ClockMutex);
-    g_Offset = seconds;
+    std::lock_guard<std::mutex> lock(s_ClockMutex);
+    s_Offset = seconds;
 }
 
 void AppClock::SetFixed(double epoch) {
-    std::lock_guard<std::mutex> lock(g_ClockMutex);
-    g_Fixed = true;
-    g_FixedValue = epoch;
+    std::lock_guard<std::mutex> lock(s_ClockMutex);
+    s_Fixed = true;
+    s_FixedValue = epoch;
 }
 
 void AppClock::ClearFixed() {
-    std::lock_guard<std::mutex> lock(g_ClockMutex);
-    g_Fixed = false;
+    std::lock_guard<std::mutex> lock(s_ClockMutex);
+    s_Fixed = false;
 }
 
 bool AppClock::IsFixed() {
-    std::lock_guard<std::mutex> lock(g_ClockMutex);
-    return g_Fixed;
+    std::lock_guard<std::mutex> lock(s_ClockMutex);
+    return s_Fixed;
 }
 
 // ------------------------------------------------------------------ local time

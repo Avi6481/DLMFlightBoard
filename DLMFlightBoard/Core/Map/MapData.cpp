@@ -8,7 +8,6 @@
 namespace Core::Map
 {
 
-namespace {
 struct Reader {
     const uint8_t* P;
     const uint8_t* End;
@@ -34,7 +33,6 @@ struct Reader {
         return s;
     }
 };
-}  // namespace
 
 bool MapData::Load(const std::wstring& path, std::wstring& err) {
     std::string bytes;

@@ -6,9 +6,7 @@
 namespace Core::News
 {
 
-namespace {
-
-std::string DecodeEntities(const std::string& s) {
+static std::string DecodeEntities(const std::string& s) {
     std::string out;
     out.reserve(s.size());
     for (size_t i = 0; i < s.size(); ++i) {
@@ -55,8 +53,6 @@ std::string DecodeEntities(const std::string& s) {
     }
     return out;
 }
-
-}  // namespace
 
 std::vector<std::wstring> RssTitles(const std::string& xml, size_t max) {
     std::vector<std::wstring> out;

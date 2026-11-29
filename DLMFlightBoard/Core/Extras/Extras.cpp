@@ -19,9 +19,7 @@ int WeatherAlert::Severity() const {
     return 0;
 }
 
-namespace {
-
-bool InRing(const std::vector<Geo::LL>& ring, Geo::LL p) {
+static bool InRing(const std::vector<Geo::LL>& ring, Geo::LL p) {
     bool in = false;
     for (size_t i = 0, j = ring.size() - 1; i < ring.size(); j = i++) {
         const Geo::LL &a = ring[i], &b = ring[j];
@@ -31,7 +29,7 @@ bool InRing(const std::vector<Geo::LL>& ring, Geo::LL p) {
     return in;
 }
 
-void ReadRings(const Json::Value& coords, std::vector<std::vector<Geo::LL>>& out) {
+static void ReadRings(const Json::Value& coords, std::vector<std::vector<Geo::LL>>& out) {
     // Polygon: [ring][point][lon,lat]
     for (const auto& ring : coords.Arr) {
         std::vector<Geo::LL> r;
@@ -41,12 +39,10 @@ void ReadRings(const Json::Value& coords, std::vector<std::vector<Geo::LL>>& out
     }
 }
 
-std::wstring Sentence(std::string s) {
+static std::wstring Sentence(std::string s) {
     if (!s.empty()) s[0] = (char)toupper((unsigned char)s[0]);
     return Widen(s);
 }
-
-}  // namespace
 
 void AlertService::Start(const Config::Settings& s) {
     Stop();

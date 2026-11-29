@@ -24,8 +24,6 @@
 #include "Core/Flights/Traffic.h"
 #include "Core/Weather/Weather.h"
 
-namespace {
-
 struct Options {
     bool Demo = false;
     bool Windowed = false;
@@ -89,9 +87,9 @@ struct AppState {
     bool Running = true;
 };
 
-AppState* g_App = nullptr;
+static AppState* s_App = nullptr;
 
-Options ParseArgs() {
+static Options ParseArgs() {
     Options o;
     int argc = 0;
     LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -120,16 +118,16 @@ Options ParseArgs() {
 // ---------------------------------------------------------------- delay log (logs\flights.csv)
 // One row per finished flight. Read back at start-up so a restart doesn't forget what landed.
 
-std::wstring FlightLogPath() { return ExeDir() + L"logs\\flights.csv"; }
+static std::wstring FlightLogPath() { return ExeDir() + L"logs\\flights.csv"; }
 
-std::string CsvField(const std::string& s) {
+static std::string CsvField(const std::string& s) {
     if (s.find_first_of(",\"\n") == std::string::npos) return s;
     std::string out = "\"";
     for (char c : s) out += (c == '"') ? std::string("\"\"") : std::string(1, c);
     return out + "\"";
 }
 
-std::vector<std::string> CsvSplit(const std::string& line) {
+static std::vector<std::string> CsvSplit(const std::string& line) {
     std::vector<std::string> out;
     std::string cur;
     bool quoted = false;
@@ -147,7 +145,7 @@ std::vector<std::string> CsvSplit(const std::string& line) {
     return out;
 }
 
-void AppendFlightLog(const Core::Flights::FlightState& s) {
+static void AppendFlightLog(const Core::Flights::FlightState& s) {
     if (s.ArrivalTimeUnknown) return;  // nothing reliable to record
     std::wstring dir = ExeDir() + L"logs";
     CreateDirectoryW(dir.c_str(), nullptr);
@@ -174,7 +172,7 @@ void AppendFlightLog(const Core::Flights::FlightState& s) {
     fclose(f);
 }
 
-std::map<std::string, Core::Flights::RestoredFlight> ReadFlightLog(double now) {
+static std::map<std::string, Core::Flights::RestoredFlight> ReadFlightLog(double now) {
     std::map<std::string, Core::Flights::RestoredFlight> out;
     std::string text;
     if (!ReadFileUtf8(FlightLogPath(), text)) return out;
@@ -205,13 +203,13 @@ std::map<std::string, Core::Flights::RestoredFlight> ReadFlightLog(double now) {
 // ---------------------------------------------------------------- today's paths (logs\tracks-<date>.csv)
 // Every point the tracker keeps for today's map layer, so a restart doesn't wipe the day's lines.
 
-std::wstring TrackLogPath(const LocalDate& d) {
+static std::wstring TrackLogPath(const LocalDate& d) {
     wchar_t name[48];
     swprintf_s(name, L"logs\\tracks-%04d-%02d-%02d.csv", d.Year, d.Month, d.Day);
     return ExeDir() + name;
 }
 
-void AppendTrackPoint(const std::string& key, const Core::Flights::TrackLog& log, Geo::LL p) {
+static void AppendTrackPoint(const std::string& key, const Core::Flights::TrackLog& log, Geo::LL p) {
     std::wstring dir = ExeDir() + L"logs";
     CreateDirectoryW(dir.c_str(), nullptr);
     FILE* f = nullptr;
@@ -222,7 +220,7 @@ void AppendTrackPoint(const std::string& key, const Core::Flights::TrackLog& log
     fclose(f);
 }
 
-std::map<std::string, Core::Flights::TrackLog> ReadTrackLog(const LocalDate& day) {
+static std::map<std::string, Core::Flights::TrackLog> ReadTrackLog(const LocalDate& day) {
     std::map<std::string, Core::Flights::TrackLog> out;
     std::string text;
     if (!ReadFileUtf8(TrackLogPath(day), text)) return out;
@@ -242,7 +240,7 @@ std::map<std::string, Core::Flights::TrackLog> ReadTrackLog(const LocalDate& day
 }
 
 // Only today's file is ever read; older ones are removed after a month.
-void PruneTrackLogs(double now) {
+static void PruneTrackLogs(double now) {
     WIN32_FIND_DATAW fd;
     std::wstring dir = ExeDir() + L"logs\\";
     HANDLE h = FindFirstFileW((dir + L"tracks-*.csv").c_str(), &fd);
@@ -256,14 +254,14 @@ void PruneTrackLogs(double now) {
     FindClose(h);
 }
 
-bool FileTime(const std::wstring& path, FILETIME& ft) {
+static bool FileTime(const std::wstring& path, FILETIME& ft) {
     WIN32_FILE_ATTRIBUTE_DATA fa{};
     if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fa)) return false;
     ft = fa.ftLastWriteTime;
     return true;
 }
 
-void ReloadScheduleIfChanged(AppState& app, bool force) {
+static void ReloadScheduleIfChanged(AppState& app, bool force) {
     FILETIME ft{};
     if (!FileTime(app.SchedulePath, ft)) {
         app.ScheduleWarning = L"schedule.json not found in " + app.ConfigDir;
@@ -285,7 +283,7 @@ void ReloadScheduleIfChanged(AppState& app, bool force) {
 }
 
 // Config\style.json is the live tuning file: save it and the TV restyles within a second.
-void ReloadStyleIfChanged(AppState& app, bool force) {
+static void ReloadStyleIfChanged(AppState& app, bool force) {
     FILETIME ft{};
     if (!FileTime(app.StylePath, ft)) return;
     if (!force && CompareFileTime(&ft, &app.StyleTime) == 0) return;
@@ -302,19 +300,19 @@ void ReloadStyleIfChanged(AppState& app, bool force) {
     }
 }
 
-bool FeedHealthy(const AppState& app, double now) {
+static bool FeedHealthy(const AppState& app, double now) {
     Core::Flights::FeedHealth h = app.Store.Health();
     if (h.Demo) return true;
     return h.LastOk > 0 && now - h.LastOk < app.FeedStaleSec;
 }
 
-void TrackerStep(AppState& app, double now, const std::vector<Core::Flights::Aircraft>& traffic) {
+static void TrackerStep(AppState& app, double now, const std::vector<Core::Flights::Aircraft>& traffic) {
     app.Tracker.Update(now, traffic, FeedHealthy(app, now));
     for (const auto& e : app.Tracker.TakeEvents()) app.Scene.PushToast(e.Text, e.TextFr, e.Tone, e.Kind, now);
 }
 
 // The board in both languages; the scene shows one and cross-fades when it switches.
-void BuildViews(AppState& app, double now) {
+static void BuildViews(AppState& app, double now) {
     {
         Lang::Scope en(Lang::Language::En);
         app.Tracker.Build(now, app.Traffic, app.Vm);
@@ -327,7 +325,7 @@ void BuildViews(AppState& app, double now) {
         for (auto& o : vm->Overhead) app.Routes.Lookup(o.Callsign, o.Airline, o.Route);
 }
 
-void Tick(AppState& app, double now) {
+static void Tick(AppState& app, double now) {
     std::vector<Core::Flights::ProviderFlight> flights;
     if (app.Aero.Take(app.AeroVersion, flights)) app.Tracker.SetProviderFlights(std::move(flights));
     if (now >= app.NextStyleCheck) {
@@ -389,7 +387,7 @@ void Tick(AppState& app, double now) {
     }
 }
 
-HRESULT RenderFrame(AppState& app, double now) {
+static HRESULT RenderFrame(AppState& app, double now) {
     View::Board::FrameInput in;
     in.Now = now;
     in.Vm = &app.Vm;
@@ -418,7 +416,7 @@ HRESULT RenderFrame(AppState& app, double now) {
 
 // Fast-forward the simulated world so the demo opens mid-day with history. The last couple of
 // minutes run with notifications on, so whatever just happened shows up as a toast.
-void PrerollDemo(AppState& app, double now) {
+static void PrerollDemo(AppState& app, double now) {
     double quietUntil = now - 120;
     double from = std::min(now - 175 * 60.0, app.Demo.FirstTakeoff() - 600);
     for (double t = from; t < now; t += 10) {
@@ -435,7 +433,7 @@ void PrerollDemo(AppState& app, double now) {
 
 // ---------------------------------------------------------------- window
 
-RECT MonitorRect(int index) {
+static RECT MonitorRect(int index) {
     struct Ctx {
         std::vector<RECT> Rects;
     } ctx;
@@ -457,14 +455,14 @@ RECT MonitorRect(int index) {
 
 // Puts a window in front of everything once, even when it was started from a background
 // process (Windows won't hand focus to those; a topmost toggle still lifts it to the top).
-void BringToFront(HWND hwnd) {
+static void BringToFront(HWND hwnd) {
     if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
     SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
     SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW);
     SetForegroundWindow(hwnd);
 }
 
-void ApplyWindowMode(AppState& app) {
+static void ApplyWindowMode(AppState& app) {
     int monitor = app.Opt.Monitor >= 0 ? app.Opt.Monitor : app.Settings.Monitor;
     RECT mr = MonitorRect(monitor);
     if (app.Fullscreen) {
@@ -487,8 +485,8 @@ void ApplyWindowMode(AppState& app) {
     }
 }
 
-LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    AppState* app = g_App;
+static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    AppState* app = s_App;
     switch (msg) {
         case WM_SIZE:
             if (app) app->ResizePending = true;
@@ -524,7 +522,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(hwnd, msg, wp, lp);
 }
 
-int RunScreenshot(AppState& app) {
+static int RunScreenshot(AppState& app) {
     if (!app.Renderer.CreateOffscreen(app.Opt.ShotW, app.Opt.ShotH)) return 3;
     if (!app.Scene.Init(&app.Renderer, &app.Settings, &app.Map)) return 4;
     double now = AppClock::Now();
@@ -566,22 +564,20 @@ int RunScreenshot(AppState& app) {
     return 0;
 }
 
-}  // namespace
-
 static int Run(HINSTANCE inst);
 
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     int rc = Run(inst);  // every COM object is released before COM shuts down
-    g_App = nullptr;
+    s_App = nullptr;
     CoUninitialize();
     return rc;
 }
 
 static int Run(HINSTANCE inst) {
     AppState app;
-    g_App = &app;
+    s_App = &app;
     app.Opt = ParseArgs();
     bool shot = !app.Opt.Screenshot.empty();
 

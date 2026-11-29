@@ -8,23 +8,21 @@
 namespace Core::Flights
 {
 
-namespace {
-
-std::string DateString(const LocalDate& d) {
+static std::string DateString(const LocalDate& d) {
     char buf[16];
     sprintf_s(buf, "%04d-%02d-%02d", d.Year, d.Month, d.Day);
     return buf;
 }
 
-std::string DateKey(const LocalDate& d) {
+static std::string DateKey(const LocalDate& d) {
     char buf[16];
     sprintf_s(buf, "%04d%02d%02d", d.Year, d.Month, d.Day);
     return buf;
 }
 
-LocalDate AddDays(const LocalDate& d, int days) { return LocalDateOf(LocalEpoch(d, 12 * 60 + days * 1440)); }
+static LocalDate AddDays(const LocalDate& d, int days) { return LocalDateOf(LocalEpoch(d, 12 * 60 + days * 1440)); }
 
-bool OnGroundNear(const Aircraft& a, const Config::Airport* ap) {
+static bool OnGroundNear(const Aircraft& a, const Config::Airport* ap) {
     if (a.OnGround) return true;
     if (a.HasGs && a.Gs < 45) {
         if (!a.HasAlt) return true;
@@ -34,9 +32,7 @@ bool OnGroundNear(const Aircraft& a, const Config::Airport* ap) {
     return false;
 }
 
-std::wstring City(const Config::Airport* a) { return a ? TitleCase(a->City) : std::wstring(L"?"); }
-
-}  // namespace
+static std::wstring City(const Config::Airport* a) { return a ? TitleCase(a->City) : std::wstring(L"?"); }
 
 // ====================================================================== formatting
 

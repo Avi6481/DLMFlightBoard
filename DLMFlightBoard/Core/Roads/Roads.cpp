@@ -12,10 +12,8 @@
 namespace Core::Roads
 {
 
-namespace {
-
 // Google encoded polyline -> points.
-std::vector<Geo::LL> DecodePolyline(const std::string& s) {
+static std::vector<Geo::LL> DecodePolyline(const std::string& s) {
     std::vector<Geo::LL> pts;
     size_t i = 0;
     long lat = 0, lon = 0;
@@ -39,25 +37,25 @@ std::vector<Geo::LL> DecodePolyline(const std::string& s) {
     return pts;
 }
 
-uint64_t Fnv1a(const std::string& s) {
+static uint64_t Fnv1a(const std::string& s) {
     uint64_t h = 0xcbf29ce484222325ull;
     for (unsigned char c : s) h = (h ^ c) * 0x100000001b3ull;
     return h;
 }
 
-bool IsJpeg(const Network::HttpResult& r) {
+static bool IsJpeg(const Network::HttpResult& r) {
     return r.Ok && r.Body.size() >= 2000 && (unsigned char)r.Body[0] == 0xFF;
 }
 
 // 511's "Camera view currently not available / La caméra n'est pas disponible présentement" card
 // (50,046 bytes, seen 29 Nov 2026 on every view of Highway 11 near Highway 101). New cards are
 // learnt at run time: two views of one camera returning the same picture.
-constexpr uint64_t MtoUnavailable = 0xb8b5c2b5573e078dull;
+static constexpr uint64_t MtoUnavailable = 0xb8b5c2b5573e078dull;
 
-constexpr double FrozenSec = 3600;  // a camera whose picture hasn't changed in an hour is stuck
+static constexpr double FrozenSec = 3600;  // a camera whose picture hasn't changed in an hour is stuck
 
 // "HWY 11", "Highway 11", "11 E" -> "11"
-std::string Highway(std::string r) {
+static std::string Highway(std::string r) {
     r = ToUpperAscii(Trim(r));
     for (const char* p : {"HIGHWAY", "HWY"})
         if (r.rfind(p, 0) == 0) r = Trim(r.substr(strlen(p)));
@@ -65,17 +63,17 @@ std::string Highway(std::string r) {
     return sp == std::string::npos ? r : r.substr(0, sp);
 }
 
-bool InBox(const Config::RoadRoute& rt, double lat, double lon) {
+static bool InBox(const Config::RoadRoute& rt, double lat, double lon) {
     return lat >= rt.Box[0] && lat <= rt.Box[2] && lon >= rt.Box[1] && lon <= rt.Box[3];
 }
 
-bool OnRoute(const Config::RoadRoute& rt, const std::string& roadway) {
+static bool OnRoute(const Config::RoadRoute& rt, const std::string& roadway) {
     std::string h = Highway(roadway);
     return std::find(rt.Highways.begin(), rt.Highways.end(), h) != rt.Highways.end();
 }
 
 // How bad a reported condition is (English text from the feed).
-int Severity(const std::string& c) {
+static int Severity(const std::string& c) {
     std::string s;
     for (char ch : c) s += (char)tolower((unsigned char)ch);
     if (s.empty() || s.find("no report") != std::string::npos) return -1;
@@ -90,7 +88,7 @@ int Severity(const std::string& c) {
 
 // 511 event text is long ("Daily Engineering Investigation on HWY 400 Northbound between ...").
 // The first sentence, capped, is enough for a line on the board.
-std::wstring ShortEvent(std::wstring s) {
+static std::wstring ShortEvent(std::wstring s) {
     size_t dot = s.find(L". ");
     if (dot != std::wstring::npos) s = s.substr(0, dot);
     while (!s.empty() && (s.back() == L'.' || s.back() == L' ')) s.pop_back();
@@ -98,7 +96,7 @@ std::wstring ShortEvent(std::wstring s) {
     return s;
 }
 
-void DirectionText(const std::string& d, const wchar_t* out[2]) {
+static void DirectionText(const std::string& d, const wchar_t* out[2]) {
     std::string u = ToUpperAscii(d);
     if (u.rfind("NORTH", 0) == 0) { out[0] = L"northbound"; out[1] = L"direction nord"; }
     else if (u.rfind("SOUTH", 0) == 0) { out[0] = L"southbound"; out[1] = L"direction sud"; }
@@ -107,7 +105,7 @@ void DirectionText(const std::string& d, const wchar_t* out[2]) {
     else if (u.find("BOTH") != std::string::npos || u.find("ALL") != std::string::npos) { out[0] = L"both ways"; out[1] = L"dans les deux sens"; }
 }
 
-std::wstring Shorten(std::wstring s) {
+static std::wstring Shorten(std::wstring s) {
     // "Bare and dry road" reads fine as "Bare and dry"; keep the feed's wording otherwise.
     for (const wchar_t* tail : {L" road", L" Road"}) {
         size_t n = wcslen(tail);
@@ -115,8 +113,6 @@ std::wstring Shorten(std::wstring s) {
     }
     return s;
 }
-
-}  // namespace
 
 void RoadService::Start(const Config::Settings& s) {
     Stop();

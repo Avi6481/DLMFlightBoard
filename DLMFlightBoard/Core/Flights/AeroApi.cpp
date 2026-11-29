@@ -22,9 +22,7 @@ double ParseIsoUtc(const std::string& s) {
     return e == (time_t)-1 ? 0 : (double)e;
 }
 
-namespace {
-
-std::string AirportCode(const Json::Value& a) {
+static std::string AirportCode(const Json::Value& a) {
     for (const char* k : {"code_icao", "code_lid", "code", "code_iata"}) {
         std::string c = a[k].Str();
         if (!c.empty()) return ToUpperAscii(c);
@@ -32,7 +30,7 @@ std::string AirportCode(const Json::Value& a) {
     return {};
 }
 
-double FirstTime(const Json::Value& f, std::initializer_list<const char*> keys) {
+static double FirstTime(const Json::Value& f, std::initializer_list<const char*> keys) {
     for (const char* k : keys) {
         double t = ParseIsoUtc(f[k].Str());
         if (t > 0) return t;
@@ -40,7 +38,7 @@ double FirstTime(const Json::Value& f, std::initializer_list<const char*> keys) 
     return 0;
 }
 
-std::string IsoUtc(double epoch) {
+static std::string IsoUtc(double epoch) {
     time_t t = (time_t)epoch;
     tm g{};
     gmtime_s(&g, &t);
@@ -48,8 +46,6 @@ std::string IsoUtc(double epoch) {
     strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%SZ", &g);
     return buf;
 }
-
-}  // namespace
 
 bool ParseAeroApiFlights(const std::string& body, std::vector<ProviderFlight>& out, std::string* err) {
     Json::Value root;

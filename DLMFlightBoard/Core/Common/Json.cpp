@@ -61,7 +61,6 @@ bool Value::Boolean(bool def) const {
     return def;
 }
 
-namespace {
 
 struct Parser {
     const char* P;
@@ -230,7 +229,6 @@ struct Parser {
     }
 };
 
-}  // namespace
 
 bool Parse(const std::string& text, Value& out, std::string* err) {
     Parser ps;

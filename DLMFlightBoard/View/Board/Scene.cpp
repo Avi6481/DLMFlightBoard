@@ -7,51 +7,47 @@ namespace View::Board
 
 using D2D1::Matrix3x2F;
 
-namespace {
+static D2D1_COLOR_F C(uint32_t rgb, float a = 1.f) { return D2D1::ColorF(rgb, a); }
 
-D2D1_COLOR_F C(uint32_t rgb, float a = 1.f) { return D2D1::ColorF(rgb, a); }
-
-D2D1_COLOR_F Alpha(D2D1_COLOR_F c, float a) {
+static D2D1_COLOR_F Alpha(D2D1_COLOR_F c, float a) {
     c.a *= a;
     return c;
 }
 
 // Frame-rate independent glide toward a target; ~95% there after 3/speed seconds.
-float Ease(float v, float target, float speed, float dt) {
+static float Ease(float v, float target, float speed, float dt) {
     float r = v + (target - v) * (1.f - std::exp(-speed * dt));
     return std::fabs(r - target) < 0.02f ? target : r;  // snap the last fraction
 }
 
-D2D1_COLOR_F Mix(D2D1_COLOR_F a, D2D1_COLOR_F b, float k) {
+static D2D1_COLOR_F Mix(D2D1_COLOR_F a, D2D1_COLOR_F b, float k) {
     return {a.r + (b.r - a.r) * k, a.g + (b.g - a.g) * k, a.b + (b.b - a.b) * k, 1.f};
 }
 
-D2D1_COLOR_F EaseColor(D2D1_COLOR_F c, D2D1_COLOR_F t, float speed, float dt) {
+static D2D1_COLOR_F EaseColor(D2D1_COLOR_F c, D2D1_COLOR_F t, float speed, float dt) {
     float k = 1.f - std::exp(-speed * dt);
     return {c.r + (t.r - c.r) * k, c.g + (t.g - c.g) * k, c.b + (t.b - c.b) * k, c.a + (t.a - c.a) * k};
 }
 
-float Hash01(const std::string& s) {
+static float Hash01(const std::string& s) {
     uint32_t h = 2166136261u;
     for (char c : s) h = (h ^ (uint8_t)c) * 16777619u;
     return (h % 10000) / 10000.f;
 }
 
-bool Overlaps(const D2D1_RECT_F& a, const D2D1_RECT_F& b, float pad = 0) {
+static bool Overlaps(const D2D1_RECT_F& a, const D2D1_RECT_F& b, float pad = 0) {
     return !(a.right + pad <= b.left || b.right + pad <= a.left || a.bottom + pad <= b.top || b.bottom + pad <= a.top);
 }
 
-bool Inside(const D2D1_RECT_F& outer, const D2D1_RECT_F& r) {
+static bool Inside(const D2D1_RECT_F& outer, const D2D1_RECT_F& r) {
     return r.left >= outer.left && r.right <= outer.right && r.top >= outer.top && r.bottom <= outer.bottom;
 }
 
-D2D1_RECT_F Deflate(D2D1_RECT_F r, float l, float t, float rr, float b) { return {r.left + l, r.top + t, r.right - rr, r.bottom - b}; }
+static D2D1_RECT_F Deflate(D2D1_RECT_F r, float l, float t, float rr, float b) { return {r.left + l, r.top + t, r.right - rr, r.bottom - b}; }
 
-const wchar_t* Compass(int deg) { return Lang::Compass8((int)std::floor((deg + 22.5) / 45.0)); }
+static const wchar_t* Compass(int deg) { return Lang::Compass8((int)std::floor((deg + 22.5) / 45.0)); }
 
-constexpr float TwoPi = 6.2831853f;
-
-}  // namespace
+static constexpr float TwoPi = 6.2831853f;
 
 // ====================================================================== typewriter
 
@@ -2086,11 +2082,10 @@ void Scene::DrawToasts(double now, float dt) {
 
 // ====================================================================== board
 
-namespace {
 struct Cols {
     float X0, X1, Cw, FlightW, PlaceX, PlaceW, SchedX, EstX, StatusX;
 };
-Cols BoardCols(const D2D1_RECT_F& board, float inset) {
+static Cols BoardCols(const D2D1_RECT_F& board, float inset) {
     Cols c;
     c.X0 = board.left + inset;
     c.X1 = board.right - 28;
@@ -2103,7 +2098,6 @@ Cols BoardCols(const D2D1_RECT_F& board, float inset) {
     c.StatusX = c.Cw * 0.815f;
     return c;
 }
-}  // namespace
 
 void Scene::DrawPill(const RowAnim& ra, D2D1_RECT_F rc, double now, float a) {
     const UI::Style::MotionStyle& ms = m_Style.Motion;

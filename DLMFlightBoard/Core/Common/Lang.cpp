@@ -2,14 +2,12 @@
 
 #include "Core/Common/Common.h"
 
-namespace {
-Lang::Language g_Lang = Lang::Language::En;  // main thread only: the tracker and the scene run there
-}
+static Lang::Language s_Lang = Lang::Language::En;  // main thread only: the tracker and the scene run there
 
 namespace Lang {
 
-Language Current() { return g_Lang; }
-void Set(Language l) { g_Lang = l; }
+Language Current() { return s_Lang; }
+void Set(Language l) { s_Lang = l; }
 
 const wchar_t* Day(int wday) {
     static const wchar_t* s_En[] = {L"SUNDAY", L"MONDAY", L"TUESDAY", L"WEDNESDAY", L"THURSDAY", L"FRIDAY", L"SATURDAY"};

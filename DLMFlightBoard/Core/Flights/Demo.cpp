@@ -5,19 +5,18 @@
 namespace Core::Flights
 {
 
-namespace {
-constexpr double StepSec = 5.0;  // integration step, seconds
+static constexpr double StepSec = 5.0;  // integration step, seconds
 
 // What the live feed can't see around the strip (measured on real PAG approaches, Nov 2026).
-constexpr double GapNm = 25.0;
-constexpr double GapFt = 11000.0;
+static constexpr double GapNm = 25.0;
+static constexpr double GapFt = 11000.0;
 
-double Smooth(double x) {
+static double Smooth(double x) {
     x = std::clamp(x, 0.0, 1.0);
     return x * x * (3 - 2 * x);
 }
 
-double SpeedAt(double dO, double dD, double cruise) {
+static double SpeedAt(double dO, double dD, double cruise) {
     double edge = std::min(dO, dD);
     return 130.0 + (cruise - 130.0) * Smooth(edge / 35.0);
 }
@@ -33,7 +32,7 @@ struct Recorded {
     double CruiseAlt;
     const char* Hex;
 };
-const Recorded RecordedLegs[] = {
+static const Recorded RecordedLegs[] = {
     {"PAG4101", "CDT9", "CYTS", 7 * 60 + 24, 8 * 60 + 1, 14000, "c0a401"},
     {"PAG4330", "CYYB", "CDT9", 9 * 60 + 25, 10 * 60 + 23, 19000, "c0a433"},
     {"PAG4120", "CYTS", "CDT9", 14 * 60 + 31, 15 * 60 + 3, 15000, "c0a412"},
@@ -42,7 +41,6 @@ const Recorded RecordedLegs[] = {
     {"PAG4140", "CYTS", "CDT9", 18 * 60 + 11, 18 * 60 + 44, 15000, "c0a414"},
     {"PAG4141", "CDT9", "CYTS", 19 * 60 + 39, 20 * 60 + 5, 14000, "c0a414"},
 };
-}  // namespace
 
 LocalDate DemoWorld::ReplayDay() {
     LocalDate d;

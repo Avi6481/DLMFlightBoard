@@ -7,8 +7,6 @@
 namespace UI::Icons
 {
 
-namespace {
-
 // Minimal SVG path reader: M L H V C S Q A Z (absolute and relative) plus "circle cx cy r".
 class PathReader {
 public:
@@ -147,9 +145,9 @@ struct Def {
 };
 
 // The open-topped cloud the precipitation icons share.
-constexpr const char* CloudTop = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242";
+static constexpr const char* CloudTop = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242";
 
-Def Make(Icon i) {
+static Def Make(Icon i) {
     switch (i) {
         case Icon::Sun:
             return {{"M12 2v2", "M12 20v2", "m4.93 4.93 1.41 1.41", "m17.66 17.66 1.41 1.41", "M2 12h2", "M20 12h2",
@@ -193,7 +191,7 @@ Def Make(Icon i) {
     }
 }
 
-ComPtr<ID2D1PathGeometry> Build(ID2D1Factory1* f, const std::vector<const char*>& paths,
+static ComPtr<ID2D1PathGeometry> Build(ID2D1Factory1* f, const std::vector<const char*>& paths,
                                 const std::vector<D2D1_ELLIPSE>& circles, bool filled = false) {
     ComPtr<ID2D1PathGeometry> g;
     if (FAILED(f->CreatePathGeometry(&g))) return nullptr;
@@ -206,8 +204,6 @@ ComPtr<ID2D1PathGeometry> Build(ID2D1Factory1* f, const std::vector<const char*>
     sink->Close();
     return g;
 }
-
-}  // namespace
 
 bool IconSet::Init(ID2D1Factory1* f) {
     for (int i = 0; i < (int)Icon::Count; ++i) {

@@ -7,7 +7,6 @@
 namespace Core::Network
 {
 
-namespace {
 struct HInternet {
     HINTERNET H = nullptr;
     ~HInternet() {
@@ -15,13 +14,12 @@ struct HInternet {
     }
 };
 
-std::wstring LastErrorText(const wchar_t* what) {
+static std::wstring LastErrorText(const wchar_t* what) {
     DWORD e = GetLastError();
     wchar_t buf[128];
     swprintf_s(buf, L"%s failed (error %lu)", what, e);
     return buf;
 }
-}  // namespace
 
 HttpResult HttpGet(const std::wstring& url, const std::vector<std::pair<std::wstring, std::wstring>>& headers,
                    unsigned long timeoutMs) {
