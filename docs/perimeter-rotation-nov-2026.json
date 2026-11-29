@@ -1,0 +1,60 @@
+// Flight schedule for the board. Save the file and the TV picks it up within a few seconds.
+// If something is wrong (missing comma etc.) the TV keeps the last good schedule and shows the error.
+//
+// You don't have to list everything: any Perimeter (PAG) flight flying into or out of CDT9
+// that isn't here still shows up on the board by itself, from live tracking.
+//
+// Each flight:
+//   flight        what passengers see, e.g. "PAG 4121"                      (required)
+//   from, to      airport codes from settings.json                          (required)
+//   dep, arr      local times "HH:MM"; arr before dep means next day         (required)
+//   days          ["Mon","Wed","Fri"] - leave out to fly every day
+//   date          "2026-11-20" for a one-off flight
+//   callsign      what the aircraft broadcasts, e.g. "PAG4121" - this is how it's tracked
+//   aircraft      e.g. "Dash 8-300"
+//   route         for flights that carry on, e.g. "Timmins → Toronto"
+//   inbound       the arriving flight that brings this departure's aircraft (its delay carries over,
+//                 and the board shows "Aircraft due / inbound / is here")
+//   status        manual override: "CANCELLED", "DELAYED", "ON TIME", "DEPARTED", "LANDED"
+//   estDep/estArr manual estimate "HH:MM" when dispatch phones in a delay
+//   remark        short note, e.g. "WEATHER AT ORIGIN"
+{
+  // Optional one-line message at the bottom of the board. Empty = hidden.
+  "notice": "",
+
+  // Perimeter Aviation (PAG) rotation from FlightAware's public history, 2-12 Nov 2026.
+  // Departures are filed times; arrivals use the measured flight times (Timmins 31 min, North Bay 59 min
+  // + taxi). PAG 4310 shows when it usually leaves North Bay (early). Wednesdays sometimes run
+  // 20-40 min later and occasionally add PAG 4121 / 4140 - those still appear automatically.
+  "flights": [
+    // ================= DEPARTURES (what the room is waiting for)
+    // ---- Monday
+    { "flight": "PAG 4311", "callsign": "PAG4311", "from": "CDT9", "to": "CYTS", "dep": "13:35", "arr": "14:15",
+      "days": ["Mon"], "aircraft": "Dash 8-300", "inbound": "PAG 4310", "route": "Timmins → Toronto" },
+    // ---- Tuesday to Thursday
+    { "flight": "PAG 4101", "callsign": "PAG4101", "from": "CDT9", "to": "CYTS", "dep": "07:05", "arr": "07:45",
+      "days": ["Tue", "Wed", "Thu"], "aircraft": "Dash 8-300" },
+    { "flight": "PAG 4331", "callsign": "PAG4331", "from": "CDT9", "to": "CYYB", "dep": "15:05", "arr": "16:15",
+      "days": ["Thu"], "aircraft": "Dash 8-300", "inbound": "PAG 4330", "route": "North Bay → Toronto" },
+    { "flight": "PAG 4121", "callsign": "PAG4121", "from": "CDT9", "to": "CYTS", "dep": "16:35", "arr": "17:15",
+      "days": ["Thu"], "aircraft": "Dash 8-300", "inbound": "PAG 4120" },
+    { "flight": "PAG 4141", "callsign": "PAG4141", "from": "CDT9", "to": "CYTS", "dep": "19:05", "arr": "19:45",
+      "days": ["Tue"], "aircraft": "Dash 8-300", "inbound": "PAG 4120" },
+    { "flight": "PAG 4141", "callsign": "PAG4141", "from": "CDT9", "to": "CYTS", "dep": "19:05", "arr": "19:45",
+      "days": ["Wed", "Thu"], "aircraft": "Dash 8-300", "inbound": "PAG 4140" },
+
+    // ================= ARRIVALS (the aircraft that take people out)
+    { "flight": "PAG 4100", "callsign": "PAG4100", "from": "CYTS", "to": "CDT9", "dep": "06:05", "arr": "06:41",
+      "days": ["Mon"], "aircraft": "Dash 8-300" },
+    { "flight": "PAG 4310", "callsign": "PAG4310", "from": "CYYB", "to": "CDT9", "dep": "08:45", "arr": "09:45",
+      "days": ["Mon"], "aircraft": "Dash 8-300", "route": "Toronto → North Bay" },
+    { "flight": "PAG 4330", "callsign": "PAG4330", "from": "CYYB", "to": "CDT9", "dep": "09:25", "arr": "10:24",
+      "days": ["Thu"], "aircraft": "Dash 8-300", "route": "Toronto → North Bay" },
+    { "flight": "PAG 4120", "callsign": "PAG4120", "from": "CYTS", "to": "CDT9", "dep": "14:35", "arr": "15:11",
+      "days": ["Tue", "Wed", "Thu"], "aircraft": "Dash 8-300" },
+    { "flight": "PAG 4140", "callsign": "PAG4140", "from": "CYTS", "to": "CDT9", "dep": "18:05", "arr": "18:41",
+      "days": ["Thu"], "aircraft": "Dash 8-300" },
+    { "flight": "PAG 4150", "callsign": "PAG4150", "from": "CYTS", "to": "CDT9", "dep": "18:35", "arr": "19:11",
+      "days": ["Tue", "Wed"], "aircraft": "Dash 8-300" },
+  ]
+}

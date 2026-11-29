@@ -1,0 +1,167 @@
+#include "Common.h"
+
+#include "Lang.h"
+
+#include <chrono>
+#include <cstdarg>
+#include <cstdio>
+#include <ctime>
+#include <mutex>
+
+std::wstring Widen(const std::string& s) {
+    if (s.empty()) return {};
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
+    std::wstring w(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), w.data(), n);
+    return w;
+}
+
+std::string Narrow(const std::wstring& w) {
+    if (w.empty()) return {};
+    int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+    std::string s(n, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), s.data(), n, nullptr, nullptr);
+    return s;
+}
+
+std::string ToLowerAscii(std::string s) {
+    for (auto& c : s)
+        if (c >= 'A' && c <= 'Z') c = (char)(c - 'A' + 'a');
+    return s;
+}
+
+std::string ToUpperAscii(std::string s) {
+    for (auto& c : s)
+        if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+    return s;
+}
+
+std::string Trim(const std::string& s) {
+    size_t a = 0, b = s.size();
+    while (a < b && (unsigned char)s[a] <= ' ') ++a;
+    while (b > a && (unsigned char)s[b - 1] <= ' ') --b;
+    return s.substr(a, b - a);
+}
+
+std::wstring ExeDir() {
+    wchar_t buf[MAX_PATH * 2];
+    DWORD n = GetModuleFileNameW(nullptr, buf, (DWORD)std::size(buf));
+    std::wstring p(buf, n);
+    size_t slash = p.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? L".\\" : p.substr(0, slash + 1);
+}
+
+void Log(const wchar_t* fmt, ...) {
+    static std::mutex m;
+    wchar_t msg[2048];
+    va_list ap;
+    va_start(ap, fmt);
+    _vsnwprintf_s(msg, _TRUNCATE, fmt, ap);
+    va_end(ap);
+
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    wchar_t line[2200];
+    swprintf_s(line, L"%04d-%02d-%02d %02d:%02d:%02d  %s\n", st.wYear, st.wMonth, st.wDay, st.wHour,
+               st.wMinute, st.wSecond, msg);
+    OutputDebugStringW(line);
+
+    std::lock_guard<std::mutex> lock(m);
+    std::wstring dir = ExeDir() + L"logs";
+    CreateDirectoryW(dir.c_str(), nullptr);
+    std::wstring path = dir + L"\\dlmboard.log";
+    WIN32_FILE_ATTRIBUTE_DATA fa{};
+    if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fa) && fa.nFileSizeLow > 2 * 1024 * 1024) {
+        std::wstring old = dir + L"\\dlmboard.old.log";
+        MoveFileExW(path.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING);
+    }
+    FILE* f = nullptr;
+    if (_wfopen_s(&f, path.c_str(), L"a, ccs=UTF-8") == 0 && f) {
+        fputws(line, f);
+        fclose(f);
+    }
+}
+
+// ------------------------------------------------------------------ clock
+
+namespace {
+std::mutex g_clockMutex;
+bool g_fixed = false;
+double g_fixedValue = 0;
+double g_offset = 0;
+}
+
+double AppClock::RealNow() {
+    using namespace std::chrono;
+    return duration<double>(system_clock::now().time_since_epoch()).count();
+}
+
+double AppClock::Now() {
+    std::lock_guard<std::mutex> lock(g_clockMutex);
+    return g_fixed ? g_fixedValue : RealNow() + g_offset;
+}
+
+void AppClock::SetOffset(double seconds) {
+    std::lock_guard<std::mutex> lock(g_clockMutex);
+    g_offset = seconds;
+}
+
+void AppClock::SetFixed(double epoch) {
+    std::lock_guard<std::mutex> lock(g_clockMutex);
+    g_fixed = true;
+    g_fixedValue = epoch;
+}
+
+void AppClock::ClearFixed() {
+    std::lock_guard<std::mutex> lock(g_clockMutex);
+    g_fixed = false;
+}
+
+bool AppClock::IsFixed() {
+    std::lock_guard<std::mutex> lock(g_clockMutex);
+    return g_fixed;
+}
+
+// ------------------------------------------------------------------ local time
+
+LocalDate LocalDateOf(double epoch) {
+    time_t t = (time_t)std::floor(epoch);
+    tm lt{};
+    localtime_s(&lt, &t);
+    LocalDate d;
+    d.year = lt.tm_year + 1900;
+    d.month = lt.tm_mon + 1;
+    d.day = lt.tm_mday;
+    d.wday = lt.tm_wday;
+    return d;
+}
+
+double LocalEpoch(const LocalDate& date, int minutes) {
+    tm lt{};
+    lt.tm_year = date.year - 1900;
+    lt.tm_mon = date.month - 1;
+    lt.tm_mday = date.day;
+    lt.tm_hour = 0;
+    lt.tm_min = minutes;  // mktime normalises overflow into following days
+    lt.tm_sec = 0;
+    lt.tm_isdst = -1;
+    return (double)mktime(&lt);
+}
+
+std::wstring FormatHHMM(double epoch) {
+    time_t t = (time_t)std::floor(epoch + 0.5);
+    tm lt{};
+    localtime_s(&lt, &t);
+    wchar_t buf[16];
+    swprintf_s(buf, L"%02d:%02d", lt.tm_hour, lt.tm_min);
+    return buf;
+}
+
+std::wstring FormatDateLine(double epoch) {
+    time_t t = (time_t)std::floor(epoch);
+    tm lt{};
+    localtime_s(&lt, &t);
+    wchar_t buf[64];
+    swprintf_s(buf, L"%s %d %s", lang::Day(lt.tm_wday), lt.tm_mday, lang::Month(lt.tm_mon));
+    return buf;
+}

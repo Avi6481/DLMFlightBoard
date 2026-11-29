@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{19F1D6A7-CEB5-406A-B1D7-9EE52E7D9787}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{AC4A8059-E8D3-48B7-A32C-82C55017ACDB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resource Files">
+      <UniqueIdentifier>{70519F97-6DA1-4A12-8368-64F9880553E0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Config">
+      <UniqueIdentifier>{200EF561-4A2E-44C5-9496-EB83059AAD04}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\AeroApi.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Common.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Config.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Demo.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Extras.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Http.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Icons.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Json.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Lang.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\MapData.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\News.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Renderer.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Roads.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Scene.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Style.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Tracker.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Traffic.cpp"><Filter>Source Files</Filter></ClCompile>
+    <ClCompile Include="src\Weather.cpp"><Filter>Source Files</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\AeroApi.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Common.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Config.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Demo.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Extras.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Geo.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Http.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Icons.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Json.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Lang.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\MapData.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\News.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Renderer.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Roads.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Scene.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Style.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Tracker.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Traffic.h"><Filter>Header Files</Filter></ClInclude>
+    <ClInclude Include="src\Weather.h"><Filter>Header Files</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="res\app.rc"><Filter>Resource Files</Filter></ResourceCompile>
+    <Image Include="res\app.ico"><Filter>Resource Files</Filter></Image>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="config\settings.json"><Filter>Config</Filter></None>
+    <None Include="config\style.json"><Filter>Config</Filter></None>
+    <None Include="config\schedule.json"><Filter>Config</Filter></None>
+    <None Include="config\secrets.example.json"><Filter>Config</Filter></None>
+    <None Include="README.md" />
+  </ItemGroup>
+</Project>

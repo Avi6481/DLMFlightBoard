@@ -1,0 +1,79 @@
+// Live style tuning. Save this file and the TV restyles within a second - tune by eye on the
+// screen itself. Delete a line to go back to its default. Colours are "#RRGGBB".
+{
+  "theme": {
+    "background":   "#09111D",
+    "header":       "#070E19",
+    "panel":        "#0B1524",
+    "panelLight":   "#0E1A2C",
+    "border":       "#1B2A3F",
+    "text":         "#EAF0F7",
+    "textSoft":     "#97A8C0",
+    "textDisabled": "#5E7190",
+    "accent":       "#F2B84B",
+    "good":         "#34D399",
+    "warn":         "#FBBF24",
+    "bad":          "#F87171",
+    "early":        "#38BDF8",
+    "info":         "#8FB3E8",
+    "water":        "#08111C",
+    "land":         "#152438",
+    "route":        "#31598C"
+  },
+
+  // Speeds: value moves (1 - e^(-speed*dt)) of the way each frame; ~95% done after 3/speed s.
+  "motion": {
+    "rowGlide": 14,          // board rows sliding to a new place
+    "rowFade": 10,           // rows appearing and leaving
+    "entranceRise": 6,       // px a new row rises while fading in
+    "highlightGlide": 18,    // next-flight highlight following its row
+    "progress": 14,          // progress bar fill
+    "toneFade": 6,           // status colour cross-fade (~0.5 s)
+    "textFade": 8,           // old status/time dims out while the new one fades in
+    "oldTextMaxAlpha": 0.35,
+    "labelGlide": 12,        // map labels moving to a new spot
+    "planeFade": 8,
+    "typeCharsPerSec": 40,   // typewriter speed for delay lines, notices, notifications
+    "breatheAlpha": 0.04,    // idle breathing of the highlight
+    "breathePeriod": 3.2,    // seconds per breath
+    "pillPulseAlpha": 0.18,  // ARRIVING pills
+    "screenFade": 6          // whole-screen cross-fade for a language switch or night mode (~0.5 s)
+  },
+
+  "map": {
+    "trackAlpha": 0.4,       // today's flown paths: one faint layer, overlaps don't add up
+    "trackWidth": 1.5,
+    "trackGapShare": 0.7     // dotted part below radar coverage, relative to the solid part
+  },
+
+  "ticker": {
+    "height": 40,            // bar along the bottom
+    "speed": 80,             // px per second
+    "gap": 56                // space between items
+  },
+
+  "night": {
+    "brightness": 0.6,       // night screen text and accents are dimmed to this
+    "drift": 16,             // px the night screen wanders so nothing burns in
+    "driftPeriod": 900       // seconds per slow loop
+  },
+
+  "board": {
+    "rowHeight": 76,
+    "sectionHeight": 52,
+    "columnHeight": 28,
+    "sideInset": 30,
+    "highlightFill": 0.086,  // 22/255
+    "highlightBorder": 0.149,// 38/255
+    "accentBar": 3,
+    "corner": 8              // EasyTrainer's rounding; accents bend with it
+  },
+
+  "toast": {
+    "width": 600,
+    "gap": 6,
+    "edge": 12,
+    "holdSec": 9,            // reading time, counted after the text finishes typing
+    "maxVisible": 4
+  }
+}
