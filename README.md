@@ -13,7 +13,7 @@ left. The panel on the right shows what someone waiting wants to know:
   pointing at the mine is picked up as it takes off (a stop on the way, like Toronto → North
   Bay → here, is skipped until it leaves the stop).
 - **Today:** what actually landed and left today, from live tracking.
-- **Schedule (optional):** `config\schedule.json` is empty by default. List flights there only
+- **Schedule (optional):** `Config\schedule.json` is empty by default. List flights there only
   if you want departures shown ahead of time; the real Nov 2026 rotation is kept in
   `docs\perimeter-rotation-nov-2026.json`.
 - **Roads home (bottom band):** Ontario 511 for the drives home, down to Barrie: Cochrane –
@@ -70,7 +70,7 @@ showed and how it tuned the ETAs.
     didn't change.
   - One highlight with an accent bar follows the next flight.
   - Idle motion breathes on staggered phases.
-  - Every colour, timing and size lives in `config\style.json`, which reloads live.
+  - Every colour, timing and size lives in `Config\style.json`, which reloads live.
 
 ## Where the flight data comes from
 
@@ -89,7 +89,7 @@ I checked what actually exists for CDT9 before wiring anything in:
 | NOAA SWPC | Free, no key | 3-day planetary Kp forecast for the northern lights | Kp says how strong, not whether it's cloudy at the mine. |
 
 **The real rotation** (Perimeter Aviation Dash 8-300s, every CDT9 flight FlightAware showed
-for 2–12 Nov 2026) is pre-loaded in `config\schedule.json`. Flights run Monday to Thursday.
+for 2–12 Nov 2026) is kept in `Docs\perimeter-rotation-nov-2026.json`. Flights run Monday to Thursday.
 Departures almost all go to Timmins:
 
 | Day | Departures from Detour Lake | Aircraft coming in |
@@ -117,7 +117,7 @@ and the board doesn't need it.
 ## Try it
 
 ```bat
-dist\DLMFlightBoard\DLMFlightBoard.exe --demo --windowed
+x64\Release\DLMFlightBoard.exe --demo --windowed
 ```
 
 `--demo` replays a real day: Thursday 12 Nov 2026, every PAG leg at its recorded takeoff and
@@ -129,9 +129,10 @@ live. Weather, alerts, northern lights and roads are live. It starts at 14:40 th
 
 ## Setting up the TV PC
 
-1. Copy the `dist\DLMFlightBoard` folder to the PC (for example `C:\DLMFlightBoard`). It needs
+1. Build Release, then copy the `x64\Release` folder (the exe with its `Assets` and `Config`
+   folders; the `obj` folder isn't needed) to the PC, for example `C:\DLMFlightBoard`. It needs
    no installer and no Visual C++ runtime.
-2. Check `config\schedule.json` against dispatch.
+2. Check `Config\schedule.json` against dispatch.
 3. Start it with Windows: press **Win+R**, type `shell:startup`, and put a shortcut to
    `DLMFlightBoard.exe` there. Set the PC to sign in automatically.
 4. It runs full screen, hides the pointer, keeps the screen awake and drifts the image 1–2 px
@@ -142,7 +143,7 @@ Every finished flight is added to `logs\flights.csv` (scheduled and actual times
 minutes). That file is also read back after a restart, so landed flights aren't forgotten.
 Today's map lines are kept in `logs\tracks-<date>.csv`; files older than 30 days are removed.
 
-## The schedule (`config\schedule.json`)
+## The schedule (`Config\schedule.json`)
 
 Save the file and the TV updates within a few seconds. A typo shows in red on the map, and the
 last good schedule stays up.
@@ -182,13 +183,13 @@ with a thin bar. Repeats merge into one card with a ×2 badge.
 
 ## Highways (`"roads"` in `settings.json`)
 
-The 511 developer key goes in `config\secrets.json` as `"roadsKey"` (copy `secrets.example.json`);
+The 511 developer key goes in `Config\secrets.json` as `"roadsKey"` (copy `secrets.example.json`);
 that file is kept out of git. A key in `"roads"."key"` in `settings.json` works too. Keys come from
 the Developers page on 511on.ca. Each stretch lists its highways and a box `[min lat, min lon, max lat,
 max lon]`; any 511 section on those highways that passes through the box counts towards it.
 Add or change stretches there. `"cameras": false` turns the camera card off.
 
-## Tuning the look (`config\style.json`)
+## Tuning the look (`Config\style.json`)
 
 Every colour token, animation speed and size is in this file. Save it and the TV restyles
 within a second, so you can tune by eye on the screen itself. Speeds use
@@ -224,37 +225,52 @@ about 0.1 core.
 | Disk | 64 GB (Windows 11's minimum; the board needs a few MB plus logs) |
 | GPU | None needed. A virtual 3D GPU, if the host has one, cuts CPU use to ~0.1 core |
 | Screen | 1920×1080 |
-| Network | ~1 GB a day out, HTTPS to `api.adsb.lol`, `opendata.adsb.fi`, `511on.ca`, `aviationweather.gov`, `api.weather.gc.ca`, `services.swpc.noaa.gov`, `api.adsbdb.com`, `www.cbc.ca`, `ici.radio-canada.ca`. VNC (port 5900) in, from the Userful server only |
+| Network | ~1 GB a day out, HTTPS to `api.adsb.lol`, `opendata.adsb.fi`, `511on.ca`, `aviationweather.gov`, `api.weather.gc.ca`, `services.swpc.noaa.gov`, `api.adsbdb.com`, `www.cbc.ca`, `ici.radio-canada.ca`. In: Remote Desktop (3389), or VNC (5900), from the Userful server only |
 
-Set `"syncInterval": 4` in `settings.json` (15 fps): it halves the CPU, and VNC can't show more
-than that smoothly anyway.
+Set `"syncInterval": 4` in `settings.json` (15 fps): it halves the CPU, and a remote screen can't
+show more than that smoothly anyway.
 
 So it runs with nobody there: sign in automatically, never sleep or lock, start the board at sign-in
-(a shortcut in the Startup folder), and run the VNC server as a service. Manage it through VNC, not
-Remote Desktop: an RDP session takes over the screen and Userful then shows the lock screen.
-Activate Windows, or "Activate Windows" shows in the corner on the TV.
+(a shortcut in the Startup folder). Userful connects with its Remote Desktop source (the VM's IP,
+port 3389, a user kept just for the board), so nobody else should sign in with that account. If
+that gives trouble, use Userful's VNC Viewer source instead, with a VNC server such as TightVNC
+running as a service in the VM. Activate Windows, or "Activate Windows" shows in the corner on the TV.
 
 ## Building
 
-Needs Visual Studio 2022 or 2026 with **Desktop development with C++**.
+Open **`DLMFlightBoard.slnx`** in Visual Studio 2026 (Desktop development with C++), pick
+**Release | x64** and build. **F5** runs it in a window. The exe lands in `x64\Release\` with
+`Assets\` and `Config\` copied next to it; config files there are only copied when missing, so
+edits made next to the exe are kept.
 
-```bat
-build.bat
+Put the 511 key in `DLMFlightBoard\Config\secrets.json` (copy `secrets.example.json`) before the
+first build. That file is kept out of git.
+
 ```
-
-If the folder path is very long, build somewhere shorter: `build.bat C:\dlmbuild`.
-
-| Folder | |
-|---|---|
-| `src\Renderer.*` | D3D11 device, swap chain, Direct2D/DirectWrite, PNG capture |
-| `src\Scene.*` | All drawing and animation: header, map, aircraft, labels, board, notifications |
-| `src\Style.*` | Colour tokens, motion and size values, `style.json` loader |
-| `src\Tracker.*` | Schedule + FlightAware + ADS-B merge; ETA, delay, status, auto-pickup, events |
-| `src\AeroApi.*` | Optional FlightAware AeroAPI client with a daily call budget |
-| `src\Traffic.*`, `src\Http.*` | ADS-B polling (WinHTTP) and parsing |
-| `src\Weather.*` | METARs in plain English |
-| `src\Demo.*` | Simulator for `--demo` |
-| `tools\` | Map and icon builders (`build_map.py` downloads ~100 MB of Natural Earth data) |
+DLMFlightBoard.slnx
+DLMFlightBoard/
+  Main/          Main.cpp (window, loop, services, command line), DLMFlightBoard.rc
+  App/           Renderer: D3D11 device, swap chain, Direct2D/DirectWrite, PNG capture
+  Core/
+    Common/      Common helpers, JSON parser, geo maths, English/French text
+    Config/      settings.json / schedule.json loader (+ secrets.json)
+    Network/     WinHTTP client
+    Flights/     Tracker (pickup, ETA, events), ADS-B feeds, FlightAware AeroAPI, --demo replay
+    Map/         Basemap loader
+    Roads/       Ontario 511 conditions, closures, cameras
+    Weather/     METARs in plain English
+    Extras/      Weather alerts, northern lights, airliner routes
+    News/        CBC / Radio-Canada headlines
+  UI/
+    Theme/       Colour tokens, motion and sizes, style.json loader
+    Icons/       Line icons
+  View/
+    Board/       Scene: all drawing and animation (map, cards, roads band, ticker, night screen)
+  Assets/        Basemap (Map/region.dlmmap) and the app icon
+  Config/        settings.json, style.json, schedule.json, secrets.example.json
+Docs/            Flight data notes, recorded flights, screenshots
+Tools/           Map and icon builders (build_map.py downloads ~100 MB of Natural Earth data)
+```
 
 Map data © [Natural Earth](https://www.naturalearthdata.com) (public domain). Live tracking ©
 adsb.lol contributors, ODbL.

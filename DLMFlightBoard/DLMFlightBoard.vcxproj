@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{0AB5F334-A0F7-47E5-A777-BA53E12CB4CB}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>DLMFlightBoard</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup>
+    <OutDir>$(SolutionDir)x64\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)x64\$(Configuration)\obj\DLMFlightBoard\</IntDir>
+    <!-- F5 opens it in a window; the exe reads Assets\ and Config\ from its own folder. -->
+    <LocalDebuggerCommandArguments>--windowed</LocalDebuggerCommandArguments>
+    <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
+    <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PreprocessorDefinitions>_DEBUG;UNICODE;_UNICODE;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Main;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <DisableSpecificWarnings>4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+      <!-- Static C++ runtime: the TV PC needs no Visual C++ redistributable. -->
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+    </ClCompile>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;d2d1.lib;dwrite.lib;windowscodecs.lib;winhttp.lib;ole32.lib;shell32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PostBuildEvent>
+      <Message>Copying Assets and Config next to the exe</Message>
+      <Command>xcopy /Y /E /I /Q "$(ProjectDir)Assets" "$(OutDir)Assets\" &gt; nul
+robocopy "$(ProjectDir)Config" "$(OutDir)Config" /XC /XN /XO /NFL /NDL /NJH /NJS /NP &gt; nul
+if %ERRORLEVEL% GEQ 8 exit /b 1
+exit /b 0</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PreprocessorDefinitions>NDEBUG;UNICODE;_UNICODE;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Main;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <DisableSpecificWarnings>4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <ObjectFileName>$(IntDir)%(RelativeDir)</ObjectFileName>
+      <!-- Static C++ runtime: the TV PC needs no Visual C++ redistributable. -->
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <ResourceCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ResourceCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <AdditionalDependencies>d3d11.lib;dxgi.lib;d2d1.lib;dwrite.lib;windowscodecs.lib;winhttp.lib;ole32.lib;shell32.lib;user32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+    <PostBuildEvent>
+      <Message>Copying Assets and Config next to the exe</Message>
+      <Command>xcopy /Y /E /I /Q "$(ProjectDir)Assets" "$(OutDir)Assets\" &gt; nul
+robocopy "$(ProjectDir)Config" "$(OutDir)Config" /XC /XN /XO /NFL /NDL /NJH /NJS /NP &gt; nul
+if %ERRORLEVEL% GEQ 8 exit /b 1
+exit /b 0</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="App\Renderer.cpp" />
+    <ClCompile Include="Core\Common\Common.cpp" />
+    <ClCompile Include="Core\Common\Json.cpp" />
+    <ClCompile Include="Core\Common\Lang.cpp" />
+    <ClCompile Include="Core\Config\Config.cpp" />
+    <ClCompile Include="Core\Extras\Extras.cpp" />
+    <ClCompile Include="Core\Flights\AeroApi.cpp" />
+    <ClCompile Include="Core\Flights\Demo.cpp" />
+    <ClCompile Include="Core\Flights\Tracker.cpp" />
+    <ClCompile Include="Core\Flights\Traffic.cpp" />
+    <ClCompile Include="Core\Map\MapData.cpp" />
+    <ClCompile Include="Core\Network\Http.cpp" />
+    <ClCompile Include="Core\News\News.cpp" />
+    <ClCompile Include="Core\Roads\Roads.cpp" />
+    <ClCompile Include="Core\Weather\Weather.cpp" />
+    <ClCompile Include="Main\Main.cpp" />
+    <ClCompile Include="UI\Icons\Icons.cpp" />
+    <ClCompile Include="UI\Theme\Style.cpp" />
+    <ClCompile Include="View\Board\Scene.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Renderer.h" />
+    <ClInclude Include="Core\Common\Common.h" />
+    <ClInclude Include="Core\Common\Geo.h" />
+    <ClInclude Include="Core\Common\Json.h" />
+    <ClInclude Include="Core\Common\Lang.h" />
+    <ClInclude Include="Core\Config\Config.h" />
+    <ClInclude Include="Core\Extras\Extras.h" />
+    <ClInclude Include="Core\Flights\AeroApi.h" />
+    <ClInclude Include="Core\Flights\Demo.h" />
+    <ClInclude Include="Core\Flights\Tracker.h" />
+    <ClInclude Include="Core\Flights\Traffic.h" />
+    <ClInclude Include="Core\Map\MapData.h" />
+    <ClInclude Include="Core\Network\Http.h" />
+    <ClInclude Include="Core\News\News.h" />
+    <ClInclude Include="Core\Roads\Roads.h" />
+    <ClInclude Include="Core\Weather\Weather.h" />
+    <ClInclude Include="UI\Icons\Icons.h" />
+    <ClInclude Include="UI\Theme\Style.h" />
+    <ClInclude Include="View\Board\Scene.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Main\DLMFlightBoard.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Assets\DLMFlightBoard.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Map\region.dlmmap" />
+    <None Include="Config\schedule.json" />
+    <None Include="Config\secrets.example.json" />
+    <None Include="Config\settings.json" />
+    <None Include="Config\style.json" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

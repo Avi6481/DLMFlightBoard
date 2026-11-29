@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="App">
+      <UniqueIdentifier>{54167308-F877-53BB-948D-1FF55AF16D46}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{F3BEE34B-D364-54FD-A20F-9BF19515D636}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\Map">
+      <UniqueIdentifier>{05E1E0FD-B99D-5853-BAB0-1A81079DDBB0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Config">
+      <UniqueIdentifier>{CCE103D1-EAB4-5772-932F-8C4D763D71C8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core">
+      <UniqueIdentifier>{F171C2CF-7BD5-555F-8AB1-0679EDFD0107}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Common">
+      <UniqueIdentifier>{B3E8BA77-58CD-5516-BCB0-EA5D966CCD7A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Config">
+      <UniqueIdentifier>{9DAD7D1D-2B3C-52A0-86DA-41828E351862}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Extras">
+      <UniqueIdentifier>{C56E6120-E442-52A4-8CA9-FF072C1D366E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Flights">
+      <UniqueIdentifier>{97CCA991-AF51-5B8B-AED1-1B71E6990640}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Map">
+      <UniqueIdentifier>{0B01DD7F-8B25-548F-8C51-64239C3D50B8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Network">
+      <UniqueIdentifier>{0C8D05DB-39DC-574A-9D04-CF6E7EC45DC5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\News">
+      <UniqueIdentifier>{394356AB-63E8-5CCB-B151-C4669DCA7076}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Roads">
+      <UniqueIdentifier>{2AC0C32F-E6E5-5F01-AA83-A61647B8EDD5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Core\Weather">
+      <UniqueIdentifier>{9E6AC8AC-4BE8-570B-9AD6-222330C022A3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Main">
+      <UniqueIdentifier>{8F7B2841-9DB9-507D-940B-15965121074A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI">
+      <UniqueIdentifier>{7D932302-A8C8-5145-8E90-7DC740CA7E48}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Icons">
+      <UniqueIdentifier>{3B89EEEC-598F-5C86-9F9E-76DE45748437}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Theme">
+      <UniqueIdentifier>{7C167FEE-FCE4-59FF-8065-6D1A65B6EDCE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View">
+      <UniqueIdentifier>{F2BC4FF6-077C-5AB8-8162-15E1949FE305}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View\Board">
+      <UniqueIdentifier>{E6FEE6D1-9E4A-5E6F-8543-DCD5018CBCAD}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="App\Renderer.cpp">
+      <Filter>App</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Common\Common.cpp">
+      <Filter>Core\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Common\Json.cpp">
+      <Filter>Core\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Common\Lang.cpp">
+      <Filter>Core\Common</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Config\Config.cpp">
+      <Filter>Core\Config</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Extras\Extras.cpp">
+      <Filter>Core\Extras</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Flights\AeroApi.cpp">
+      <Filter>Core\Flights</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Flights\Demo.cpp">
+      <Filter>Core\Flights</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Flights\Tracker.cpp">
+      <Filter>Core\Flights</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Flights\Traffic.cpp">
+      <Filter>Core\Flights</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Map\MapData.cpp">
+      <Filter>Core\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Network\Http.cpp">
+      <Filter>Core\Network</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\News\News.cpp">
+      <Filter>Core\News</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Roads\Roads.cpp">
+      <Filter>Core\Roads</Filter>
+    </ClCompile>
+    <ClCompile Include="Core\Weather\Weather.cpp">
+      <Filter>Core\Weather</Filter>
+    </ClCompile>
+    <ClCompile Include="Main\Main.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Icons\Icons.cpp">
+      <Filter>UI\Icons</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Theme\Style.cpp">
+      <Filter>UI\Theme</Filter>
+    </ClCompile>
+    <ClCompile Include="View\Board\Scene.cpp">
+      <Filter>View\Board</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="App\Renderer.h">
+      <Filter>App</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Common\Common.h">
+      <Filter>Core\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Common\Geo.h">
+      <Filter>Core\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Common\Json.h">
+      <Filter>Core\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Common\Lang.h">
+      <Filter>Core\Common</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Config\Config.h">
+      <Filter>Core\Config</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Extras\Extras.h">
+      <Filter>Core\Extras</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Flights\AeroApi.h">
+      <Filter>Core\Flights</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Flights\Demo.h">
+      <Filter>Core\Flights</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Flights\Tracker.h">
+      <Filter>Core\Flights</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Flights\Traffic.h">
+      <Filter>Core\Flights</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Map\MapData.h">
+      <Filter>Core\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Network\Http.h">
+      <Filter>Core\Network</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\News\News.h">
+      <Filter>Core\News</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Roads\Roads.h">
+      <Filter>Core\Roads</Filter>
+    </ClInclude>
+    <ClInclude Include="Core\Weather\Weather.h">
+      <Filter>Core\Weather</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Icons\Icons.h">
+      <Filter>UI\Icons</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Theme\Style.h">
+      <Filter>UI\Theme</Filter>
+    </ClInclude>
+    <ClInclude Include="View\Board\Scene.h">
+      <Filter>View\Board</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="Main\DLMFlightBoard.rc">
+      <Filter>Main</Filter>
+    </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Assets\DLMFlightBoard.ico">
+      <Filter>Assets</Filter>
+    </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Assets\Map\region.dlmmap">
+      <Filter>Assets\Map</Filter>
+    </None>
+    <None Include="Config\schedule.json">
+      <Filter>Config</Filter>
+    </None>
+    <None Include="Config\secrets.example.json">
+      <Filter>Config</Filter>
+    </None>
+    <None Include="Config\settings.json">
+      <Filter>Config</Filter>
+    </None>
+    <None Include="Config\style.json">
+      <Filter>Config</Filter>
+    </None>
+  </ItemGroup>
+</Project>

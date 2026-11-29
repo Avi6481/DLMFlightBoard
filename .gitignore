@@ -1,18 +1,12 @@
-# Visual Studio
+x64/
 .vs/
-bin/
-obj/
 *.user
-*.aps
 
-# CMake / build.bat output
-build/
-
-# The packaged board (built output, logs, zips) - rebuild it from source
-dist/
-
-# API keys (see config/secrets.example.json)
-config/secrets.json
+# API keys (copy DLMFlightBoard/Config/secrets.example.json to secrets.json)
+DLMFlightBoard/Config/secrets.json
 
 # Logs written next to the exe
 logs/
+
+# Old packaged copy (before the VS project)
+dist/
