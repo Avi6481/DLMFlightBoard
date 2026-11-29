@@ -11,30 +11,34 @@
 
 namespace Core::News
 {
+    struct NewsSnapshot
+    {
+        std::vector<std::wstring> Headlines[2]; // English, French; newest first
+        double Updated = 0;
+    };
 
-struct NewsSnapshot {
-    std::vector<std::wstring> Headlines[2];  // English, French; newest first
-    double Updated = 0;
-};
+    class NewsService
+    {
+    public:
+        ~NewsService()
+        {
+            Stop();
+        }
+        void Start(const Config::Settings& s);
+        void Stop();
+        bool FetchOnce(const Config::Settings& s);
+        NewsSnapshot Snapshot() const;
 
-class NewsService {
-public:
-    ~NewsService() { Stop(); }
-    void Start(const Config::Settings& s);
-    void Stop();
-    bool FetchOnce(const Config::Settings& s);
-    NewsSnapshot Snapshot() const;
+    private:
+        void Run();
+        Config::Settings m_Cfg;
+        mutable std::mutex m_Mutex;
+        std::condition_variable m_Cv;
+        bool m_Stop = false;
+        std::thread m_Thread;
+        NewsSnapshot m_Data;
+    };
 
-private:
-    void Run();
-    Config::Settings m_Cfg;
-    mutable std::mutex m_Mutex;
-    std::condition_variable m_Cv;
-    bool m_Stop = false;
-    std::thread m_Thread;
-    NewsSnapshot m_Data;
-};
-
-// RSS <item><title> texts, CDATA and entities resolved (UTF-8 in, UTF-16 out).
-std::vector<std::wstring> RssTitles(const std::string& xml, size_t max);
+    // RSS <item><title> texts, CDATA and entities resolved (UTF-8 in, UTF-16 out).
+    std::vector<std::wstring> RssTitles(const std::string& xml, size_t max);
 }

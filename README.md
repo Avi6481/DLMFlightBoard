@@ -262,7 +262,7 @@ DLMFlightBoard/
     Extras/      Weather alerts, northern lights, airliner routes
     News/        CBC / Radio-Canada headlines
   UI/
-    Theme/       Colour tokens, motion and sizes, style.json loader
+    Style/       Colour tokens, motion and sizes, style.json loader
     Icons/       Line icons
   View/
     Board/       Scene: all drawing and animation (map, cards, roads band, ticker, night screen)
@@ -271,6 +271,24 @@ DLMFlightBoard/
 Docs/            Flight data notes, recorded flights, screenshots
 Tools/           Map and icon builders (build_map.py downloads ~100 MB of Natural Earth data)
 ```
+
+### Code style
+
+Same as the Tsumi menu:
+
+- **Namespaces follow the folders:** `App`, `Core::Flights`, `Core::Roads`, `UI::Style`,
+  `UI::Icons`, `View::Board`, and so on. `Json`, `Geo` and `Lang` are the small utilities, and
+  `Core/Common/Common.h` holds the global helpers (`Widen`, `Trim`, `Log`, `ReadFileUtf8`,
+  `AppClock`). Code from another folder is called fully qualified, for example
+  `Core::Flights::Tone::Good`; there's no `using namespace`.
+- **Names:**
+  - `PascalCase` for types, functions, methods, fields, enum values and constants
+  - `camelCase` for locals and parameters
+  - `m_` for class members, `g_` for globals, `s_` for file-level and function statics
+- **File-local helpers** are `static` functions.
+- **Layout:** braces on their own line, 4 spaces, everything inside a namespace indented, and
+  `if`/`for` bodies on the next line (no braces for a single line). `.clang-format` at the repo
+  root holds these rules, so **Ctrl+K, Ctrl+D** in Visual Studio formats a file the same way.
 
 Map data © [Natural Earth](https://www.naturalearthdata.com) (public domain). Live tracking ©
 adsb.lol contributors, ODbL.

@@ -1,0 +1,35 @@
+# Same layout as the Tsumi menu: braces on their own line, 4 spaces, namespace contents indented,
+# if/for bodies on the next line. Visual Studio uses this file for Format Document (Ctrl+K, Ctrl+D).
+Language: Cpp
+BasedOnStyle: Microsoft
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+BreakBeforeBraces: Allman
+NamespaceIndentation: All
+AccessModifierOffset: -4
+IndentCaseLabels: true
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortLambdasOnASingleLine: All
+FixNamespaceComments: false
+SortIncludes: Never
+IncludeBlocks: Preserve
+PointerAlignment: Left
+ReferenceAlignment: Left
+Cpp11BracedListStyle: true
+SpaceBeforeParens: ControlStatements
+ReflowComments: false
+MaxEmptyLinesToKeep: 1
+KeepEmptyLinesAtTheStartOfBlocks: false
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+AlignConsecutiveAssignments: None
+AlignConsecutiveDeclarations: None
+LambdaBodyIndentation: Signature
