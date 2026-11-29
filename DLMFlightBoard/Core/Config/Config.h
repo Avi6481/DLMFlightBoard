@@ -5,6 +5,9 @@
 
 #include "Core/Common/Geo.h"
 
+namespace Core::Config
+{
+
 struct Airport {
     std::string code;          // e.g. CDT9
     std::wstring name;         // e.g. Detour Lake
@@ -14,7 +17,7 @@ struct Airport {
     bool showOnMap = true;
     bool route = true;         // dashed route line to the mine (only where flights really go)
     bool hasCoords = true;     // false for airports only known by code (from flight data)
-    geo::LL ll() const { return {lat, lon}; }
+    Geo::LL ll() const { return {lat, lon}; }
 };
 
 // A stretch of highway for the roads panel: Ontario 511 sections on these highways with any
@@ -143,5 +146,5 @@ struct Schedule {
 
 bool ParseSchedule(const std::string& text, Schedule& s, std::wstring& err);
 bool LoadSchedule(const std::wstring& path, Schedule& s, std::wstring& err);
-bool ReadFileUtf8(const std::wstring& path, std::string& out);
 int ParseClock(const std::string& hhmm);  // "07:45" -> 465, -1 if empty/invalid
+}

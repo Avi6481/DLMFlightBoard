@@ -3,7 +3,7 @@
 #include <charconv>
 #include <cstring>
 
-namespace json {
+namespace Json {
 
 static const Value& NullValue() {
     static const Value v;
@@ -251,4 +251,4 @@ bool Parse(const std::string& text, Value& out, std::string* err) {
     return ok;
 }
 
-}  // namespace json
+}  // namespace Json

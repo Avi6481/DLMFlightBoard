@@ -25,6 +25,7 @@ std::string Trim(const std::string& s);
 
 // Folder that holds the running .exe (with trailing backslash).
 std::wstring ExeDir();
+bool ReadFileUtf8(const std::wstring& path, std::string& out);
 
 // Appends a line to logs\dlmboard.log next to the exe (and to the debugger output).
 void Log(const wchar_t* fmt, ...);

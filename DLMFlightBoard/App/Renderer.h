@@ -10,6 +10,9 @@
 
 #include "Core/Common/Common.h"
 
+namespace App
+{
+
 // Owns the Direct3D 11 device and DXGI flip-model swap chain, and the Direct2D 1.1 /
 // DirectWrite stack that draws into the swap chain's back buffer.
 class Renderer {
@@ -25,8 +28,8 @@ public:
     IWICImagingFactory* Wic() const { return wic_.Get(); }
     ID2D1Factory1* Factory() const { return d2dFactory_.Get(); }
     IDWriteFactory* DWrite() const { return dwrite_.Get(); }
-    UINT Width() const { return w_; }
-    UINT Height() const { return h_; }
+    UINT Width() const { return width_; }
+    UINT Height() const { return height_; }
     bool UsingWarp() const { return warp_; }
     void ForceSoftware(bool on) { forceWarp_ = on; }  // --software: draw on the CPU, as in a VM with no GPU
 
@@ -50,8 +53,9 @@ private:
     ComPtr<IDWriteFactory> dwrite_;
     ComPtr<IWICImagingFactory> wic_;
     HWND hwnd_ = nullptr;
-    UINT w_ = 0, h_ = 0;
+    UINT width_ = 0, height_ = 0;
     bool offscreen_ = false;
     bool warp_ = false;
     bool forceWarp_ = false;
 };
+}

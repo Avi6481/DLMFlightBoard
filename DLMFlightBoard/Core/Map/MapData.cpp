@@ -5,6 +5,9 @@
 #include "Core/Common/Common.h"
 #include "Core/Config/Config.h"
 
+namespace Core::Map
+{
+
 namespace {
 struct Reader {
     const uint8_t* p;
@@ -83,8 +86,9 @@ bool MapData::Load(const std::wstring& path, std::wstring& err) {
     return true;
 }
 
-const MapLayer* MapData::Layer(uint8_t id) const {
+const MapLayer* MapData::Layer(MapLayerId id) const {
     for (const auto& l : layers_)
-        if (l.id == id) return &l;
+        if (l.id == static_cast<uint8_t>(id)) return &l;
     return nullptr;
+}
 }

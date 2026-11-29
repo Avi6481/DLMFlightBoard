@@ -11,36 +11,39 @@
 #include "Core/Common/Lang.h"
 #include "Core/Map/MapData.h"
 #include "App/Renderer.h"
-#include "UI/Theme/Style.h"
+#include "UI/Style/Style.h"
 #include "Core/Flights/Tracker.h"
 #include "Core/Weather/Weather.h"
 
+namespace View::Board
+{
+
 struct FrameInput {
     double now = 0;
-    const ViewModel* vm = nullptr;    // English board
-    const ViewModel* vmFr = nullptr;  // the same board in French
-    const std::vector<Aircraft>* traffic = nullptr;
-    const std::vector<Metar>* weather = nullptr;
-    const std::vector<WeatherAlert>* alerts = nullptr;
-    FeedHealth health;
+    const Core::Flights::ViewModel* vm = nullptr;    // English board
+    const Core::Flights::ViewModel* vmFr = nullptr;  // the same board in French
+    const std::vector<Core::Flights::Aircraft>* traffic = nullptr;
+    const std::vector<Core::Weather::Metar>* weather = nullptr;
+    const std::vector<Core::Extras::WeatherAlert>* alerts = nullptr;
+    Core::Flights::FeedHealth health;
     bool feedConfigured = false;
     double feedStaleSec = 60;
     bool aeroEnabled = false;
     double aeroLastOk = 0;
     std::wstring aeroError;
     std::wstring warning;  // schedule / config problems shown on screen
-    AuroraOutlook aurora;  // northern lights at the mine tonight
-    const RoadSnapshot* roads = nullptr;
-    const NewsSnapshot* news = nullptr;
+    Core::Extras::AuroraOutlook aurora;  // northern lights at the mine tonight
+    const Core::Roads::RoadSnapshot* roads = nullptr;
+    const Core::News::NewsSnapshot* news = nullptr;
 };
 
 // Draws the whole TV layout with Direct2D: header, vector map with live aircraft, flight board,
 // notifications. All motion uses frame-rate independent easing; every number comes from Style.
 class Scene {
 public:
-    bool Init(Renderer* r, const Settings* s, const MapData* map);
-    void SetStyle(const Style& st);
-    void PushToast(const std::wstring& text, const std::wstring& textFr, Tone tone, EventKind kind, double now);
+    bool Init(App::Renderer* r, const Core::Config::Settings* s, const Core::Map::MapData* map);
+    void SetStyle(const UI::Style::Style& st);
+    void PushToast(const std::wstring& text, const std::wstring& textFr, Core::Flights::Tone tone, Core::Flights::EventKind kind, double now);
     void ReleaseDeviceResources();
     HRESULT Render(const FrameInput& in);
     // True while the night screen is fully up: the app can draw far fewer frames.
@@ -73,7 +76,7 @@ private:
         double DoneAt(float cps) const { return start + (text.size() - keep) / cps; }
     };
     struct RowAnim {
-        BoardRow row;
+        Core::Flights::BoardRow row;
         int section = 0;
         float y = 0, targetY = 0, alpha = 0, rise = 0;
         bool alive = false, init = false;
@@ -91,9 +94,9 @@ private:
     };
     struct Toast {
         std::wstring text, textFr;
-        EventKind kind = EventKind::Info;
-        const std::wstring& Shown() const { return lang::Fr() && !textFr.empty() ? textFr : text; }
-        Tone tone = Tone::Info;
+        Core::Flights::EventKind kind = Core::Flights::EventKind::Info;
+        const std::wstring& Shown() const { return Lang::Fr() && !textFr.empty() ? textFr : text; }
+        Core::Flights::Tone tone = Core::Flights::Tone::Info;
         int count = 1;
         Typed typed;
         double holdFrom = 0;  // reading time starts once typing is done (or on a repeat)
@@ -101,7 +104,7 @@ private:
         bool init = false, dying = false, shown = false;
     };
     struct PlaneAnim {
-        MapPlane plane;
+        Core::Flights::MapPlane plane;
         D2D1_POINT_2F at{};
         float angle = 0, alpha = 0;
         bool alive = false, init = false;
@@ -123,8 +126,8 @@ private:
     // layout + projection
     void Layout(float W, float H);
     D2D1_POINT_2F P(double lat, double lon) const;
-    D2D1_POINT_2F P(geo::LL ll) const { return P(ll.lat, ll.lon); }
-    float ScreenAngle(geo::LL at, double bearingDeg) const;
+    D2D1_POINT_2F P(Geo::LL ll) const { return P(ll.lat, ll.lon); }
+    float ScreenAngle(Geo::LL at, double bearingDeg) const;
     float Snap(float v) const;
     void HLine(float x0, float x1, float y, D2D1_COLOR_F c);
     // EasyTrainer's Draw.LeftAccent: full card height, flush left, bending with the rounded corner.
@@ -137,9 +140,9 @@ private:
 
     // basemap cache
     void BuildBasemap(float dpi);
-    ComPtr<ID2D1PathGeometry> LayerPath(const MapLayer* layer, bool closed, int minClass, int maxClass);
-    ComPtr<ID2D1PathGeometry> GreatCirclePath(geo::LL a, geo::LL b, int segments);
-    ComPtr<ID2D1PathGeometry> CirclePath(geo::LL c, double radiusNm);
+    ComPtr<ID2D1PathGeometry> LayerPath(const Core::Map::MapLayer* layer, bool closed, int minClass, int maxClass);
+    ComPtr<ID2D1PathGeometry> GreatCirclePath(Geo::LL a, Geo::LL b, int segments);
+    ComPtr<ID2D1PathGeometry> CirclePath(Geo::LL c, double radiusNm);
     void PlaceMapLabels(std::vector<D2D1_RECT_F>& taken);
 
     // drawing
@@ -164,21 +167,21 @@ private:
     void DrawDayTracks(const FrameInput& in, float dt);
     void DrawNight(const FrameInput& in);
     // A line icon centred on `c`, `size` DIPs across, optionally turned clockwise.
-    void DrawIcon(Icon i, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float angleDeg = 0);
-    void DrawEventIcon(EventKind k, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float alpha);
+    void DrawIcon(UI::Icons::Icon i, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float angleDeg = 0);
+    void DrawEventIcon(Core::Flights::EventKind k, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float alpha);
     // Icon + temperature + wind for a METAR, left-aligned at x; returns the width used.
-    float DrawWeatherInline(const Metar& m, float x, float baseline, float iconSize, int font, D2D1_COLOR_F text,
+    float DrawWeatherInline(const Core::Weather::Metar& m, float x, float baseline, float iconSize, int font, D2D1_COLOR_F text,
                             D2D1_COLOR_F soft, bool withCondition, float maxW);
-    bool IsDay(const Metar& m, double now) const;
-    std::wstring AuroraText(const AuroraOutlook& o) const;
+    bool IsDay(const Core::Weather::Metar& m, double now) const;
+    std::wstring AuroraText(const Core::Extras::AuroraOutlook& o) const;
     void DrawRoadsPanel(const FrameInput& in, float dt);
-    int DrawFeatureCamera(const RoadSnapshot& rd, D2D1_RECT_F img, double now, float dt);
+    int DrawFeatureCamera(const Core::Roads::RoadSnapshot& rd, D2D1_RECT_F img, double now, float dt);
     void DrawTicker(const FrameInput& in, float dt);
-    ID2D1Bitmap* CameraBitmap(const RoadCamera& c, UINT pxW, UINT pxH);
+    ID2D1Bitmap* CameraBitmap(const Core::Roads::RoadCamera& c, UINT pxW, UINT pxH);
     D2D1_COLOR_F RoadColor(int level) const;
     // Copies what is on screen so the next frames can fade it out over the new picture.
     bool TakeSnapshot();
-    std::wstring WeatherLine(const Metar& m, std::string* fltCat) const;
+    std::wstring WeatherLine(const Core::Weather::Metar& m, std::string* fltCat) const;
 
     // text
     TextEntry* GetText(int font, const std::wstring& s, float maxW, float spacing);
@@ -186,14 +189,14 @@ private:
                      float maxW = 0, float spacing = 0);
     float TextWidth(int font, const std::wstring& s, float spacing = 0);
     ID2D1SolidColorBrush* Br(D2D1_COLOR_F c);
-    D2D1_COLOR_F ToneColor(Tone t) const;
+    D2D1_COLOR_F ToneColor(Core::Flights::Tone t) const;
 
-    Renderer* r_ = nullptr;
+    App::Renderer* renderer_ = nullptr;
     ID2D1DeviceContext* ctx_ = nullptr;
-    const Settings* s_ = nullptr;
-    const MapData* map_ = nullptr;
-    Style st_;
-    const Theme& T_ = st_.theme;
+    const Core::Config::Settings* settings_ = nullptr;
+    const Core::Map::MapData* map_ = nullptr;
+    UI::Style::Style style_;
+    const UI::Style::Theme& theme_ = style_.theme;
 
     ComPtr<IDWriteTextFormat> fonts_[F_COUNT];
     ComPtr<IDWriteInlineObject> ellipsis_[F_COUNT];
@@ -207,10 +210,10 @@ private:
     ComPtr<ID2D1Bitmap1> basemap_;
     bool deviceReady_ = false;
 
-    float W_ = 0, H_ = 0, dpi_ = 96, layoutW_ = 0, layoutH_ = 0;
+    float width_ = 0, height_ = 0, dpi_ = 96, layoutW_ = 0, layoutH_ = 0;
     D2D1_RECT_F mapRect_{}, boardRect_{}, legendRect_{};
     float headerH_ = 92;
-    geo::LCC proj_;
+    Geo::LCC proj_;
     double projScale_ = 1, projCx_ = 0, projCy_ = 0;
     float innerCx_ = 0, innerCy_ = 0;
     std::vector<D2D1_RECT_F> airportLabelRects_;
@@ -223,7 +226,7 @@ private:
 
     // Main card (the flight on its way in): content cross-fades when the flight changes.
     struct InboundAnim {
-        InboundInfo shown;
+        Core::Flights::InboundInfo shown;
         bool has = false, init = false;
         std::string key;
         float alpha = 0, rise = 0;
@@ -234,19 +237,19 @@ private:
         float progress = -1;
     } inbound_;
     struct OverAnim {
-        OverheadItem item;
+        Core::Flights::OverheadItem item;
         float y = 0, alpha = 0;
         bool alive = false, init = false;
     };
     std::unordered_map<std::string, OverAnim> overhead_;
     bool overheadPrimed_ = false;
     float laterTop_ = 0, overTop_ = 0, alertH_ = 0, alertAlpha_ = 0, heroH_ = 312;
-    std::vector<WeatherAlert> alertShown_;
+    std::vector<Core::Extras::WeatherAlert> alertShown_;
     std::unordered_map<std::string, ComPtr<ID2D1PathGeometry>> alertGeo_;
     std::unordered_map<std::wstring, ComPtr<ID2D1PathGeometry>> accentGeo_;
     float secDY_ = 0;          // departures section top (eased, so it never jumps)
     float rowsTop_[2] = {0, 0};
-    Highlight hl_;
+    Highlight highlight_;
     std::vector<Toast> toasts_;
     std::unordered_map<std::string, PlaneAnim> planes_;
     bool mapPrimed_ = false;
@@ -274,13 +277,13 @@ private:
     // Whole-screen modes. A change is never a cut: the last frame of the old picture is kept
     // and faded out over the new one.
     bool modeInit_ = false, night_ = false;
-    Lang lang_ = Lang::En;
+    Lang::Language lang_ = Lang::Language::En;
     bool langSwitched_ = false;  // first frame in a new language: retype nothing, cross-fade nothing
-    Lang WantLang(double now) const;
-    const std::wstring& Cond(const Metar& m) const { return lang::Fr() && !m.conditionFr.empty() ? m.conditionFr : m.condition; }
+    Lang::Language WantLang(double now) const;
+    const std::wstring& Cond(const Core::Weather::Metar& m) const { return Lang::Fr() && !m.conditionFr.empty() ? m.conditionFr : m.condition; }
     float fadeAlpha_ = 0;
     ComPtr<ID2D1Bitmap1> snap_;
-    IconSet icons_;
+    UI::Icons::IconSet icons_;
     // Icons tessellated once per size on the GPU (re-tessellating curves every frame was costly).
     struct IconMesh {
         ComPtr<ID2D1GeometryRealization> stroke, fill;
@@ -317,3 +320,4 @@ private:
     D2D1_RECT_F tickerRect_{};
     ComPtr<ID2D1LinearGradientBrush> tickFade_;
 };
+}

@@ -13,6 +13,9 @@
 #include "Core/Config/Config.h"
 #include "Core/Common/Geo.h"
 
+namespace Core::Extras
+{
+
 struct WeatherAlert {
     std::string id;                    // name|area
     std::wstring name;                 // "Freezing rain warning"
@@ -21,7 +24,7 @@ struct WeatherAlert {
     std::string type;                  // warning / watch / advisory / statement
     std::string colour;                // red / orange / yellow / none
     double ends = 0;                   // epoch, 0 = unknown
-    std::vector<std::vector<geo::LL>> rings;
+    std::vector<std::vector<Geo::LL>> rings;
     std::vector<std::string> airports; // airport codes inside the alert area
     int Severity() const;              // 3 = red / warning ... 0 = statement
 };
@@ -29,16 +32,16 @@ struct WeatherAlert {
 class AlertService {
 public:
     ~AlertService() { Stop(); }
-    void Start(const Settings& s);
+    void Start(const Config::Settings& s);
     void Stop();
-    bool FetchOnce(const Settings& s);
+    bool FetchOnce(const Config::Settings& s);
     void SetStatic(const std::vector<WeatherAlert>& a);
     std::vector<WeatherAlert> Snapshot() const;
 
 private:
     void Run();
-    Settings cfg_;
-    mutable std::mutex m_;
+    Config::Settings cfg_;
+    mutable std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
@@ -62,7 +65,7 @@ struct AuroraOutlook {
 };
 // Thresholds suit ~59 deg geomagnetic latitude (Detour Lake, Timmins): Kp 3 shows low on the
 // northern horizon, Kp 4 well up the sky, Kp 5+ overhead. Clouds can still hide it.
-AuroraOutlook AuroraFor(const std::vector<KpBin>& bins, double now, geo::LL where, double minKp);
+AuroraOutlook AuroraFor(const std::vector<KpBin>& bins, double now, Geo::LL where, double minKp);
 
 class AuroraService {
 public:
@@ -75,7 +78,7 @@ public:
 
 private:
     void Run();
-    mutable std::mutex m_;
+    mutable std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
@@ -99,7 +102,7 @@ private:
     };
     void Run();
     void Fetch(const std::string& callsign);
-    std::mutex m_;
+    std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
@@ -108,3 +111,4 @@ private:
 };
 
 bool IsAirlineCallsign(const std::string& cs);  // e.g. ACA870, WJA2214
+}

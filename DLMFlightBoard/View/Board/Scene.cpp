@@ -2,6 +2,9 @@
 
 #include <unordered_set>
 
+namespace View::Board
+{
+
 using D2D1::Matrix3x2F;
 
 namespace {
@@ -44,7 +47,7 @@ bool Inside(const D2D1_RECT_F& outer, const D2D1_RECT_F& r) {
 
 D2D1_RECT_F Deflate(D2D1_RECT_F r, float l, float t, float rr, float b) { return {r.left + l, r.top + t, r.right - rr, r.bottom - b}; }
 
-const wchar_t* Compass(int deg) { return lang::Compass8((int)std::floor((deg + 22.5) / 45.0)); }
+const wchar_t* Compass(int deg) { return Lang::Compass8((int)std::floor((deg + 22.5) / 45.0)); }
 
 constexpr float kTwoPi = 6.2831853f;
 
@@ -70,15 +73,15 @@ int Scene::Typed::Count(double now, float cps) const {
 
 // ====================================================================== setup
 
-bool Scene::Init(Renderer* r, const Settings* s, const MapData* map) {
-    r_ = r;
-    s_ = s;
+bool Scene::Init(App::Renderer* r, const Core::Config::Settings* s, const Core::Map::MapData* map) {
+    renderer_ = r;
+    settings_ = s;
     map_ = map;
     proj_.Init(47.0, -80.0, 44.5, 49.5);
     if (!CreateFonts()) return false;
-    if (!icons_.Init(r_->Factory())) Log(L"icons could not be built");
+    if (!icons_.Init(renderer_->Factory())) Log(L"icons could not be built");
 
-    auto f = r_->Factory();
+    auto f = renderer_->Factory();
     const float dash[] = {3.f, 3.f};
     const float dashFine[] = {2.f, 2.f};
     const float dots[] = {0.01f, 2.4f};
@@ -103,14 +106,14 @@ bool Scene::Init(Renderer* r, const Settings* s, const MapData* map) {
     return plane_ != nullptr;
 }
 
-void Scene::SetStyle(const Style& st) {
-    st_ = st;
+void Scene::SetStyle(const UI::Style::Style& st) {
+    style_ = st;
     basemap_.Reset();  // map colours may have changed
     tickFade_.Reset();
     layoutW_ = 0;      // sizes may have changed
 }
 
-void Scene::PushToast(const std::wstring& text, const std::wstring& textFr, Tone tone, EventKind kind, double now) {
+void Scene::PushToast(const std::wstring& text, const std::wstring& textFr, Core::Flights::Tone tone, Core::Flights::EventKind kind, double now) {
     for (auto& t : toasts_) {
         if (!t.dying && t.text == text) {
             ++t.count;     // duplicates merge into one card with a count badge
@@ -129,7 +132,7 @@ void Scene::PushToast(const std::wstring& text, const std::wstring& textFr, Tone
 }
 
 bool Scene::CreateFonts() {
-    auto dw = r_->DWrite();
+    auto dw = renderer_->DWrite();
     ComPtr<IDWriteFontCollection> sys;
     dw->GetSystemFontCollection(&sys);
     UINT32 idx = 0;
@@ -201,9 +204,9 @@ bool Scene::CreateFonts() {
 }
 
 bool Scene::CreateDeviceResources() {
-    ctx_ = r_->Context();
+    ctx_ = renderer_->Context();
     if (FAILED(ctx_->CreateSolidColorBrush(C(0xFFFFFF), &brush_))) return false;
-    D2D1_GRADIENT_STOP stops[2] = {{0.f, C(T_.shadow, 0.f)}, {1.f, C(T_.shadow, 0.45f)}};
+    D2D1_GRADIENT_STOP stops[2] = {{0.f, C(theme_.shadow, 0.f)}, {1.f, C(theme_.shadow, 0.45f)}};
     ComPtr<ID2D1GradientStopCollection> coll;
     ctx_->CreateGradientStopCollection(stops, 2, &coll);
     ctx_->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({0, 0}, {1, 0}), coll.Get(), &shadowBrush_);
@@ -234,7 +237,7 @@ ComPtr<ID2D1PathGeometry> Scene::PlaneGeometry() {
     const D2D1_POINT_2F right[] = {{2.1f, -4.0f}, {14.0f, 2.2f}, {14.0f, 4.6f}, {2.1f, 1.8f},
                                    {1.6f, 9.2f},  {5.6f, 12.0f}, {5.6f, 13.8f}, {0.0f, 12.6f}};
     ComPtr<ID2D1PathGeometry> g;
-    if (FAILED(r_->Factory()->CreatePathGeometry(&g))) return nullptr;
+    if (FAILED(renderer_->Factory()->CreatePathGeometry(&g))) return nullptr;
     ComPtr<ID2D1GeometrySink> sink;
     g->Open(&sink);
     sink->BeginFigure({0.f, -15.f}, D2D1_FIGURE_BEGIN_FILLED);
@@ -255,16 +258,16 @@ ID2D1SolidColorBrush* Scene::Br(D2D1_COLOR_F c) {
     return brush_.Get();
 }
 
-D2D1_COLOR_F Scene::ToneColor(Tone t) const {
+D2D1_COLOR_F Scene::ToneColor(Core::Flights::Tone t) const {
     switch (t) {
-        case Tone::Good: return C(T_.good);
-        case Tone::Early: return C(T_.early);
-        case Tone::Warn: return C(T_.warn);
-        case Tone::Bad: return C(T_.bad);
-        case Tone::Info: return C(T_.info);
-        case Tone::Muted: return C(T_.textDisabled);
-        case Tone::Accent: return C(T_.accent);
-        default: return C(T_.textSoft);
+        case Core::Flights::Tone::Good: return C(theme_.good);
+        case Core::Flights::Tone::Early: return C(theme_.early);
+        case Core::Flights::Tone::Warn: return C(theme_.warn);
+        case Core::Flights::Tone::Bad: return C(theme_.bad);
+        case Core::Flights::Tone::Info: return C(theme_.info);
+        case Core::Flights::Tone::Muted: return C(theme_.textDisabled);
+        case Core::Flights::Tone::Accent: return C(theme_.accent);
+        default: return C(theme_.textSoft);
     }
 }
 
@@ -293,7 +296,7 @@ void Scene::LeftAccent(D2D1_RECT_F card, float radius, float thickness, D2D1_COL
         // corners with it: the card outline minus the same outline pulled in by `thickness`,
         // kept up to where the corner arcs meet the straight top and bottom edges. Outer and
         // inner arcs share a centre, so the bar bends with the card and ends cleanly.
-        auto f = r_->Factory();
+        auto f = renderer_->Factory();
         float w = radius * 4.f + thickness * 2.f;
         float ri = std::max(0.f, radius - thickness);
         float reach = std::max(radius, thickness);
@@ -324,28 +327,28 @@ void Scene::LeftAccent(D2D1_RECT_F card, float radius, float thickness, D2D1_COL
 }
 
 void Scene::Card(D2D1_RECT_F rc, D2D1_COLOR_F fill, D2D1_COLOR_F accent, float alpha, bool shadow) {
-    float r = st_.board.corner;
+    float r = style_.board.corner;
     rc = {Snap(rc.left), Snap(rc.top), Snap(rc.right), Snap(rc.bottom)};
     if (shadow)
         ctx_->FillRoundedRectangle(D2D1::RoundedRect({rc.left + 2, rc.top + 2, rc.right + 2, rc.bottom + 2}, r, r),
-                                   Br(C(T_.shadow, 0.35f * alpha)));
+                                   Br(C(theme_.shadow, 0.35f * alpha)));
     ctx_->FillRoundedRectangle(D2D1::RoundedRect(rc, r, r), Br(Alpha(fill, alpha)));
-    int style = st_.board.cardAccent;
-    D2D1_COLOR_F border = C(T_.border, alpha);
+    int style = style_.board.cardAccent;
+    D2D1_COLOR_F border = C(theme_.border, alpha);
     float k = 96.f / dpi_;  // 1 device pixel, drawn inside the edge
     if (style == 0) {
         // Border first, accent on top: the coloured bar is the card's left edge, so the dark
         // outline must not cut a seam into it.
         ctx_->DrawRoundedRectangle(D2D1::RoundedRect(Deflate(rc, k * 0.5f, k * 0.5f, k * 0.5f, k * 0.5f), r - k * 0.5f, r - k * 0.5f),
                                    Br(border), k);
-        LeftAccent(rc, r, st_.board.accentBar, Alpha(accent, alpha));
+        LeftAccent(rc, r, style_.board.accentBar, Alpha(accent, alpha));
         return;
     } else if (style == 1) {
-        border = Alpha(accent, st_.board.accentBorderAlpha * alpha);  // "borders are the accent at low alpha"
+        border = Alpha(accent, style_.board.accentBorderAlpha * alpha);  // "borders are the accent at low alpha"
     } else if (style == 2) {
         // Line along the top edge, clipped to the rounded corners (like the header's accent line).
         ComPtr<ID2D1RoundedRectangleGeometry> rr;
-        r_->Factory()->CreateRoundedRectangleGeometry(D2D1::RoundedRect(rc, r, r), &rr);
+        renderer_->Factory()->CreateRoundedRectangleGeometry(D2D1::RoundedRect(rc, r, r), &rr);
         if (rr) {
             float t = std::max(1.f, std::round(2.f * dpi_ / 96.f)) * 96.f / dpi_;
             ctx_->PushAxisAlignedClip({rc.left, rc.top, rc.right, rc.top + t}, D2D1_ANTIALIAS_MODE_ALIASED);
@@ -359,12 +362,12 @@ void Scene::Card(D2D1_RECT_F rc, D2D1_COLOR_F fill, D2D1_COLOR_F accent, float a
 
 void Scene::SectionBreak(const std::wstring& label, float x, float right, float y, const std::wstring& rightText,
                          float alpha) {
-    float lw = Text(F_HERO_LABEL, label, x, y, C(T_.textDisabled, alpha), Align::Left, 0, 3.f).width;
+    float lw = Text(F_HERO_LABEL, label, x, y, C(theme_.textDisabled, alpha), Align::Left, 0, 3.f).width;
     float rw = rightText.empty() ? 0.f
-                                 : Text(F_COLHEAD, rightText, right, y, C(T_.textDisabled, alpha), Align::Right, 0, 2.f).width;
+                                 : Text(F_COLHEAD, rightText, right, y, C(theme_.textDisabled, alpha), Align::Right, 0, 2.f).width;
     float midY = y - 4.5f;  // middle of the capitals
     float x0 = x + lw + 8.f, x1 = right - (rw > 0 ? rw + 8.f : 0.f);
-    if (x1 > x0 + 4) HLine(x0, x1, midY, C(T_.border, 0.5f * alpha));
+    if (x1 > x0 + 4) HLine(x0, x1, midY, C(theme_.border, 0.5f * alpha));
 }
 
 Scene::TextEntry* Scene::GetText(int font, const std::wstring& s, float maxW, float spacing) {
@@ -376,7 +379,7 @@ Scene::TextEntry* Scene::GetText(int font, const std::wstring& s, float maxW, fl
         return &it->second;
     }
     TextEntry e;
-    if (FAILED(r_->DWrite()->CreateTextLayout(s.c_str(), (UINT32)s.size(), fonts_[font].Get(),
+    if (FAILED(renderer_->DWrite()->CreateTextLayout(s.c_str(), (UINT32)s.size(), fonts_[font].Get(),
                                               maxW > 0 ? maxW : 8192.f, 1024.f, &e.layout)))
         return nullptr;
     if (maxW > 0) {
@@ -436,9 +439,9 @@ void Scene::Layout(float W, float H) {
     headerH_ = snap(92);
     float boardW = snap(std::clamp(W * 0.455f, 760.f, 920.f));
     // Left column: the map, and under it the Ontario 511 panel when roads are set up.
-    bool roads = s_->roadsEnabled && !s_->roadsKey.empty() && !s_->roadRoutes.empty() && st_.board.roadsPanel > 0;
-    float panelH = roads ? snap(st_.board.roadsPanel) : 0.f;
-    float tickH = s_->tickerEnabled ? snap(st_.ticker.height) : 0.f;
+    bool roads = settings_->roadsEnabled && !settings_->roadsKey.empty() && !settings_->roadRoutes.empty() && style_.board.roadsPanel > 0;
+    float panelH = roads ? snap(style_.board.roadsPanel) : 0.f;
+    float tickH = settings_->tickerEnabled ? snap(style_.ticker.height) : 0.f;
     float bottom = H - tickH;
     mapRect_ = {0, headerH_, snap(W - boardW), bottom - panelH};
     roadsRect_ = {0, bottom - panelH, W, bottom};  // full width, under the map and the board
@@ -448,9 +451,9 @@ void Scene::Layout(float W, float H) {
     double minX = 1e18, maxX = -1e18, minY = 1e18, maxY = -1e18;
     for (int i = 0; i <= 24; ++i) {
         double f = i / 24.0;
-        double lat = s_->mapMinLat + (s_->mapMaxLat - s_->mapMinLat) * f;
-        double lon = s_->mapMinLon + (s_->mapMaxLon - s_->mapMinLon) * f;
-        const double pts[4][2] = {{lat, s_->mapMinLon}, {lat, s_->mapMaxLon}, {s_->mapMinLat, lon}, {s_->mapMaxLat, lon}};
+        double lat = settings_->mapMinLat + (settings_->mapMaxLat - settings_->mapMinLat) * f;
+        double lon = settings_->mapMinLon + (settings_->mapMaxLon - settings_->mapMinLon) * f;
+        const double pts[4][2] = {{lat, settings_->mapMinLon}, {lat, settings_->mapMaxLon}, {settings_->mapMinLat, lon}, {settings_->mapMaxLat, lon}};
         for (const auto& p : pts) {
             double x, y;
             proj_.Project(p[0], p[1], x, y);
@@ -470,8 +473,8 @@ void Scene::Layout(float W, float H) {
     legendRect_ = {mapRect_.left + 20, mapRect_.bottom - 16 - 36, mapRect_.left + 20 + 700, mapRect_.bottom - 16};
 
     airportLabelRects_.clear();
-    const Airport* home = s_->Home();
-    for (const auto& ap : s_->airports) {
+    const Core::Config::Airport* home = settings_->Home();
+    for (const auto& ap : settings_->airports) {
         if (!ap.showOnMap) continue;
         D2D1_POINT_2F p = P(ap.ll());
         bool isHome = home && ap.code == home->code;
@@ -488,17 +491,17 @@ D2D1_POINT_2F Scene::P(double lat, double lon) const {
     return {innerCx_ + (float)((x - projCx_) * projScale_), innerCy_ - (float)((y - projCy_) * projScale_)};
 }
 
-float Scene::ScreenAngle(geo::LL at, double bearingDeg) const {
-    D2D1_POINT_2F a = P(at), b = P(geo::Destination(at, bearingDeg, 5.0));
-    return (float)(std::atan2(b.x - a.x, -(b.y - a.y)) / geo::kDeg);
+float Scene::ScreenAngle(Geo::LL at, double bearingDeg) const {
+    D2D1_POINT_2F a = P(at), b = P(Geo::Destination(at, bearingDeg, 5.0));
+    return (float)(std::atan2(b.x - a.x, -(b.y - a.y)) / Geo::kDeg);
 }
 
 // ====================================================================== basemap
 
-ComPtr<ID2D1PathGeometry> Scene::LayerPath(const MapLayer* layer, bool closed, int minClass, int maxClass) {
+ComPtr<ID2D1PathGeometry> Scene::LayerPath(const Core::Map::MapLayer* layer, bool closed, int minClass, int maxClass) {
     if (!layer) return nullptr;
     ComPtr<ID2D1PathGeometry> g;
-    if (FAILED(r_->Factory()->CreatePathGeometry(&g))) return nullptr;
+    if (FAILED(renderer_->Factory()->CreatePathGeometry(&g))) return nullptr;
     ComPtr<ID2D1GeometrySink> sink;
     g->Open(&sink);
     sink->SetFillMode(D2D1_FILL_MODE_ALTERNATE);
@@ -528,25 +531,25 @@ ComPtr<ID2D1PathGeometry> Scene::LayerPath(const MapLayer* layer, bool closed, i
     return g;
 }
 
-ComPtr<ID2D1PathGeometry> Scene::GreatCirclePath(geo::LL a, geo::LL b, int segments) {
+ComPtr<ID2D1PathGeometry> Scene::GreatCirclePath(Geo::LL a, Geo::LL b, int segments) {
     ComPtr<ID2D1PathGeometry> g;
-    if (FAILED(r_->Factory()->CreatePathGeometry(&g))) return nullptr;
+    if (FAILED(renderer_->Factory()->CreatePathGeometry(&g))) return nullptr;
     ComPtr<ID2D1GeometrySink> sink;
     g->Open(&sink);
     sink->BeginFigure(P(a), D2D1_FIGURE_BEGIN_HOLLOW);
-    for (int i = 1; i <= segments; ++i) sink->AddLine(P(geo::Intermediate(a, b, (double)i / segments)));
+    for (int i = 1; i <= segments; ++i) sink->AddLine(P(Geo::Intermediate(a, b, (double)i / segments)));
     sink->EndFigure(D2D1_FIGURE_END_OPEN);
     sink->Close();
     return g;
 }
 
-ComPtr<ID2D1PathGeometry> Scene::CirclePath(geo::LL c, double radiusNm) {
+ComPtr<ID2D1PathGeometry> Scene::CirclePath(Geo::LL c, double radiusNm) {
     ComPtr<ID2D1PathGeometry> g;
-    if (FAILED(r_->Factory()->CreatePathGeometry(&g))) return nullptr;
+    if (FAILED(renderer_->Factory()->CreatePathGeometry(&g))) return nullptr;
     ComPtr<ID2D1GeometrySink> sink;
     g->Open(&sink);
-    sink->BeginFigure(P(geo::Destination(c, 0, radiusNm)), D2D1_FIGURE_BEGIN_HOLLOW);
-    for (int i = 1; i < 144; ++i) sink->AddLine(P(geo::Destination(c, i * 2.5, radiusNm)));
+    sink->BeginFigure(P(Geo::Destination(c, 0, radiusNm)), D2D1_FIGURE_BEGIN_HOLLOW);
+    for (int i = 1; i < 144; ++i) sink->AddLine(P(Geo::Destination(c, i * 2.5, radiusNm)));
     sink->EndFigure(D2D1_FIGURE_END_CLOSED);
     sink->Close();
     return g;
@@ -568,15 +571,15 @@ void Scene::BuildBasemap(float dpi) {
     ctx_->SetDpi(dpi, dpi);
     ctx_->BeginDraw();
     ctx_->SetTransform(Matrix3x2F::Translation(-mapRect_.left, -mapRect_.top));
-    ctx_->Clear(C(T_.water));
+    ctx_->Clear(C(theme_.water));
 
     if (map_ && !map_->Empty()) {
         // Polygons are filled one feature at a time: the two lake sources overlap, and a
         // combined even-odd fill would cancel the duplicates out.
-        auto fillEach = [&](const MapLayer* layer, uint32_t fill, uint32_t edge, float edgeW) {
+        auto fillEach = [&](const Core::Map::MapLayer* layer, uint32_t fill, uint32_t edge, float edgeW) {
             if (!layer) return;
             for (const auto& f : layer->features) {
-                MapLayer one;
+                Core::Map::MapLayer one;
                 one.features.push_back(f);
                 if (auto g = LayerPath(&one, true, 0, 255)) {
                     ctx_->FillGeometry(g.Get(), Br(C(fill)));
@@ -584,31 +587,31 @@ void Scene::BuildBasemap(float dpi) {
                 }
             }
         };
-        fillEach(map_->Layer(kLand), T_.land, T_.landEdge, 1.0f);
-        if (auto rivers = LayerPath(map_->Layer(kRivers), false, 0, 7))
-            ctx_->DrawGeometry(rivers.Get(), Br(C(T_.river)), 1.1f, roundStroke_.Get());
-        if (auto rivers2 = LayerPath(map_->Layer(kRivers), false, 8, 9))
-            ctx_->DrawGeometry(rivers2.Get(), Br(C(T_.river, 0.8f)), 0.7f, roundStroke_.Get());
-        fillEach(map_->Layer(kLakes), T_.water, T_.lakeEdge, 0.9f);
-        if (auto minor = LayerPath(map_->Layer(kRoads), false, 2, 2))
-            ctx_->DrawGeometry(minor.Get(), Br(C(T_.roadMinor)), 0.9f, roundStroke_.Get());
-        if (auto major = LayerPath(map_->Layer(kRoads), false, 1, 1))
-            ctx_->DrawGeometry(major.Get(), Br(C(T_.roadMajor)), 1.4f, roundStroke_.Get());
-        if (auto borders = LayerPath(map_->Layer(kBorders), false, 0, 1))
-            ctx_->DrawGeometry(borders.Get(), Br(C(T_.mapBorder)), 1.2f, dashStroke_.Get());
+        fillEach(map_->Layer(Core::Map::MapLayerId::Land), theme_.land, theme_.landEdge, 1.0f);
+        if (auto rivers = LayerPath(map_->Layer(Core::Map::MapLayerId::Rivers), false, 0, 7))
+            ctx_->DrawGeometry(rivers.Get(), Br(C(theme_.river)), 1.1f, roundStroke_.Get());
+        if (auto rivers2 = LayerPath(map_->Layer(Core::Map::MapLayerId::Rivers), false, 8, 9))
+            ctx_->DrawGeometry(rivers2.Get(), Br(C(theme_.river, 0.8f)), 0.7f, roundStroke_.Get());
+        fillEach(map_->Layer(Core::Map::MapLayerId::Lakes), theme_.water, theme_.lakeEdge, 0.9f);
+        if (auto minor = LayerPath(map_->Layer(Core::Map::MapLayerId::Roads), false, 2, 2))
+            ctx_->DrawGeometry(minor.Get(), Br(C(theme_.roadMinor)), 0.9f, roundStroke_.Get());
+        if (auto major = LayerPath(map_->Layer(Core::Map::MapLayerId::Roads), false, 1, 1))
+            ctx_->DrawGeometry(major.Get(), Br(C(theme_.roadMajor)), 1.4f, roundStroke_.Get());
+        if (auto borders = LayerPath(map_->Layer(Core::Map::MapLayerId::Borders), false, 0, 1))
+            ctx_->DrawGeometry(borders.Get(), Br(C(theme_.mapBorder)), 1.2f, dashStroke_.Get());
     }
 
-    const Airport* home = s_->Home();
+    const Core::Config::Airport* home = settings_->Home();
     if (home) {
-        for (const auto& ap : s_->airports) {
+        for (const auto& ap : settings_->airports) {
             if (!ap.showOnMap || !ap.route || ap.code == home->code) continue;
             if (auto gc = GreatCirclePath(ap.ll(), home->ll(), 64))
-                ctx_->DrawGeometry(gc.Get(), Br(C(T_.route, 0.9f)), 1.6f, dashStroke_.Get());
+                ctx_->DrawGeometry(gc.Get(), Br(C(theme_.route, 0.9f)), 1.6f, dashStroke_.Get());
         }
-        for (double nm : s_->mapRangeRingsNm) {
+        for (double nm : settings_->mapRangeRingsNm) {
             if (nm <= 0) continue;
             if (auto ring = CirclePath(home->ll(), nm))
-                ctx_->DrawGeometry(ring.Get(), Br(C(T_.ring)), 1.0f, dotStroke_.Get());
+                ctx_->DrawGeometry(ring.Get(), Br(C(theme_.ring)), 1.0f, dotStroke_.Get());
         }
     }
 
@@ -630,7 +633,7 @@ void Scene::PlaceMapLabels(std::vector<D2D1_RECT_F>& taken) {
     taken.push_back(legendRect_);
     taken.push_back({mapRect_.right - 460, mapRect_.bottom - 64, mapRect_.right, mapRect_.bottom});
     // Keep the notification corner clear.
-    taken.push_back({mapRect_.left, mapRect_.top, mapRect_.left + st_.toast.width + 30, mapRect_.top + 80});
+    taken.push_back({mapRect_.left, mapRect_.top, mapRect_.left + style_.toast.width + 30, mapRect_.top + 80});
     D2D1_RECT_F area = Deflate(mapRect_, 14, 14, 14, 14);
 
     struct Fixed {
@@ -641,17 +644,17 @@ void Scene::PlaceMapLabels(std::vector<D2D1_RECT_F>& taken) {
         uint32_t color;
     };
     const Fixed fixed[] = {
-        {L"O N T A R I O", 47.75, -83.25, F_MAP_REGION, 2.f, T_.regionLabel},
-        {L"Q U É B E C", 48.55, -77.25, F_MAP_REGION, 2.f, T_.regionLabel},
+        {L"O N T A R I O", 47.75, -83.25, F_MAP_REGION, 2.f, theme_.regionLabel},
+        {L"Q U É B E C", 48.55, -77.25, F_MAP_REGION, 2.f, theme_.regionLabel},
 
-        {L"James Bay", 51.75, -80.55, F_MAP_WATER, 1.f, T_.waterLabel},
-        {L"Lake Huron", 44.85, -82.25, F_MAP_WATER, 1.f, T_.waterLabel},
-        {L"Georgian Bay", 45.3, -80.95, F_MAP_WATER, 1.f, T_.waterLabel},
-        {L"Lake Ontario", 43.62, -77.7, F_MAP_WATER, 1.f, T_.waterLabel},
-        {L"Lake Abitibi", 48.62, -79.9, F_MAP_WATER, 0.5f, T_.waterLabel},
-        {L"Lake Nipissing", 46.2, -79.85, F_MAP_WATER, 0.5f, T_.waterLabel},
-        {L"Lake Simcoe", 44.38, -79.35, F_MAP_WATER, 0.5f, T_.waterLabel},
-        {L"Lake Timiskaming", 47.35, -79.4, F_MAP_WATER, 0.5f, T_.waterLabel},
+        {L"James Bay", 51.75, -80.55, F_MAP_WATER, 1.f, theme_.waterLabel},
+        {L"Lake Huron", 44.85, -82.25, F_MAP_WATER, 1.f, theme_.waterLabel},
+        {L"Georgian Bay", 45.3, -80.95, F_MAP_WATER, 1.f, theme_.waterLabel},
+        {L"Lake Ontario", 43.62, -77.7, F_MAP_WATER, 1.f, theme_.waterLabel},
+        {L"Lake Abitibi", 48.62, -79.9, F_MAP_WATER, 0.5f, theme_.waterLabel},
+        {L"Lake Nipissing", 46.2, -79.85, F_MAP_WATER, 0.5f, theme_.waterLabel},
+        {L"Lake Simcoe", 44.38, -79.35, F_MAP_WATER, 0.5f, theme_.waterLabel},
+        {L"Lake Timiskaming", 47.35, -79.4, F_MAP_WATER, 0.5f, theme_.waterLabel},
     };
     for (const auto& f : fixed) {
         D2D1_POINT_2F p = P(f.lat, f.lon);
@@ -666,26 +669,26 @@ void Scene::PlaceMapLabels(std::vector<D2D1_RECT_F>& taken) {
         taken.push_back(rc);
     }
 
-    const MapLayer* places = map_ ? map_->Layer(kPlaces) : nullptr;
+    const Core::Map::MapLayer* places = map_ ? map_->Layer(Core::Map::MapLayerId::Places) : nullptr;
     if (!places) return;
-    std::vector<const MapFeature*> list;
+    std::vector<const Core::Map::MapFeature*> list;
     for (const auto& f : places->features) {
         if (f.klass > 9 || f.parts.empty() || f.parts[0].empty()) continue;
-        bool wanted = s_->mapPlaces.empty();
-        for (const auto& name : s_->mapPlaces)
+        bool wanted = settings_->mapPlaces.empty();
+        for (const auto& name : settings_->mapPlaces)
             if (_wcsicmp(name.c_str(), f.name.c_str()) == 0) wanted = true;
         if (wanted) list.push_back(&f);
     }
-    std::sort(list.begin(), list.end(), [](const MapFeature* a, const MapFeature* b) {
+    std::sort(list.begin(), list.end(), [](const Core::Map::MapFeature* a, const Core::Map::MapFeature* b) {
         return a->klass != b->klass ? a->klass < b->klass : a->value > b->value;
     });
     int placed = 0;
-    for (const MapFeature* f : list) {
+    for (const Core::Map::MapFeature* f : list) {
         if (placed >= 30) break;
-        geo::LL ll{f->parts[0][0].lat, f->parts[0][0].lon};
+        Geo::LL ll{f->parts[0][0].lat, f->parts[0][0].lon};
         bool nearAirport = false;
-        for (const auto& ap : s_->airports)
-            if (ap.showOnMap && geo::DistNm(ll, ap.ll()) < 14) nearAirport = true;
+        for (const auto& ap : settings_->airports)
+            if (ap.showOnMap && Geo::DistNm(ll, ap.ll()) < 14) nearAirport = true;
         if (nearAirport) continue;
         D2D1_POINT_2F p = P(ll);
         float w = TextWidth(F_MAP_PLACE, f->name);
@@ -704,8 +707,8 @@ void Scene::PlaceMapLabels(std::vector<D2D1_RECT_F>& taken) {
             }
         }
         if (!choice) continue;
-        ctx_->FillEllipse(D2D1::Ellipse(p, 2.4f, 2.4f), Br(C(T_.placeDot)));
-        Text(F_MAP_PLACE, f->name, choice == &right ? p.x + 7 : p.x - 7, p.y + 4.5f, C(T_.placeLabel),
+        ctx_->FillEllipse(D2D1::Ellipse(p, 2.4f, 2.4f), Br(C(theme_.placeDot)));
+        Text(F_MAP_PLACE, f->name, choice == &right ? p.x + 7 : p.x - 7, p.y + 4.5f, C(theme_.placeLabel),
              choice == &right ? Align::Left : Align::Right);
         taken.push_back(*choice);
         taken.push_back(dot);
@@ -716,19 +719,19 @@ void Scene::PlaceMapLabels(std::vector<D2D1_RECT_F>& taken) {
 // ====================================================================== frame
 
 HRESULT Scene::Render(const FrameInput& in) {
-    ctx_ = r_->Context();
+    ctx_ = renderer_->Context();
     if (!deviceReady_ && !CreateDeviceResources()) return E_FAIL;
     ++frame_;
-    float pxW = (float)r_->Width(), pxH = (float)r_->Height();
+    float pxW = (float)renderer_->Width(), pxH = (float)renderer_->Height();
     if (pxW < 1 || pxH < 1) return S_OK;
     float dpi = 96.f * pxH / 1080.f;
     if (dpi != dpi_) {
         dpi_ = dpi;
         layoutW_ = 0;  // force relayout
     }
-    H_ = 1080.f;
-    W_ = 1080.f * pxW / pxH;
-    Layout(W_, H_);
+    height_ = 1080.f;
+    width_ = 1080.f * pxW / pxH;
+    Layout(width_, height_);
     if (!basemap_) BuildBasemap(dpi_);
     if (realizedDpi_ != dpi_) {
         // Tessellate the aircraft icon once on the GPU instead of every frame.
@@ -744,20 +747,20 @@ HRESULT Scene::Render(const FrameInput& in) {
     }
     float dt = (float)std::clamp(in.now - lastFrameTime_, 0.0, 0.1);
     bool wantNight = in.vm && in.vm->night;
-    Lang wantLang = WantLang(in.now);
+    Lang::Language wantLang = WantLang(in.now);
     if (!modeInit_) {
         modeInit_ = true;  // the first frame starts in the right mode, no fade
         night_ = wantNight;
         lang_ = wantLang;
     }
-    lang::Scope langScope(lang_);
+    Lang::Scope langScope(lang_);
     FrameInput fin = in;
-    if (lang_ == Lang::Fr && in.vmFr) fin.vm = in.vmFr;
+    if (lang_ == Lang::Language::Fr && in.vmFr) fin.vm = in.vmFr;
 
-    r_->BeginDraw(dpi_);
-    ctx_->Clear(C(T_.background));
+    renderer_->BeginDraw(dpi_);
+    ctx_->Clear(C(theme_.background));
     float sx = 0, sy = 0;
-    if (s_->pixelShift) {
+    if (settings_->pixelShift) {
         static const int offs[8][2] = {{0, 0}, {1, 0}, {2, 1}, {1, 2}, {0, 2}, {-1, 1}, {-1, 0}, {0, -1}};
         int i = (int)std::fmod(std::floor(in.now / 150.0), 8.0);
         if (i < 0) i += 8;
@@ -780,12 +783,12 @@ HRESULT Scene::Render(const FrameInput& in) {
     langSwitched_ = false;
     if (fadeAlpha_ > 0.f && snap_) {
         ctx_->SetTransform(Matrix3x2F::Identity());
-        ctx_->DrawBitmap(snap_.Get(), D2D1::RectF(0, 0, W_, H_), fadeAlpha_, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
+        ctx_->DrawBitmap(snap_.Get(), D2D1::RectF(0, 0, width_, height_), fadeAlpha_, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
     }
-    fadeAlpha_ = Ease(fadeAlpha_, 0.f, st_.motion.screenFade, dt);
+    fadeAlpha_ = Ease(fadeAlpha_, 0.f, style_.motion.screenFade, dt);
     if (fadeAlpha_ < 0.004f) fadeAlpha_ = 0;
 
-    HRESULT hr = r_->EndDraw();
+    HRESULT hr = renderer_->EndDraw();
     lastFrameTime_ = in.now;
 
     // Mode and language changes take effect on the next frame, fading out from this one.
@@ -815,15 +818,15 @@ HRESULT Scene::Render(const FrameInput& in) {
 }
 
 // "alternate" swaps every languageSeconds, on the clock, so the switch is predictable.
-Lang Scene::WantLang(double now) const {
-    if (s_->language == "fr") return Lang::Fr;
-    if (s_->language == "en") return Lang::En;
-    long long slot = (long long)std::floor(now / std::max(5.0, s_->languageSeconds));
-    return (slot & 1) ? Lang::Fr : Lang::En;
+Lang::Language Scene::WantLang(double now) const {
+    if (settings_->language == "fr") return Lang::Language::Fr;
+    if (settings_->language == "en") return Lang::Language::En;
+    long long slot = (long long)std::floor(now / std::max(5.0, settings_->languageSeconds));
+    return (slot & 1) ? Lang::Language::Fr : Lang::Language::En;
 }
 
 bool Scene::TakeSnapshot() {
-    ID2D1Bitmap1* target = r_->Target();
+    ID2D1Bitmap1* target = renderer_->Target();
     if (!target) return false;
     D2D1_SIZE_U size = target->GetPixelSize();
     if (snap_ && (snap_->GetPixelSize().width != size.width || snap_->GetPixelSize().height != size.height))
@@ -849,7 +852,7 @@ bool Scene::TakeSnapshot() {
 
 // ====================================================================== icons
 
-void Scene::DrawIcon(Icon i, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float angleDeg) {
+void Scene::DrawIcon(UI::Icons::Icon i, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float angleDeg) {
     ID2D1PathGeometry* g = icons_.Stroke(i);
     if (!g || col.a <= 0.003f) return;
     D2D1_MATRIX_3X2_F old;
@@ -859,7 +862,7 @@ void Scene::DrawIcon(Icon i, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, floa
         uint32_t key = ((uint32_t)i << 16) | (uint32_t)std::lround(size * 8.f);
         IconMesh& m = iconMesh_[key];
         if (!m.stroke) {
-            auto f = r_->Factory();
+            auto f = renderer_->Factory();
             D2D1_MATRIX_3X2_F place = Matrix3x2F::Translation(-12, -12) * Matrix3x2F::Scale(k, k);
             float tol = D2D1::ComputeFlatteningTolerance(Matrix3x2F::Identity(), dpi_, dpi_, 1.f);
             ComPtr<ID2D1TransformedGeometry> tg;
@@ -888,33 +891,33 @@ void Scene::DrawIcon(Icon i, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, floa
 }
 
 // Notifications: the board's own aircraft shape for flight events, line icons for the rest.
-void Scene::DrawEventIcon(EventKind k, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float alpha) {
+void Scene::DrawEventIcon(Core::Flights::EventKind k, D2D1_POINT_2F c, float size, D2D1_COLOR_F col, float alpha) {
     float s = size / 28.f;
     switch (k) {
-        case EventKind::Departed: DrawPlane(c, 45.f, s, col, false, false, alpha); break;      // climbing away
-        case EventKind::Approach:
-        case EventKind::Landed: DrawPlane(c, 135.f, s, col, false, false, alpha); break;       // descending
-        case EventKind::PickedUp: DrawPlane(c, 90.f, s, col, false, false, alpha); break;
-        case EventKind::Cancelled: DrawIcon(Icon::Cross, c, size, Alpha(col, alpha)); break;
-        case EventKind::Delayed: DrawIcon(Icon::Clock, c, size, Alpha(col, alpha)); break;
-        case EventKind::OnTime: DrawIcon(Icon::Check, c, size, Alpha(col, alpha)); break;
-        case EventKind::Weather: DrawIcon(Icon::Warning, c, size, Alpha(col, alpha)); break;
+        case Core::Flights::EventKind::Departed: DrawPlane(c, 45.f, s, col, false, false, alpha); break;      // climbing away
+        case Core::Flights::EventKind::Approach:
+        case Core::Flights::EventKind::Landed: DrawPlane(c, 135.f, s, col, false, false, alpha); break;       // descending
+        case Core::Flights::EventKind::PickedUp: DrawPlane(c, 90.f, s, col, false, false, alpha); break;
+        case Core::Flights::EventKind::Cancelled: DrawIcon(UI::Icons::Icon::Cross, c, size, Alpha(col, alpha)); break;
+        case Core::Flights::EventKind::Delayed: DrawIcon(UI::Icons::Icon::Clock, c, size, Alpha(col, alpha)); break;
+        case Core::Flights::EventKind::OnTime: DrawIcon(UI::Icons::Icon::Check, c, size, Alpha(col, alpha)); break;
+        case Core::Flights::EventKind::Weather: DrawIcon(UI::Icons::Icon::Warning, c, size, Alpha(col, alpha)); break;
         default: DrawPlane(c, 90.f, s, col, false, false, alpha); break;
     }
 }
 
-bool Scene::IsDay(const Metar& m, double now) const {
-    const Airport* ap = s_->FindAirport(m.station);
-    if (!ap || !ap->hasCoords) ap = s_->Home();
-    return !ap || geo::SunElevationDeg(ap->ll(), now) > -0.83;
+bool Scene::IsDay(const Core::Weather::Metar& m, double now) const {
+    const Core::Config::Airport* ap = settings_->FindAirport(m.station);
+    if (!ap || !ap->hasCoords) ap = settings_->Home();
+    return !ap || Geo::SunElevationDeg(ap->ll(), now) > -0.83;
 }
 
 // "[icon] −3°  Light snow  ·  [arrow] 22–37 km/h". Wind is in km/h for the lounge (knots stay
 // on the aircraft labels); the arrow points the way the wind blows.
-float Scene::DrawWeatherInline(const Metar& m, float x, float baseline, float iconSize, int font, D2D1_COLOR_F text,
+float Scene::DrawWeatherInline(const Core::Weather::Metar& m, float x, float baseline, float iconSize, int font, D2D1_COLOR_F text,
                                D2D1_COLOR_F soft, bool withCondition, float maxW) {
     float x0 = x;
-    DrawIcon(WeatherIcon(m.wx, m.cover, IsDay(m, lastFrameTime_)), {x + iconSize / 2, baseline - iconSize * 0.36f},
+    DrawIcon(UI::Icons::WeatherIcon(m.wx, m.cover, IsDay(m, lastFrameTime_)), {x + iconSize / 2, baseline - iconSize * 0.36f},
              iconSize, text);
     x += iconSize + 10;
     std::wstring temp = L"—";
@@ -924,7 +927,7 @@ float Scene::DrawWeatherInline(const Metar& m, float x, float baseline, float ic
     }
     x += Text(font, temp, x, baseline, text).width;
     if (withCondition && !Cond(m).empty()) {
-        std::wstring cond = lang::Fr() ? lang::SentenceCase(Cond(m)) : TitleCase(Cond(m));
+        std::wstring cond = Lang::Fr() ? Lang::SentenceCase(Cond(m)) : Core::Flights::TitleCase(Cond(m));
         x += 12;
         x += Text(font, cond, x, baseline, soft, Align::Left, std::max(40.f, maxW - (x - x0) - 120)).width;
     }
@@ -932,12 +935,12 @@ float Scene::DrawWeatherInline(const Metar& m, float x, float baseline, float ic
         x += withCondition ? 0.f : 12.f;
         if (withCondition) x += 12 + Text(font, L"·", x + 12, baseline, soft).width + 12;
         if (m.windKt == 0) {
-            x += Text(font, T(L"calm", L"calme"), x, baseline, soft).width;
+            x += Text(font, Lang::T(L"calm", L"calme"), x, baseline, soft).width;
         } else {
             int kmh = (int)std::lround(m.windKt * 1.852), gust = m.gustKt > 0 ? (int)std::lround(m.gustKt * 1.852) : 0;
             float a = iconSize * 0.5f;
             if (m.windDir >= 0) {
-                DrawIcon(Icon::WindArrow, {x + a / 2, baseline - a * 0.62f}, a, soft, (float)m.windDir + 180.f);
+                DrawIcon(UI::Icons::Icon::WindArrow, {x + a / 2, baseline - a * 0.62f}, a, soft, (float)m.windDir + 180.f);
                 x += a + 6;
             }
             std::wstring w = std::to_wstring(kmh) + (gust > kmh ? L"–" + std::to_wstring(gust) : L"") + L" km/h";
@@ -947,7 +950,7 @@ float Scene::DrawWeatherInline(const Metar& m, float x, float baseline, float ic
     return x - x0;
 }
 
-std::wstring Scene::AuroraText(const AuroraOutlook& o) const {
+std::wstring Scene::AuroraText(const Core::Extras::AuroraOutlook& o) const {
     static const wchar_t* nowEn[] = {L"", L"Possible now, low in the north", L"Good chance right now", L"Likely overhead right now"};
     static const wchar_t* nowFr[] = {L"", L"Possibles maintenant, bas au nord", L"Bonnes chances en ce moment",
                                      L"Probables au-dessus de nous"};
@@ -956,9 +959,9 @@ std::wstring Scene::AuroraText(const AuroraOutlook& o) const {
     static const wchar_t* tonightFr[] = {L"", L"Possibles ce soir, bas au nord", L"Bonnes chances ce soir",
                                          L"Probables au-dessus de nous ce soir"};
     int l = std::clamp(o.level, 0, 3);
-    std::wstring s = o.now ? T(nowEn[l], nowFr[l]) : T(tonightEn[l], tonightFr[l]);
+    std::wstring s = o.now ? Lang::T(nowEn[l], nowFr[l]) : Lang::T(tonightEn[l], tonightFr[l]);
     s += L"  ·  Kp " + std::to_wstring((int)std::lround(o.kp));
-    if (o.showBest) s += T(L"  ·  best around ", L"  ·  surtout vers ") + FormatHHMM(o.best);
+    if (o.showBest) s += Lang::T(L"  ·  best around ", L"  ·  surtout vers ") + FormatHHMM(o.best);
     return s;
 }
 
@@ -967,11 +970,11 @@ std::wstring Scene::AuroraText(const AuroraOutlook& o) const {
 D2D1_COLOR_F Scene::RoadColor(int level) const {
     switch (level) {
         case 0:
-        case 1: return C(T_.good);
-        case 2: return C(T_.warn);
+        case 1: return C(theme_.good);
+        case 2: return C(theme_.warn);
         case 3:
-        case 4: return C(T_.bad);
-        default: return C(T_.textDisabled);
+        case 4: return C(theme_.bad);
+        default: return C(theme_.textDisabled);
     }
 }
 
@@ -982,23 +985,23 @@ D2D1_COLOR_F Scene::RoadColor(int level) const {
 void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
     D2D1_RECT_F p = roadsRect_;
     if (p.bottom - p.top < 40) return;
-    ctx_->FillRectangle({p.left - 4, p.top, p.right, p.bottom}, Br(C(T_.panel)));
-    HLine(p.left - 4, p.right, p.top, C(T_.border));
+    ctx_->FillRectangle({p.left - 4, p.top, p.right, p.bottom}, Br(C(theme_.panel)));
+    HLine(p.left - 4, p.right, p.top, C(theme_.border));
     float x0 = p.left + 20, x1 = p.right - 20;
-    const RoadSnapshot* rd = in.roads;
+    const Core::Roads::RoadSnapshot* rd = in.roads;
     std::wstring right = L"ONTARIO 511";
     if (rd && rd->updated > 0) right += L"  ·  " + FormatHHMM(rd->updated);
-    SectionBreak(T(L"ROADS HOME", L"ROUTES DU RETOUR"), x0 + 4, x1 - 4, p.top + 30, right);
+    SectionBreak(Lang::T(L"ROADS HOME", L"ROUTES DU RETOUR"), x0 + 4, x1 - 4, p.top + 30, right);
     if (!rd || rd->routes.empty()) {
         std::wstring msg = rd && !rd->error.empty()
-                               ? T(L"Road conditions aren't available right now (", L"Conditions routières indisponibles pour l'instant (") +
+                               ? Lang::T(L"Road conditions aren't available right now (", L"Conditions routières indisponibles pour l'instant (") +
                                      rd->error + L")"
-                               : std::wstring(T(L"Getting road conditions and cameras from Ontario 511…",
+                               : std::wstring(Lang::T(L"Getting road conditions and cameras from Ontario 511…",
                                                 L"Chargement des conditions routières et des caméras d'Ontario 511…"));
-        Text(F_OVER_TEXT, msg, x0 + 4, p.top + 84, C(T_.textDisabled), Align::Left, x1 - x0);
+        Text(F_OVER_TEXT, msg, x0 + 4, p.top + 84, C(theme_.textDisabled), Align::Left, x1 - x0);
         return;
     }
-    const MotionStyle& ms = st_.motion;
+    const UI::Style::MotionStyle& ms = style_.motion;
     float top = p.top + 44, bottom = p.bottom - 12;
     size_t n = rd->routes.size();
     // Same grid as the screen above: the camera and the first two stretches under the map, the
@@ -1015,28 +1018,28 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
     float camRight = leftCount ? colX[0] - 18 : mapRect_.right - 16;
     D2D1_RECT_F cam{Snap(x0), Snap(top), Snap(camRight), Snap(bottom)};
     int active = -1;
-    if (s_->roadCameras) active = DrawFeatureCamera(*rd, cam, in.now, dt);
+    if (settings_->roadCameras) active = DrawFeatureCamera(*rd, cam, in.now, dt);
     // the line between map and board carries on through the band
     float seam = Snap(mapRect_.right);
-    ctx_->FillRectangle({seam, p.top + 40, seam + 96.f / dpi_, p.bottom}, Br(C(T_.border)));
+    ctx_->FillRectangle({seam, p.top + 40, seam + 96.f / dpi_, p.bottom}, Br(C(theme_.border)));
 
     // when it gets dark along each stretch (civil dusk at the middle of the stretch)
     int dayKey = LocalDateOf(in.now).Key();
-    if (dark_.day != dayKey || dark_.dusk.size() != s_->roadRoutes.size()) {
+    if (dark_.day != dayKey || dark_.dusk.size() != settings_->roadRoutes.size()) {
         dark_.day = dayKey;
-        dark_.dusk.assign(s_->roadRoutes.size(), 0);
-        dark_.dawn.assign(s_->roadRoutes.size(), 0);
+        dark_.dusk.assign(settings_->roadRoutes.size(), 0);
+        dark_.dawn.assign(settings_->roadRoutes.size(), 0);
         double noon = LocalEpoch(LocalDateOf(in.now), 12 * 60);
-        for (size_t i = 0; i < s_->roadRoutes.size(); ++i) {
-            const auto& b = s_->roadRoutes[i].box;
-            geo::LL mid{(b[0] + b[2]) / 2, (b[1] + b[3]) / 2};
+        for (size_t i = 0; i < settings_->roadRoutes.size(); ++i) {
+            const auto& b = settings_->roadRoutes[i].box;
+            Geo::LL mid{(b[0] + b[2]) / 2, (b[1] + b[3]) / 2};
             for (double t = noon; t < noon + 14 * 3600; t += 60)
-                if (geo::SunElevationDeg(mid, t) < -6) {
+                if (Geo::SunElevationDeg(mid, t) < -6) {
                     dark_.dusk[i] = t;
                     break;
                 }
             for (double t = dark_.dusk[i] + 3600; dark_.dusk[i] > 0 && t < dark_.dusk[i] + 20 * 3600; t += 60)
-                if (geo::SunElevationDeg(mid, t) > -6) {
+                if (Geo::SunElevationDeg(mid, t) > -6) {
                     dark_.dawn[i] = t;
                     break;
                 }
@@ -1050,8 +1053,8 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
         roadHlInit_ = true;
     }
     roadHlA_ = Ease(roadHlA_, active >= 0 ? 1.f : 0.f, ms.rowFade, dt);
-    int li = lang::Fr() ? 1 : 0;
-    const BoardStyle& bs = st_.board;
+    int li = Lang::Fr() ? 1 : 0;
+    const UI::Style::BoardStyle& bs = style_.board;
     auto twoLines = [&](int font, const std::wstring& t, float maxW) {
         std::wstring a = t, b;
         if (TextWidth(font, t, 0.5f) > maxW) {
@@ -1068,11 +1071,11 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
         }
         return std::make_pair(a, b);
     };
-    auto hasIncident = [&](const RoadStatus& r) { return !r.incident[li].empty() && r.level < 4; };
-    auto levelColor = [&](const RoadStatus& r) { return hasIncident(r) ? C(T_.warn) : RoadColor(r.level); };
+    auto hasIncident = [&](const Core::Roads::RoadStatus& r) { return !r.incident[li].empty() && r.level < 4; };
+    auto levelColor = [&](const Core::Roads::RoadStatus& r) { return hasIncident(r) ? C(theme_.warn) : RoadColor(r.level); };
 
     for (size_t i = 0; i < n; ++i)
-        Card({Snap(colX[i]), Snap(top), Snap(colX[i] + colW), Snap(bottom)}, C(T_.panelLight), levelColor(rd->routes[i]), 1.f,
+        Card({Snap(colX[i]), Snap(top), Snap(colX[i] + colW), Snap(bottom)}, C(theme_.panelLight), levelColor(rd->routes[i]), 1.f,
              false);
     if (roadHlA_ > 0.01f) {
         D2D1_RECT_F hr{Snap(roadHlY_), Snap(top), Snap(roadHlY_ + colW), Snap(bottom)};
@@ -1082,7 +1085,7 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
                                    Br(C(0xFFFFFF, bs.highlightBorder * roadHlA_)), k1);
     }
     for (size_t i = 0; i < n; ++i) {
-        const RoadStatus& r = rd->routes[i];
+        const Core::Roads::RoadStatus& r = rd->routes[i];
         float tx = colX[i] + 16, tr = colX[i] + colW - 14, tw = tr - tx;
         D2D1_COLOR_F col = levelColor(r);
         bool incident = hasIncident(r);
@@ -1096,18 +1099,18 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
             std::wstring num = hw.substr(pos, dot == std::wstring::npos ? std::wstring::npos : dot - pos);
             float w = TextWidth(F_BADGE, num, 0.5f) + 12;
             D2D1_RECT_F chip{Snap(sx), top + 13, Snap(sx + w), top + 32};
-            ctx_->FillRoundedRectangle(D2D1::RoundedRect(chip, 4, 4), Br(C(T_.text, 0.92f)));
-            Text(F_BADGE, num, (chip.left + chip.right) / 2, chip.bottom - 5, C(T_.header), Align::Center, 0, 0.5f);
+            ctx_->FillRoundedRectangle(D2D1::RoundedRect(chip, 4, 4), Br(C(theme_.text, 0.92f)));
+            Text(F_BADGE, num, (chip.left + chip.right) / 2, chip.bottom - 5, C(theme_.header), Align::Center, 0, 0.5f);
             sx += w + 6;
             if (dot == std::wstring::npos) break;
             pos = dot + 3;
         }
         if ((int)i == active && roadHlA_ > 0.01f) {
-            std::wstring on = T(L"ON CAMERA", L"EN IMAGES");
-            float ow = Text(F_BADGE, on, tr, top + 27, C(T_.accent, roadHlA_), Align::Right, 0, 1.5f).width;
-            DrawIcon(Icon::Camera, {tr - ow - 13, top + 22}, 15, C(T_.accent, roadHlA_));
+            std::wstring on = Lang::T(L"ON CAMERA", L"EN IMAGES");
+            float ow = Text(F_BADGE, on, tr, top + 27, C(theme_.accent, roadHlA_), Align::Right, 0, 1.5f).width;
+            DrawIcon(UI::Icons::Icon::Camera, {tr - ow - 13, top + 22}, 15, C(theme_.accent, roadHlA_));
         }
-        Text(F_OVER_TITLE, r.name, tx, top + 58, C(T_.text), Align::Left, tw);
+        Text(F_OVER_TITLE, r.name, tx, top + 58, C(theme_.text), Align::Left, tw);
 
         // Condition strip: the drive from the north town (left) to the south town (right), in
         // 511's own sections. All bare: one quiet line. Otherwise the sections in colour, with
@@ -1123,16 +1126,16 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
         D2D1_RECT_F labelRc{0, 0, 0, 0};
         if (total <= 0 || worst <= 1) {
             float k1 = 96.f / dpi_, ly = Snap(sy + sh / 2);
-            ctx_->FillRectangle({tx, ly - k1, tr, ly + k1}, Br(worst >= 0 ? C(T_.good, 0.5f) : C(T_.border)));
+            ctx_->FillRectangle({tx, ly - k1, tr, ly + k1}, Br(worst >= 0 ? C(theme_.good, 0.5f) : C(theme_.border)));
         } else {
             float x = tx, avail = tw - 2.f * (float)(r.sections.size() - 1);
             float runX0 = 0, runX1 = 0, best = -1;
-            const RoadStatus::Section* named = nullptr;  // longest section in the first worst run
+            const Core::Roads::RoadStatus::Section* named = nullptr;  // longest section in the first worst run
             bool inRun = false, runDone = false;
             for (const auto& sec : r.sections) {
                 float w = std::max(2.f, avail * (float)(sec.km / total));
                 bool bad = sec.level == worst;
-                D2D1_COLOR_F sc = sec.level < 0 ? C(T_.textDisabled, 0.35f) : RoadColor(sec.level);
+                D2D1_COLOR_F sc = sec.level < 0 ? C(theme_.textDisabled, 0.35f) : RoadColor(sec.level);
                 if (!bad) sc = Alpha(sc, 0.55f);  // the problem stands out, the rest steps back
                 ctx_->FillRoundedRectangle(D2D1::RoundedRect({x, bad ? sy - 1 : sy, x + w, bad ? sy + sh + 1 : sy + sh}, 3, 3), Br(sc));
                 if (bad && !runDone) {
@@ -1157,7 +1160,7 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
                 float mid = (runX0 + runX1) / 2;
                 // pointer under the stretch
                 ComPtr<ID2D1PathGeometry> tri;
-                if (SUCCEEDED(r_->Factory()->CreatePathGeometry(&tri))) {
+                if (SUCCEEDED(renderer_->Factory()->CreatePathGeometry(&tri))) {
                     ComPtr<ID2D1GeometrySink> sk;
                     tri->Open(&sk);
                     sk->BeginFigure({mid, sy + sh + 3}, D2D1_FIGURE_BEGIN_FILLED);
@@ -1177,13 +1180,13 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
         // the two towns at the ends, unless the problem label needs the room
         size_t dash = r.name.find(L" – ");
         if (dash != std::wstring::npos) {
-            std::wstring a = lang::Upper(r.name.substr(0, dash)), b = lang::Upper(r.name.substr(dash + 3));
+            std::wstring a = Lang::Upper(r.name.substr(0, dash)), b = Lang::Upper(r.name.substr(dash + 3));
             float aw = TextWidth(F_COLHEAD, a, 1.f), bw = TextWidth(F_COLHEAD, b, 1.f);
             D2D1_RECT_F ar{tx, sy + 14, tx + aw, sy + 32}, br{tr - bw, sy + 14, tr, sy + 32};
             if (!stripLabelled || !Overlaps(ar, labelRc))
-                Text(F_COLHEAD, a, tx, sy + 27, C(T_.textDisabled), Align::Left, tw / 2, 1.f);
+                Text(F_COLHEAD, a, tx, sy + 27, C(theme_.textDisabled), Align::Left, tw / 2, 1.f);
             if (!stripLabelled || !Overlaps(br, labelRc))
-                Text(F_COLHEAD, b, tr, sy + 27, C(T_.textDisabled), Align::Right, 0, 1.f);
+                Text(F_COLHEAD, b, tr, sy + 27, C(theme_.textDisabled), Align::Right, 0, 1.f);
         }
 
         // headline: a collision first, otherwise the worst surface report
@@ -1191,54 +1194,54 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
         if (incident) {
             const std::wstring& inc = r.incident[li];
             size_t on = inc.find(li ? L" sur " : L" on ");
-            head = on != std::wstring::npos && on < 28 ? inc.substr(0, on) : std::wstring(T(L"Incident", L"Incident"));
+            head = on != std::wstring::npos && on < 28 ? inc.substr(0, on) : std::wstring(Lang::T(L"Incident", L"Incident"));
             if (!head.empty()) CharUpperBuffW(&head[0], 1);  // 511's French text starts in lower case
             size_t at = inc.rfind(li ? L" à " : L" at ");
             note1 = at != std::wstring::npos ? inc.substr(at + (li ? 3 : 4)) : inc;
-            note2 = T(L"Road: ", L"Chaussée : ") + lang::Lower(r.cond[li]);
+            note2 = Lang::T(L"Road: ", L"Chaussée : ") + Lang::Lower(r.cond[li]);
         } else {
-            head = r.level < 0 ? std::wstring(T(L"No report", L"Aucun rapport")) : r.cond[li];
+            head = r.level < 0 ? std::wstring(Lang::T(L"No report", L"Aucun rapport")) : r.cond[li];
             if (r.level >= 2 && !r.where[li].empty() && !stripLabelled) {
                 note1 = r.where[li];
                 for (const wchar_t* pre : {L"From ", L"De ", L"Du "})
                     if (note1.rfind(pre, 0) == 0) note1 = note1.substr(wcslen(pre));
             }
-            if (r.drifting) note2 = T(L"Drifting snow", L"Poudrerie");
-            else if (r.poorVisibility) note2 = T(L"Low visibility", L"Visibilité réduite");
+            if (r.drifting) note2 = Lang::T(L"Drifting snow", L"Poudrerie");
+            else if (r.poorVisibility) note2 = Lang::T(L"Low visibility", L"Visibilité réduite");
         }
-        std::wstring low = lang::Lower(r.cond[0]);
-        Icon ic = r.level == 4                              ? Icon::Cross
-                  : incident                                ? Icon::Warning
-                  : r.level < 0                             ? Icon::Clock
-                  : low.find(L"ice") != std::wstring::npos  ? Icon::Ice
-                  : low.find(L"snow") != std::wstring::npos ? Icon::Snow
-                  : r.level == 1                            ? Icon::Drizzle
-                                                            : Icon::Check;
+        std::wstring low = Lang::Lower(r.cond[0]);
+        UI::Icons::Icon ic = r.level == 4                              ? UI::Icons::Icon::Cross
+                  : incident                                ? UI::Icons::Icon::Warning
+                  : r.level < 0                             ? UI::Icons::Icon::Clock
+                  : low.find(L"ice") != std::wstring::npos  ? UI::Icons::Icon::Ice
+                  : low.find(L"snow") != std::wstring::npos ? UI::Icons::Icon::Snow
+                  : r.level == 1                            ? UI::Icons::Icon::Drizzle
+                                                            : UI::Icons::Icon::Check;
         float cy = top + 126;
         DrawIcon(ic, {tx + 10, cy - 7}, 20, col);
         int cf = TextWidth(F_HERO_TEXT, head) <= tw - 28 ? F_HERO_TEXT : F_OVER_TEXT;
-        Text(cf, head, tx + 28, cy, r.level >= 2 || incident ? col : C(T_.text), Align::Left, tw - 28);
-        D2D1_COLOR_F nc = incident ? C(T_.warn) : C(T_.textSoft);
+        Text(cf, head, tx + 28, cy, r.level >= 2 || incident ? col : C(theme_.text), Align::Left, tw - 28);
+        D2D1_COLOR_F nc = incident ? C(theme_.warn) : C(theme_.textSoft);
         if (note2.empty()) {
             auto [l1, l2] = twoLines(F_FOOT, note1, tw);
             note1 = l1;
             note2 = l2;
         }
         if (!note1.empty()) Text(F_FOOT, note1, tx, cy + 23, nc, Align::Left, tw, 0.5f);
-        if (!note2.empty()) Text(F_FOOT, note2, tx, cy + 41, incident ? C(T_.textSoft) : nc, Align::Left, tw, 0.5f);
+        if (!note2.empty()) Text(F_FOOT, note2, tx, cy + 41, incident ? C(theme_.textSoft) : nc, Align::Left, tw, 0.5f);
 
         // bottom line: how far, and when it gets dark on that road
         float by = bottom - 13;
         if (r.km > 5) {
             int km = (int)std::lround(r.km / 10.0) * 10;
-            Text(F_FOOT, L"≈ " + std::to_wstring(km) + L" km", tx, by, C(T_.textDisabled), Align::Left, 0, 0.5f);
+            Text(F_FOOT, L"≈ " + std::to_wstring(km) + L" km", tx, by, C(theme_.textDisabled), Align::Left, 0, 0.5f);
         }
         if (i < dark_.dusk.size() && dark_.dusk[i] > 0) {
             bool isDark = in.now >= dark_.dusk[i] && (dark_.dawn[i] <= 0 || in.now < dark_.dawn[i]);
-            std::wstring d = isDark && dark_.dawn[i] > 0 ? T(L"Dark until ", L"Nuit jusqu'à ") + FormatHHMM(dark_.dawn[i])
-                                                         : T(L"Dark at ", L"Nuit à ") + FormatHHMM(dark_.dusk[i]);
-            float dw = Text(F_FOOT, d, tr, by, C(T_.textDisabled), Align::Right, 0, 0.5f).width;
-            DrawIcon(Icon::Moon, {tr - dw - 11, by - 5}, 13, C(T_.textDisabled));
+            std::wstring d = isDark && dark_.dawn[i] > 0 ? Lang::T(L"Dark until ", L"Nuit jusqu'à ") + FormatHHMM(dark_.dawn[i])
+                                                         : Lang::T(L"Dark at ", L"Nuit à ") + FormatHHMM(dark_.dusk[i]);
+            float dw = Text(F_FOOT, d, tr, by, C(theme_.textDisabled), Align::Right, 0, 0.5f).width;
+            DrawIcon(UI::Icons::Icon::Moon, {tr - dw - 11, by - 5}, 13, C(theme_.textDisabled));
         }
     }
     if (frame_ % 300 == 0)
@@ -1249,33 +1252,33 @@ void Scene::DrawRoadsPanel(const FrameInput& in, float dt) {
 
 // One camera at a time, stretch by stretch (10 s each, cross-fading), CP24 traffic-cam style.
 // Returns the stretch on camera so the list can highlight it.
-int Scene::DrawFeatureCamera(const RoadSnapshot& rd, D2D1_RECT_F img, double now, float dt) {
-    std::vector<const RoadCamera*> cams;
+int Scene::DrawFeatureCamera(const Core::Roads::RoadSnapshot& rd, D2D1_RECT_F img, double now, float dt) {
+    std::vector<const Core::Roads::RoadCamera*> cams;
     for (const auto& c : rd.cameras) cams.push_back(&c);
     std::stable_sort(cams.begin(), cams.end(), [](auto* a, auto* b) { return a->route < b->route; });
-    ctx_->FillRectangle(img, Br(C(T_.background)));
+    ctx_->FillRectangle(img, Br(C(theme_.background)));
     if (cams.empty()) {
         float cx = (img.left + img.right) / 2, cy = (img.top + img.bottom) / 2;
-        DrawIcon(Icon::Clock, {cx, cy - 10}, 22, C(T_.textDisabled));
-        Text(F_FOOT, T(L"Highway cameras loading…", L"Caméras routières en chargement…"), cx, cy + 24, C(T_.textDisabled),
+        DrawIcon(UI::Icons::Icon::Clock, {cx, cy - 10}, 22, C(theme_.textDisabled));
+        Text(F_FOOT, Lang::T(L"Highway cameras loading…", L"Caméras routières en chargement…"), cx, cy + 24, C(theme_.textDisabled),
              Align::Center, img.right - img.left - 12, 1.f);
         return -1;
     }
     size_t pick = (size_t)std::fmod(std::floor(now / 10.0), (double)cams.size());
-    const RoadCamera* cur = cams[pick];
+    const Core::Roads::RoadCamera* cur = cams[pick];
     if (camShown_ != cur->viewId) {
         camPrev_ = camShown_;
         camShown_ = cur->viewId;
         camMix_ = camPrev_ < 0 ? 1.f : 0.f;
     }
-    camMix_ = Ease(camMix_, 1.f, st_.motion.textFade * 0.75f, dt);
-    const RoadCamera* prev = nullptr;
+    camMix_ = Ease(camMix_, 1.f, style_.motion.textFade * 0.75f, dt);
+    const Core::Roads::RoadCamera* prev = nullptr;
     for (auto* c : cams)
         if (c->viewId == camPrev_) prev = c;
     float k = dpi_ / 96.f;
     UINT pw = (UINT)std::lround((img.right - img.left) * k), ph = (UINT)std::lround((img.bottom - img.top) * k);
     ctx_->PushAxisAlignedClip(img, D2D1_ANTIALIAS_MODE_ALIASED);
-    auto draw = [&](const RoadCamera* c, float a) {
+    auto draw = [&](const Core::Roads::RoadCamera* c, float a) {
         if (!c || a <= 0.003f) return;
         ID2D1Bitmap* b = CameraBitmap(*c, pw, ph);
         if (!b) return;
@@ -1287,24 +1290,24 @@ int Scene::DrawFeatureCamera(const RoadSnapshot& rd, D2D1_RECT_F img, double now
     draw(prev, 1.f - camMix_);
     draw(cur, camMix_);
     // caption: stretch + where the camera is
-    int li = lang::Fr() ? 1 : 0;
+    int li = Lang::Fr() ? 1 : 0;
     std::wstring route = cur->route < (int)rd.routes.size() ? rd.routes[cur->route].name : L"";
     D2D1_RECT_F strip{img.left, img.bottom - 24, img.right, img.bottom};
-    ctx_->FillRectangle(strip, Br(C(T_.header, 0.78f)));
-    float rw = Text(F_COLHEAD, lang::Upper(route), img.left + 8, img.bottom - 8, C(T_.text), Align::Left, 0, 1.2f).width;
-    Text(F_FOOT, L"  ·  " + cur->location[li], img.left + 8 + rw, img.bottom - 8, C(T_.textSoft), Align::Left,
+    ctx_->FillRectangle(strip, Br(C(theme_.header, 0.78f)));
+    float rw = Text(F_COLHEAD, Lang::Upper(route), img.left + 8, img.bottom - 8, C(theme_.text), Align::Left, 0, 1.2f).width;
+    Text(F_FOOT, L"  ·  " + cur->location[li], img.left + 8 + rw, img.bottom - 8, C(theme_.textSoft), Align::Left,
          img.right - img.left - rw - 16, 0.5f);
     int mins = (int)std::max(0.0, std::floor((AppClock::RealNow() - cur->fetched) / 60.0));
     if (mins >= 5) {  // only say how old a picture is once it's getting stale
-        std::wstring age = lang::Fr() ? L"il y a " + std::to_wstring(mins) + L" min" : std::to_wstring(mins) + L" min ago";
+        std::wstring age = Lang::Fr() ? L"il y a " + std::to_wstring(mins) + L" min" : std::to_wstring(mins) + L" min ago";
         float aw = TextWidth(F_FOOT, age, 0.5f) + 10;
         D2D1_RECT_F badge{img.right - 6 - aw, img.top + 6, img.right - 6, img.top + 22};
-        ctx_->FillRoundedRectangle(D2D1::RoundedRect(badge, 4, 4), Br(C(T_.header, 0.78f)));
-        Text(F_FOOT, age, (badge.left + badge.right) / 2, badge.bottom - 4.5f, C(T_.textSoft), Align::Center, 0, 0.5f);
+        ctx_->FillRoundedRectangle(D2D1::RoundedRect(badge, 4, 4), Br(C(theme_.header, 0.78f)));
+        Text(F_FOOT, age, (badge.left + badge.right) / 2, badge.bottom - 4.5f, C(theme_.textSoft), Align::Center, 0, 0.5f);
     }
     ctx_->PopAxisAlignedClip();
     float k1 = 96.f / dpi_;
-    ctx_->DrawRectangle(Deflate(img, k1 * 0.5f, k1 * 0.5f, k1 * 0.5f, k1 * 0.5f), Br(C(T_.border)), k1);
+    ctx_->DrawRectangle(Deflate(img, k1 * 0.5f, k1 * 0.5f, k1 * 0.5f, k1 * 0.5f), Br(C(theme_.border)), k1);
     return cur->route;
 }
 
@@ -1316,9 +1319,9 @@ int Scene::DrawFeatureCamera(const RoadSnapshot& rd, D2D1_RECT_F img, double now
 void Scene::DrawTicker(const FrameInput& in, float dt) {
     D2D1_RECT_F r = tickerRect_;
     if (r.bottom - r.top < 10) return;
-    const TickerStyle& ts = st_.ticker;
-    ctx_->FillRectangle({r.left - 4, r.top, r.right + 4, r.bottom + 4}, Br(C(T_.header)));
-    HLine(r.left - 4, r.right + 4, r.top, C(T_.border));
+    const UI::Style::TickerStyle& ts = style_.ticker;
+    ctx_->FillRectangle({r.left - 4, r.top, r.right + 4, r.bottom + 4}, Br(C(theme_.header)));
+    HLine(r.left - 4, r.right + 4, r.top, C(theme_.border));
     float width = r.right - r.left;
 
     // what's worth saying right now, in the current language
@@ -1328,25 +1331,25 @@ void Scene::DrawTicker(const FrameInput& in, float dt) {
             uint32_t color;
         };
         std::vector<Item> alerts, news;
-        int li = lang::Fr() ? 1 : 0;
+        int li = Lang::Fr() ? 1 : 0;
         if (in.roads)
             for (const auto& a : in.roads->alerts)
-                alerts.push_back({T(L"ROADS", L"ROUTES"), a.text[li], a.closure ? T_.bad : T_.warn});
+                alerts.push_back({Lang::T(L"ROADS", L"ROUTES"), a.text[li], a.closure ? theme_.bad : theme_.warn});
         if (in.alerts)
             for (const auto& w : *in.alerts) {
                 if (w.airports.empty()) continue;
-                uint32_t col = w.colour == "red" ? T_.bad : w.colour == "orange" ? T_.orange : w.colour == "yellow" ? T_.warn : T_.info;
+                uint32_t col = w.colour == "red" ? theme_.bad : w.colour == "orange" ? theme_.orange : w.colour == "yellow" ? theme_.warn : theme_.info;
                 std::wstring t = (li ? w.nameFr : w.name) + L"  ·  " + (li ? w.areaFr : w.area);
-                if (w.ends > 0) t += T(L"  ·  until ", L"  ·  jusqu'à ") + FormatHHMM(w.ends);
-                alerts.push_back({T(L"WEATHER", L"MÉTÉO"), t, col});
+                if (w.ends > 0) t += Lang::T(L"  ·  until ", L"  ·  jusqu'à ") + FormatHHMM(w.ends);
+                alerts.push_back({Lang::T(L"WEATHER", L"MÉTÉO"), t, col});
             }
         if (alerts.empty() && in.roads && !in.roads->routes.empty())
-            alerts.push_back({T(L"ROADS", L"ROUTES"),
-                              T(L"No closures or collisions on the roads home right now",
+            alerts.push_back({Lang::T(L"ROADS", L"ROUTES"),
+                              Lang::T(L"No closures or collisions on the roads home right now",
                                 L"Aucune fermeture ni collision sur les routes du retour pour l'instant"),
-                              T_.good});
-        if (in.news && s_->tickerNews)
-            for (const auto& h : in.news->headlines[li]) news.push_back({s_->newsSource[li], h, T_.accent});
+                              theme_.good});
+        if (in.news && settings_->tickerNews)
+            for (const auto& h : in.news->headlines[li]) news.push_back({settings_->newsSource[li], h, theme_.accent});
         // Alerts lead and keep coming back: every other item while something is happening on the
         // roads home, every third otherwise.
         bool roadTrouble = in.roads && !in.roads->alerts.empty();
@@ -1396,14 +1399,14 @@ void Scene::DrawTicker(const FrameInput& in, float dt) {
         ctx_->FillRoundedRectangle(D2D1::RoundedRect(tag, 4, 4), Br(C(sg.color, 0.18f)));
         Text(F_BADGE, sg.tag, (tag.left + tag.right) / 2, mid + 4.5f, C(sg.color), Align::Center, 0, 1.5f);
         float tx = tag.right + 12;
-        Text(F_TOAST, sg.text, tx, mid + 6, C(T_.text));
+        Text(F_TOAST, sg.text, tx, mid + 6, C(theme_.text));
         float dotX = x + sg.w - ts.gap / 2;
-        ctx_->FillEllipse(D2D1::Ellipse({dotX, mid}, 2.5f, 2.5f), Br(C(T_.textDisabled)));
+        ctx_->FillEllipse(D2D1::Ellipse({dotX, mid}, 2.5f, 2.5f), Br(C(theme_.textDisabled)));
     }
     ctx_->PopAxisAlignedClip();
     // soft edges so text slides in and out instead of being cut
     if (!tickFade_) {
-        D2D1_GRADIENT_STOP stops[2] = {{0.f, C(T_.header, 1.f)}, {1.f, C(T_.header, 0.f)}};
+        D2D1_GRADIENT_STOP stops[2] = {{0.f, C(theme_.header, 1.f)}, {1.f, C(theme_.header, 0.f)}};
         ComPtr<ID2D1GradientStopCollection> coll;
         if (SUCCEEDED(ctx_->CreateGradientStopCollection(stops, 2, &coll)))
             ctx_->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties({0, 0}, {1, 0}), coll.Get(), &tickFade_);
@@ -1422,11 +1425,11 @@ void Scene::DrawTicker(const FrameInput& in, float dt) {
     }
 }
 
-ID2D1Bitmap* Scene::CameraBitmap(const RoadCamera& c, UINT pxW, UINT pxH) {
+ID2D1Bitmap* Scene::CameraBitmap(const Core::Roads::RoadCamera& c, UINT pxW, UINT pxH) {
     CamBitmap& cb = camBitmaps_[c.viewId];
     cb.used = frame_;
     if (cb.bmp && cb.fetched == c.fetched && cb.w == pxW && cb.h == pxH) return cb.bmp.Get();
-    IWICImagingFactory* wic = r_->Wic();
+    IWICImagingFactory* wic = renderer_->Wic();
     if (!wic || !c.jpeg || pxW == 0 || pxH == 0) return cb.bmp.Get();
     ComPtr<IWICStream> stream;
     ComPtr<IWICBitmapDecoder> dec;
@@ -1463,60 +1466,60 @@ ID2D1Bitmap* Scene::CameraBitmap(const RoadCamera& c, UINT pxW, UINT pxH) {
 // Between the last flight and ~90 min before the next departure: no map, no board - a dim
 // clock, the next departure and any weather warning. It wanders a few px so nothing burns in.
 void Scene::DrawNight(const FrameInput& in) {
-    const NightStyle& ns = st_.night;
+    const UI::Style::NightStyle& ns = style_.night;
     float b = ns.brightness;
-    ctx_->FillRectangle({-8, -8, W_ + 8, H_ + 8}, Br(C(T_.header)));
+    ctx_->FillRectangle({-8, -8, width_ + 8, height_ + 8}, Br(C(theme_.header)));
     float ph = (float)(std::fmod(in.now, (double)ns.driftPeriod) / ns.driftPeriod) * kTwoPi;
-    float cx = W_ / 2 + ns.drift * std::sin(ph);
-    float top = H_ * 0.26f + ns.drift * 0.6f * std::sin(ph * 2.f + 1.f);
+    float cx = width_ / 2 + ns.drift * std::sin(ph);
+    float top = height_ * 0.26f + ns.drift * 0.6f * std::sin(ph * 2.f + 1.f);
 
-    Text(F_HERO_LABEL, s_->title + L"  ·  " + Widen(s_->home), cx, top, C(T_.accent, 0.8f * b), Align::Center, 0, 4.f);
+    Text(F_HERO_LABEL, settings_->title + L"  ·  " + Widen(settings_->home), cx, top, C(theme_.accent, 0.8f * b), Align::Center, 0, 4.f);
     float clockBase = top + 196;
-    Text(F_NIGHT_CLOCK, FormatHHMM(in.now), cx, clockBase, C(T_.text, b), Align::Center, 0, 2.f);
-    Text(F_NIGHT_DATE, FormatDateLine(in.now), cx, clockBase + 52, C(T_.textSoft, b), Align::Center, 0, 5.f);
+    Text(F_NIGHT_CLOCK, FormatHHMM(in.now), cx, clockBase, C(theme_.text, b), Align::Center, 0, 2.f);
+    Text(F_NIGHT_DATE, FormatDateLine(in.now), cx, clockBase + 52, C(theme_.textSoft, b), Align::Center, 0, 5.f);
 
     // next departure
     const float cw = 760, ch = 136;
     D2D1_RECT_F rc{cx - cw / 2, clockBase + 100, cx + cw / 2, clockBase + 100 + ch};
-    Card(rc, C(T_.panel), C(T_.accent), b, false);
+    Card(rc, C(theme_.panel), C(theme_.accent), b, false);
     float x = rc.left + 34, xr = rc.right - 30;
-    const NextFlight* n = in.vm && in.vm->next.valid ? &in.vm->next : nullptr;
-    Text(F_HERO_LABEL, n ? T(L"NEXT DEPARTURE", L"PROCHAIN DÉPART") : T(L"LAST FLIGHT TODAY", L"DERNIER VOL AUJOURD'HUI"), x,
-         rc.top + 36, C(T_.textDisabled, b), Align::Left, 0, 3.f);
+    const Core::Flights::NextFlight* n = in.vm && in.vm->next.valid ? &in.vm->next : nullptr;
+    Text(F_HERO_LABEL, n ? Lang::T(L"NEXT DEPARTURE", L"PROCHAIN DÉPART") : Lang::T(L"LAST FLIGHT TODAY", L"DERNIER VOL AUJOURD'HUI"), x,
+         rc.top + 36, C(theme_.textDisabled, b), Align::Left, 0, 3.f);
     if (!n) {
-        const TodayItem* last = in.vm && !in.vm->today.empty() ? &in.vm->today[0] : nullptr;
+        const Core::Flights::TodayItem* last = in.vm && !in.vm->today.empty() ? &in.vm->today[0] : nullptr;
         if (!last) {
-            Text(F_HERO_DEST_SMALL, T(L"No flights today", L"Aucun vol aujourd'hui"), x, rc.top + 90, C(T_.text, b));
+            Text(F_HERO_DEST_SMALL, Lang::T(L"No flights today", L"Aucun vol aujourd'hui"), x, rc.top + 90, C(theme_.text, b));
         } else {
-            float tw = Text(F_HERO_DEST, FormatHHMM(last->time), x - 2, rc.top + 92, C(T_.text, b)).width;
-            Text(F_HERO_DEST_SMALL, lang::Upper((last->arrival ? T(L"from ", L"de ") : T(L"to ", L"vers ")) + last->place),
-                 x + tw + 26, rc.top + 90, C(T_.text, b), Align::Left, xr - x - tw - 26, 1.f);
+            float tw = Text(F_HERO_DEST, FormatHHMM(last->time), x - 2, rc.top + 92, C(theme_.text, b)).width;
+            Text(F_HERO_DEST_SMALL, Lang::Upper((last->arrival ? Lang::T(L"from ", L"de ") : Lang::T(L"to ", L"vers ")) + last->place),
+                 x + tw + 26, rc.top + 90, C(theme_.text, b), Align::Left, xr - x - tw - 26, 1.f);
             Text(F_HERO_TEXT,
                  last->flight + L"  ·  " +
-                     (last->arrival ? (last->estimated ? T(L"arrived about", L"arrivé vers") : T(L"landed", L"posé"))
-                                    : (last->estimated ? T(L"left about", L"parti vers") : T(L"left", L"parti"))),
-                 x, rc.top + 120, C(T_.textSoft, b), Align::Left, xr - x);
+                     (last->arrival ? (last->estimated ? Lang::T(L"arrived about", L"arrivé vers") : Lang::T(L"landed", L"posé"))
+                                    : (last->estimated ? Lang::T(L"left about", L"parti vers") : Lang::T(L"left", L"parti"))),
+                 x, rc.top + 120, C(theme_.textSoft, b), Align::Left, xr - x);
         }
     } else {
-        float tw = Text(F_HERO_DEST, FormatHHMM(n->estDep), x - 2, rc.top + 92, C(T_.text, b)).width;
+        float tw = Text(F_HERO_DEST, FormatHHMM(n->estDep), x - 2, rc.top + 92, C(theme_.text, b)).width;
         std::wstring when = n->laterDay ? n->dayLabel : n->countdown;
-        Text(F_HERO_COUNT, when, xr, rc.top + 36, C(T_.textSoft, b), Align::Right, 0, 2.f);
+        Text(F_HERO_COUNT, when, xr, rc.top + 36, C(theme_.textSoft, b), Align::Right, 0, 2.f);
         float dx = x + tw + 26;
-        Text(n->destCity.size() > 18 ? F_PLACE : F_HERO_DEST_SMALL, n->destCity, dx, rc.top + 90, C(T_.text, b),
+        Text(n->destCity.size() > 18 ? F_PLACE : F_HERO_DEST_SMALL, n->destCity, dx, rc.top + 90, C(theme_.text, b),
              Align::Left, xr - dx, 1.f);
         std::wstring sub = n->flight + (n->aircraft.empty() ? L"" : L"  ·  " + n->aircraft);
-        Text(F_HERO_TEXT, sub, x, rc.top + 120, C(T_.textSoft, b), Align::Left, xr - x);
+        Text(F_HERO_TEXT, sub, x, rc.top + 120, C(theme_.textSoft, b), Align::Left, xr - x);
     }
 
     float y = rc.bottom + 46;
     if (in.aurora.level > 0) {
-        std::wstring title = T(L"NORTHERN LIGHTS", L"AURORES BORÉALES");
+        std::wstring title = Lang::T(L"NORTHERN LIGHTS", L"AURORES BORÉALES");
         std::wstring detail = L"  ·  " + AuroraText(in.aurora);
         float tw = TextWidth(F_OVER_TITLE, title, 2.f), dw = TextWidth(F_OVER_TEXT, detail);
         float lx = cx - (tw + dw + 34) / 2;
-        DrawIcon(Icon::Aurora, {lx + 12, y - 7}, 24, C(T_.aurora, b));
-        Text(F_OVER_TITLE, title, lx + 34, y, C(T_.aurora, b), Align::Left, 0, 2.f);
-        Text(F_OVER_TEXT, detail, lx + 34 + tw, y, C(T_.textSoft, b));
+        DrawIcon(UI::Icons::Icon::Aurora, {lx + 12, y - 7}, 24, C(theme_.aurora, b));
+        Text(F_OVER_TITLE, title, lx + 34, y, C(theme_.aurora, b), Align::Left, 0, 2.f);
+        Text(F_OVER_TEXT, detail, lx + 34 + tw, y, C(theme_.textSoft, b));
         y += 40;
     }
     // weather warnings touching the mine or a destination (real data only)
@@ -1524,14 +1527,14 @@ void Scene::DrawNight(const FrameInput& in) {
         int shown = 0;
         for (const auto& w : *in.alerts) {
             if (w.airports.empty() || shown >= 2) continue;
-            uint32_t col = w.colour == "red" ? T_.bad : w.colour == "orange" ? T_.orange : w.colour == "yellow" ? T_.warn : T_.info;
-            std::wstring name = lang::Upper(lang::Fr() ? w.nameFr : w.name);
-            std::wstring area = L"  ·  " + (lang::Fr() ? w.areaFr : w.area);
+            uint32_t col = w.colour == "red" ? theme_.bad : w.colour == "orange" ? theme_.orange : w.colour == "yellow" ? theme_.warn : theme_.info;
+            std::wstring name = Lang::Upper(Lang::Fr() ? w.nameFr : w.name);
+            std::wstring area = L"  ·  " + (Lang::Fr() ? w.areaFr : w.area);
             float nw = TextWidth(F_OVER_TITLE, name, 2.f), aw = TextWidth(F_OVER_TEXT, area);
             float lx = cx - (nw + aw) / 2;
-            DrawIcon(Icon::Warning, {lx - 18, y - 7}, 22, C(col, b));
+            DrawIcon(UI::Icons::Icon::Warning, {lx - 18, y - 7}, 22, C(col, b));
             Text(F_OVER_TITLE, name, lx, y, C(col, b), Align::Left, 0, 2.f);
-            Text(F_OVER_TEXT, area, lx + nw, y, C(T_.textSoft, b), Align::Left, W_ - 80 - (lx + nw));
+            Text(F_OVER_TEXT, area, lx + nw, y, C(theme_.textSoft, b), Align::Left, width_ - 80 - (lx + nw));
             y += 30;
             ++shown;
         }
@@ -1541,29 +1544,29 @@ void Scene::DrawNight(const FrameInput& in) {
 // ====================================================================== header
 
 void Scene::DrawHeader(const FrameInput& in) {
-    ctx_->FillRectangle({-4, -4, W_ + 4, headerH_}, Br(C(T_.header)));
+    ctx_->FillRectangle({-4, -4, width_ + 4, headerH_}, Br(C(theme_.header)));
     // EasyTrainer header: a 2 px accent line along the bottom.
     float k2 = std::max(1.f, std::round(2.f * dpi_ / 96.f)) * 96.f / dpi_;
-    ctx_->FillRectangle({-4, headerH_ - k2, W_ + 4, headerH_}, Br(C(T_.accent)));
+    ctx_->FillRectangle({-4, headerH_ - k2, width_ + 4, headerH_}, Br(C(theme_.accent)));
 
     D2D1_RECT_F em{28, 18, 84, 74};
-    ctx_->FillRoundedRectangle(D2D1::RoundedRect(em, 12, 12), Br(C(T_.accent, 0.10f)));
+    ctx_->FillRoundedRectangle(D2D1::RoundedRect(em, 12, 12), Br(C(theme_.accent, 0.10f)));
     ctx_->DrawRoundedRectangle(D2D1::RoundedRect(Deflate(em, 0.8f, 0.8f, 0.8f, 0.8f), 11.5f, 11.5f),
-                               Br(C(T_.accent, 0.85f)), 1.6f);
-    DrawPlane({56, 46}, 45.f, 1.05f, C(T_.accent), false, false);
+                               Br(C(theme_.accent, 0.85f)), 1.6f);
+    DrawPlane({56, 46}, 45.f, 1.05f, C(theme_.accent), false, false);
 
-    float titleW = Text(F_TITLE, s_->title, 104, 48, C(T_.text), Align::Left, 0, 2.5f).width;
-    float subW = Text(F_SUBTITLE, lang::Fr() ? s_->subtitleFr : s_->subtitle, 105, 72, C(T_.accent), Align::Left, 0, 3.f).width;
+    float titleW = Text(F_TITLE, settings_->title, 104, 48, C(theme_.text), Align::Left, 0, 2.5f).width;
+    float subW = Text(F_SUBTITLE, Lang::Fr() ? settings_->subtitleFr : settings_->subtitle, 105, 72, C(theme_.accent), Align::Left, 0, 3.f).width;
     float leftLimit = 104 + std::max(titleW, subW) + 48;
 
-    float xr = W_ - 32;
+    float xr = width_ - 32;
     std::wstring clock = FormatHHMM(in.now);
-    float cw = Text(F_CLOCK, clock, xr, 66, C(T_.text), Align::Right, 0, 1.f).width;
+    float cw = Text(F_CLOCK, clock, xr, 66, C(theme_.text), Align::Right, 0, 1.f).width;
     std::wstring date = FormatDateLine(in.now);
     size_t sp = date.find(L' ');
     float dx = xr - cw - 22;
-    float dw1 = Text(F_DATE, date.substr(0, sp), dx, 43, C(T_.text), Align::Right, 0, 2.f).width;
-    float dw2 = Text(F_DATE, sp == std::wstring::npos ? L"" : date.substr(sp + 1), dx, 64, C(T_.textSoft), Align::Right,
+    float dw1 = Text(F_DATE, date.substr(0, sp), dx, 43, C(theme_.text), Align::Right, 0, 2.f).width;
+    float dw2 = Text(F_DATE, sp == std::wstring::npos ? L"" : date.substr(sp + 1), dx, 64, C(theme_.textSoft), Align::Right,
                      0, 2.f)
                     .width;
     (void)dw1;
@@ -1583,9 +1586,9 @@ void Scene::DrawPlane(D2D1_POINT_2F at, float angleDeg, float scale, D2D1_COLOR_
     fill = Alpha(fill, alpha);
     if (outline) {
         if (planeOutline_ && scale >= 0.9f)
-            ctx1_->DrawGeometryRealization(planeOutline_.Get(), Br(C(T_.header, 0.95f * alpha)));
+            ctx1_->DrawGeometryRealization(planeOutline_.Get(), Br(C(theme_.header, 0.95f * alpha)));
         else
-            ctx_->DrawGeometry(plane_.Get(), Br(C(T_.header, 0.95f * alpha)), 3.2f, fixedStroke_.Get());
+            ctx_->DrawGeometry(plane_.Get(), Br(C(theme_.header, 0.95f * alpha)), 3.2f, fixedStroke_.Get());
     }
     if (dashed) {
         ctx_->FillGeometry(plane_.Get(), Br(Alpha(fill, 0.28f)));
@@ -1599,47 +1602,47 @@ void Scene::DrawPlane(D2D1_POINT_2F at, float angleDeg, float scale, D2D1_COLOR_
 }
 
 void Scene::DrawAirports(double t) {
-    const Airport* home = s_->Home();
-    for (const auto& ap : s_->airports) {
+    const Core::Config::Airport* home = settings_->Home();
+    for (const auto& ap : settings_->airports) {
         if (!ap.showOnMap) continue;
         D2D1_POINT_2F p = P(ap.ll());
         bool isHome = home && ap.code == home->code;
         if (isHome) {
             double ph = std::fmod(t, 3.2) / 3.2;
             float rr = 13.f + 30.f * (float)ph;
-            ctx_->DrawEllipse(D2D1::Ellipse(p, rr, rr), Br(C(T_.accent, 0.5f * (1.f - (float)ph))), 1.6f);
-            ctx_->FillEllipse(D2D1::Ellipse(p, 16, 16), Br(C(T_.accent, 0.10f)));
-            ctx_->FillEllipse(D2D1::Ellipse(p, 12, 12), Br(C(T_.header, 0.9f)));
-            ctx_->DrawEllipse(D2D1::Ellipse(p, 12, 12), Br(C(T_.accent)), 2.0f);
+            ctx_->DrawEllipse(D2D1::Ellipse(p, rr, rr), Br(C(theme_.accent, 0.5f * (1.f - (float)ph))), 1.6f);
+            ctx_->FillEllipse(D2D1::Ellipse(p, 16, 16), Br(C(theme_.accent, 0.10f)));
+            ctx_->FillEllipse(D2D1::Ellipse(p, 12, 12), Br(C(theme_.header, 0.9f)));
+            ctx_->DrawEllipse(D2D1::Ellipse(p, 12, 12), Br(C(theme_.accent)), 2.0f);
             if (ap.runwayTrueDeg >= 0) {
                 // Runway drawn through the ring, like an aerodrome symbol on a chart.
-                float a = ScreenAngle(ap.ll(), ap.runwayTrueDeg) * (float)geo::kDeg;
+                float a = ScreenAngle(ap.ll(), ap.runwayTrueDeg) * (float)Geo::kDeg;
                 D2D1_POINT_2F d{std::sin(a) * 18.f, -std::cos(a) * 18.f};
-                ctx_->DrawLine({p.x - d.x, p.y - d.y}, {p.x + d.x, p.y + d.y}, Br(C(T_.header, 0.9f)), 6.0f);
-                ctx_->DrawLine({p.x - d.x, p.y - d.y}, {p.x + d.x, p.y + d.y}, Br(C(T_.accent)), 3.2f);
-                ctx_->FillEllipse(D2D1::Ellipse(p, 3.2f, 3.2f), Br(C(T_.header)));
+                ctx_->DrawLine({p.x - d.x, p.y - d.y}, {p.x + d.x, p.y + d.y}, Br(C(theme_.header, 0.9f)), 6.0f);
+                ctx_->DrawLine({p.x - d.x, p.y - d.y}, {p.x + d.x, p.y + d.y}, Br(C(theme_.accent)), 3.2f);
+                ctx_->FillEllipse(D2D1::Ellipse(p, 3.2f, 3.2f), Br(C(theme_.header)));
             } else {
-                ctx_->FillEllipse(D2D1::Ellipse(p, 4, 4), Br(C(T_.accent)));
+                ctx_->FillEllipse(D2D1::Ellipse(p, 4, 4), Br(C(theme_.accent)));
             }
-            Text(F_AIRPORT_HOME, ap.city, p.x + 24, p.y + 2, C(T_.accent), Align::Left, 0, 1.5f);
-            Text(F_AIRPORT_CODE, Widen(ap.code), p.x + 24, p.y + 19, C(T_.textSoft), Align::Left, 0, 1.2f);
+            Text(F_AIRPORT_HOME, ap.city, p.x + 24, p.y + 2, C(theme_.accent), Align::Left, 0, 1.5f);
+            Text(F_AIRPORT_CODE, Widen(ap.code), p.x + 24, p.y + 19, C(theme_.textSoft), Align::Left, 0, 1.2f);
         } else {
-            ctx_->FillEllipse(D2D1::Ellipse(p, 9, 9), Br(C(T_.header, 0.85f)));
-            ctx_->DrawEllipse(D2D1::Ellipse(p, 7, 7), Br(C(T_.text, 0.9f)), 1.8f);
-            ctx_->FillEllipse(D2D1::Ellipse(p, 2.6f, 2.6f), Br(C(T_.text)));
-            Text(F_AIRPORT, ap.city, p.x + 16, p.y + 2, C(T_.text), Align::Left, 0, 1.5f);
-            Text(F_AIRPORT_CODE, Widen(ap.code), p.x + 16, p.y + 18, C(T_.textSoft), Align::Left, 0, 1.2f);
+            ctx_->FillEllipse(D2D1::Ellipse(p, 9, 9), Br(C(theme_.header, 0.85f)));
+            ctx_->DrawEllipse(D2D1::Ellipse(p, 7, 7), Br(C(theme_.text, 0.9f)), 1.8f);
+            ctx_->FillEllipse(D2D1::Ellipse(p, 2.6f, 2.6f), Br(C(theme_.text)));
+            Text(F_AIRPORT, ap.city, p.x + 16, p.y + 2, C(theme_.text), Align::Left, 0, 1.5f);
+            Text(F_AIRPORT_CODE, Widen(ap.code), p.x + 16, p.y + 18, C(theme_.textSoft), Align::Left, 0, 1.2f);
         }
     }
 }
 
 void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
-    const MotionStyle& ms = st_.motion;
+    const UI::Style::MotionStyle& ms = style_.motion;
     ctx_->PushAxisAlignedClip(mapRect_, D2D1_ANTIALIAS_MODE_ALIASED);
     if (basemap_)
         ctx_->DrawBitmap(basemap_.Get(), mapRect_, 1.f, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
     else
-        ctx_->FillRectangle(mapRect_, Br(C(T_.water)));
+        ctx_->FillRectangle(mapRect_, Br(C(theme_.water)));
     DrawMapAlerts(in);
     DrawDayTracks(in, dt);
     DrawAirports(in.now);
@@ -1647,7 +1650,7 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
     if (in.vm)
         for (size_t i = 0; i < in.vm->overhead.size() && i < 6; ++i) overHex.insert(in.vm->overhead[i].hex);
 
-    std::unordered_map<std::string, const Aircraft*> byHex;
+    std::unordered_map<std::string, const Core::Flights::Aircraft*> byHex;
     if (in.traffic)
         for (const auto& a : *in.traffic) byHex[a.hex] = &a;
 
@@ -1657,9 +1660,9 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
         for (const auto& p : in.vm->planes) {
             std::string key = !p.key.empty() ? p.key : "hex|" + p.hex;
             PlaneAnim& pa = planes_[key];
-            geo::LL pos = p.pos;
+            Geo::LL pos = p.pos;
             auto it = p.hex.empty() ? byHex.end() : byHex.find(p.hex);
-            const Aircraft* a = it == byHex.end() ? nullptr : it->second;
+            const Core::Flights::Aircraft* a = it == byHex.end() ? nullptr : it->second;
             if (a) {
                 if (!pa.smoothInit) {
                     pa.smoothInit = true;
@@ -1680,14 +1683,14 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
                 pos.lon += pa.offLon;
             }
             float target = ScreenAngle(pos, p.track);
-            D2D1_COLOR_F col = !p.tracked ? C(T_.textDisabled, 0.9f) : ToneColor(p.tone);
+            D2D1_COLOR_F col = !p.tracked ? C(theme_.textDisabled, 0.9f) : ToneColor(p.tone);
             if (!pa.init) {
                 pa.init = true;
                 pa.alpha = mapPrimed_ ? 0.f : 1.f;  // first frame snaps, later arrivals fade in
                 pa.angle = target;
                 pa.color = col;
             } else {
-                pa.angle += (float)geo::AngleDiff(target, pa.angle) * (1.f - std::exp(-dt / 0.6f));
+                pa.angle += (float)Geo::AngleDiff(target, pa.angle) * (1.f - std::exp(-dt / 0.6f));
                 pa.color = EaseColor(pa.color, col, ms.toneFade, dt);
             }
             pa.plane = p;
@@ -1710,16 +1713,16 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
     for (int pass = 0; pass < 2; ++pass) {
         for (auto& kv : planes_) {
             PlaneAnim& pa = kv.second;
-            const MapPlane& p = pa.plane;
+            const Core::Flights::MapPlane& p = pa.plane;
             if (p.tracked != (pass == 1)) continue;
             D2D1_POINT_2F pt = pa.at;
             if (pt.x < vis.left || pt.x > vis.right || pt.y < vis.top || pt.y > vis.bottom) continue;
             if (!p.tracked) {
                 DrawPlane(pt, pa.angle, p.onGround ? 0.5f : 0.62f, pa.color, true, false, pa.alpha);
                 auto oh = std::find_if(in.vm->overhead.begin(), in.vm->overhead.end(),
-                                       [&](const OverheadItem& o) { return o.hex == p.hex; });
+                                       [&](const Core::Flights::OverheadItem& o) { return o.hex == p.hex; });
                 if (overHex.count(p.hex) && oh != in.vm->overhead.end())
-                    Text(F_FOOT, FormatIdent(oh->callsign), pt.x + 11, pt.y + 4, C(T_.textDisabled, pa.alpha), Align::Left, 0, 1.f);
+                    Text(F_FOOT, Core::Flights::FormatIdent(oh->callsign), pt.x + 11, pt.y + 4, C(theme_.textDisabled, pa.alpha), Align::Left, 0, 1.f);
                 continue;
             }
             if (p.hasDest && pa.alive) {
@@ -1734,7 +1737,7 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
             if (it != byHex.end() && !it->second->trail.empty()) {
                 D2D1_POINT_2F prev{};
                 bool havePrev = false;
-                for (const TrailPoint& tp : it->second->trail) {
+                for (const Core::Flights::TrailPoint& tp : it->second->trail) {
                     double age = in.now - tp.t;
                     if (age > 1500) continue;
                     D2D1_POINT_2F q = P(tp.lat, tp.lon);
@@ -1760,7 +1763,7 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
     taken.push_back(legendRect_);
     auroraRect_ = {};
     if (in.aurora.level > 0) {
-        float w = 58 + std::max(TextWidth(F_COLHEAD, T(L"NORTHERN LIGHTS", L"AURORES BORÉALES"), 2.f),
+        float w = 58 + std::max(TextWidth(F_COLHEAD, Lang::T(L"NORTHERN LIGHTS", L"AURORES BORÉALES"), 2.f),
                                 TextWidth(F_PLANE_SMALL, AuroraText(in.aurora))) + 18;
         auroraRect_ = {mapRect_.right - 14 - w, mapRect_.top + 14, mapRect_.right - 14, mapRect_.top + 14 + 58};
         taken.push_back(auroraRect_);
@@ -1769,7 +1772,7 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
     D2D1_RECT_F area = Deflate(mapRect_, 8, 8, 8, 8);
     for (PlaneAnim* pap : labelled) {
         PlaneAnim& pa = *pap;
-        const MapPlane& p = pa.plane;
+        const Core::Flights::MapPlane& p = pa.plane;
         float w = std::max({TextWidth(F_PLANE, p.label), TextWidth(F_PLANE_SMALL, p.line2),
                             TextWidth(F_DELTA, p.line3)}) + 26;
         float cap = 0.f;
@@ -1825,19 +1828,19 @@ void Scene::DrawMapDynamic(const FrameInput& in, float dt) {
             D2D1_POINT_2F start{at.x + dx / len * 15, at.y + dy / len * 15};
             ctx_->DrawLine(start, corner, Br(Alpha(pa.color, 0.55f * a)), 1.0f);
         }
-        Card(rc, C(T_.header, 0.9f), pa.color, a, false);
-        Text(F_PLANE, p.label, rc.left + 14, rc.top + 23 + cap, C(T_.text, a));
-        Text(F_PLANE_SMALL, p.line2, rc.left + 14, rc.top + 42 + cap, C(T_.textSoft, a));
+        Card(rc, C(theme_.header, 0.9f), pa.color, a, false);
+        Text(F_PLANE, p.label, rc.left + 14, rc.top + 23 + cap, C(theme_.text, a));
+        Text(F_PLANE_SMALL, p.line2, rc.left + 14, rc.top + 42 + cap, C(theme_.textSoft, a));
         Text(F_DELTA, p.line3, rc.left + 14, rc.top + 59 + cap, Alpha(pa.color, a));
     }
 
     if (in.aurora.level > 0) {
         D2D1_RECT_F rc = auroraRect_;
-        Card(rc, C(T_.header, 0.9f), C(T_.aurora), 1.f, false);
-        DrawIcon(Icon::Aurora, {rc.left + 30, (rc.top + rc.bottom) / 2}, 26, C(T_.aurora));
-        Text(F_COLHEAD, T(L"NORTHERN LIGHTS", L"AURORES BORÉALES"), rc.left + 56, rc.top + 24, C(T_.aurora), Align::Left, 0,
+        Card(rc, C(theme_.header, 0.9f), C(theme_.aurora), 1.f, false);
+        DrawIcon(UI::Icons::Icon::Aurora, {rc.left + 30, (rc.top + rc.bottom) / 2}, 26, C(theme_.aurora));
+        Text(F_COLHEAD, Lang::T(L"NORTHERN LIGHTS", L"AURORES BORÉALES"), rc.left + 56, rc.top + 24, C(theme_.aurora), Align::Left, 0,
              2.f);
-        Text(F_PLANE_SMALL, AuroraText(in.aurora), rc.left + 56, rc.top + 44, C(T_.textSoft));
+        Text(F_PLANE_SMALL, AuroraText(in.aurora), rc.left + 56, rc.top + 44, C(theme_.textSoft));
     }
 
     for (auto it = routes_.begin(); it != routes_.end();) {
@@ -1854,7 +1857,7 @@ void Scene::DrawDayTracks(const FrameInput& in, float dt) {
     for (auto& kv : trackGeo_) kv.second.alive = false;
     auto polyline = [&](const std::vector<D2D1_POINT_2F>& pts, ComPtr<ID2D1PathGeometry>& out) {
         out.Reset();
-        if (pts.size() < 2 || FAILED(r_->Factory()->CreatePathGeometry(&out))) return;
+        if (pts.size() < 2 || FAILED(renderer_->Factory()->CreatePathGeometry(&out))) return;
         ComPtr<ID2D1GeometrySink> sink;
         out->Open(&sink);
         sink->BeginFigure(pts[0], D2D1_FIGURE_BEGIN_HOLLOW);
@@ -1863,7 +1866,7 @@ void Scene::DrawDayTracks(const FrameInput& in, float dt) {
         sink->Close();
     };
     if (in.vm) {
-        for (const DayTrack& t : in.vm->tracks) {
+        for (const Core::Flights::DayTrack& t : in.vm->tracks) {
             TrackGeo& g = trackGeo_[t.key];
             size_t sig = t.pts.size() * 4 + (t.hasStart ? 1 : 0) + (t.hasEnd ? 2 : 0);
             if (g.sig != sig) {
@@ -1877,7 +1880,7 @@ void Scene::DrawDayTracks(const FrameInput& in, float dt) {
                 if (pts.size() == 1 && t.pts.size() > 1) pts.push_back(P(t.pts.back()));
                 polyline(pts, g.seen);
                 g.gap.Reset();
-                if ((t.hasStart || t.hasEnd) && !pts.empty() && SUCCEEDED(r_->Factory()->CreatePathGeometry(&g.gap))) {
+                if ((t.hasStart || t.hasEnd) && !pts.empty() && SUCCEEDED(renderer_->Factory()->CreatePathGeometry(&g.gap))) {
                     ComPtr<ID2D1GeometrySink> sink;
                     g.gap->Open(&sink);
                     if (t.hasStart) {
@@ -1905,7 +1908,7 @@ void Scene::DrawDayTracks(const FrameInput& in, float dt) {
     bool any = false;
     for (auto it = trackGeo_.begin(); it != trackGeo_.end();) {
         TrackGeo& g = it->second;
-        g.alpha = Ease(g.alpha, g.alive ? 1.f : 0.f, st_.motion.planeFade, dt);
+        g.alpha = Ease(g.alpha, g.alive ? 1.f : 0.f, style_.motion.planeFade, dt);
         if (!g.alive && g.alpha < 0.01f) {
             it = trackGeo_.erase(it);
             continue;
@@ -1913,14 +1916,14 @@ void Scene::DrawDayTracks(const FrameInput& in, float dt) {
         any = true;
         ++it;
     }
-    const MapStyle& ms = st_.map;
+    const UI::Style::MapStyle& ms = style_.map;
     if (!any || ms.trackAlpha <= 0.003f) return;
     ctx_->PushLayer(D2D1::LayerParameters1(mapRect_, nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1::IdentityMatrix(),
                                            ms.trackAlpha),
                     nullptr);
     for (auto& kv : trackGeo_) {
         const TrackGeo& g = kv.second;
-        D2D1_COLOR_F c = C(T_.track, g.alpha);
+        D2D1_COLOR_F c = C(theme_.track, g.alpha);
         if (g.gap) ctx_->DrawGeometry(g.gap.Get(), Br(Alpha(c, ms.trackGapShare)), ms.trackWidth, dotStroke_.Get());
         if (g.seen) ctx_->DrawGeometry(g.seen.Get(), Br(c), ms.trackWidth, roundStroke_.Get());
     }
@@ -1936,89 +1939,89 @@ void Scene::DrawLegendAndStatus(const FrameInput& in) {
     };
     std::vector<Item> row;
     if (in.vm && in.vm->hasSchedule)
-        row = {{0, ToneColor(Tone::Good), T(L"ON TIME", L"À L'HEURE")},
-               {0, ToneColor(Tone::Warn), T(L"DELAYED", L"RETARDÉ")},
-               {0, ToneColor(Tone::Early), T(L"EARLY", L"EN AVANCE")},
-               {0, ToneColor(Tone::Info), T(L"UNSCHEDULED", L"NON PRÉVU")}};
+        row = {{0, ToneColor(Core::Flights::Tone::Good), Lang::T(L"ON TIME", L"À L'HEURE")},
+               {0, ToneColor(Core::Flights::Tone::Warn), Lang::T(L"DELAYED", L"RETARDÉ")},
+               {0, ToneColor(Core::Flights::Tone::Early), Lang::T(L"EARLY", L"EN AVANCE")},
+               {0, ToneColor(Core::Flights::Tone::Info), Lang::T(L"UNSCHEDULED", L"NON PRÉVU")}};
     else
-        row = {{0, ToneColor(Tone::Accent), T(L"COMING IN", L"EN ARRIVÉE")},
-               {0, ToneColor(Tone::Info), T(L"LEAVING", L"EN DÉPART")}};
-    if (s_->showOtherTraffic) row.push_back({0, C(T_.textDisabled, 0.9f), T(L"OTHER TRAFFIC", L"AUTRE TRAFIC")});
-    row.push_back({1, C(T_.track), T(L"TODAY'S FLIGHTS", L"VOLS DU JOUR")});
+        row = {{0, ToneColor(Core::Flights::Tone::Accent), Lang::T(L"COMING IN", L"EN ARRIVÉE")},
+               {0, ToneColor(Core::Flights::Tone::Info), Lang::T(L"LEAVING", L"EN DÉPART")}};
+    if (settings_->showOtherTraffic) row.push_back({0, C(theme_.textDisabled, 0.9f), Lang::T(L"OTHER TRAFFIC", L"AUTRE TRAFIC")});
+    row.push_back({1, C(theme_.track), Lang::T(L"TODAY'S FLIGHTS", L"VOLS DU JOUR")});
     const std::vector<Item> rows[1] = {row};
     float total = 32;
     for (const auto& it : row) total += 24 + TextWidth(F_LEGEND, it.text, 1.f) + 22;
     total -= 22;
     D2D1_RECT_F rc{legendRect_.left, legendRect_.top, legendRect_.left + total, legendRect_.bottom};
-    ctx_->FillRoundedRectangle(D2D1::RoundedRect(rc, 8, 8), Br(C(T_.header, 0.82f)));
-    ctx_->DrawRoundedRectangle(D2D1::RoundedRect(Deflate(rc, 0.5f, 0.5f, 0.5f, 0.5f), 8, 8), Br(C(T_.border)), 1.f);
+    ctx_->FillRoundedRectangle(D2D1::RoundedRect(rc, 8, 8), Br(C(theme_.header, 0.82f)));
+    ctx_->DrawRoundedRectangle(D2D1::RoundedRect(Deflate(rc, 0.5f, 0.5f, 0.5f, 0.5f), 8, 8), Br(C(theme_.border)), 1.f);
     for (int r = 0; r < 1; ++r) {
         float x = rc.left + 16, cy = (rc.top + rc.bottom) / 2;
         for (const auto& it : rows[r]) {
             if (it.glyph == 0) {
                 DrawPlane({x + 8, cy}, 45.f, 0.52f, it.color, false, false);
             } else {
-                float a = std::min(1.f, st_.map.trackAlpha * 1.6f);
-                ctx_->DrawLine({x - 1, cy + 3}, {x + 17, cy - 3}, Br(Alpha(it.color, a)), st_.map.trackWidth,
+                float a = std::min(1.f, style_.map.trackAlpha * 1.6f);
+                ctx_->DrawLine({x - 1, cy + 3}, {x + 17, cy - 3}, Br(Alpha(it.color, a)), style_.map.trackWidth,
                                roundStroke_.Get());
             }
             x += 24;
-            x += Text(F_LEGEND, it.text, x, cy + 4.5f, C(T_.textSoft), Align::Left, 0, 1.f).width + 22;
+            x += Text(F_LEGEND, it.text, x, cy + 4.5f, C(theme_.textSoft), Align::Left, 0, 1.f).width + 22;
         }
     }
 
     std::wstring status;
-    uint32_t dot = T_.textSoft;
+    uint32_t dot = theme_.textSoft;
     bool pulse = false;
-    const FeedHealth& h = in.health;
+    const Core::Flights::FeedHealth& h = in.health;
     if (h.demo) {
-        status = T(L"DEMO  ·  REPLAY OF A RECORDED DAY", L"DÉMO  ·  REPRISE D'UNE JOURNÉE RÉELLE");
-        dot = T_.warn;
+        status = Lang::T(L"DEMO  ·  REPLAY OF A RECORDED DAY", L"DÉMO  ·  REPRISE D'UNE JOURNÉE RÉELLE");
+        dot = theme_.warn;
     } else if (!in.feedConfigured) {
-        status = T(L"NO LIVE FEED CONFIGURED", L"AUCUNE SOURCE EN DIRECT CONFIGURÉE");
-        dot = T_.bad;
+        status = Lang::T(L"NO LIVE FEED CONFIGURED", L"AUCUNE SOURCE EN DIRECT CONFIGURÉE");
+        dot = theme_.bad;
     } else if (h.lastOk <= 0) {
-        status = h.error.empty() ? std::wstring(T(L"CONNECTING TO LIVE TRACKING…", L"CONNEXION AU SUIVI EN DIRECT…"))
-                                 : T(L"TRACKING OFFLINE  ·  ", L"SUIVI HORS LIGNE  ·  ") + h.error;
-        dot = h.error.empty() ? T_.textSoft : T_.bad;
+        status = h.error.empty() ? std::wstring(Lang::T(L"CONNECTING TO LIVE TRACKING…", L"CONNEXION AU SUIVI EN DIRECT…"))
+                                 : Lang::T(L"TRACKING OFFLINE  ·  ", L"SUIVI HORS LIGNE  ·  ") + h.error;
+        dot = h.error.empty() ? theme_.textSoft : theme_.bad;
     } else {
         double age = in.now - h.lastOk;
         if (age < in.feedStaleSec) {
-            status = std::wstring(T(L"LIVE  ·  ", L"EN DIRECT  ·  ")) + T(L"", L"IL Y A ") + std::to_wstring((int)std::max(0.0, age)) +
-                     T(L" S AGO", L" S");
-            dot = T_.good;
+            status = std::wstring(Lang::T(L"LIVE  ·  ", L"EN DIRECT  ·  ")) + Lang::T(L"", L"IL Y A ") + std::to_wstring((int)std::max(0.0, age)) +
+                     Lang::T(L" S AGO", L" S");
+            dot = theme_.good;
             pulse = true;
         } else {
             int mins = (int)(age / 60);
-            status = T(L"TRACKING DELAYED  ·  LAST UPDATE ", L"SUIVI EN RETARD  ·  DERNIÈRE MISE À JOUR IL Y A ") +
-                     (mins > 0 ? std::to_wstring(mins) + T(L" MIN AGO", L" MIN") : std::to_wstring((int)age) + T(L" S AGO", L" S"));
-            dot = age > 600 ? T_.bad : T_.warn;
+            status = Lang::T(L"TRACKING DELAYED  ·  LAST UPDATE ", L"SUIVI EN RETARD  ·  DERNIÈRE MISE À JOUR IL Y A ") +
+                     (mins > 0 ? std::to_wstring(mins) + Lang::T(L" MIN AGO", L" MIN") : std::to_wstring((int)age) + Lang::T(L" S AGO", L" S"));
+            dot = age > 600 ? theme_.bad : theme_.warn;
         }
     }
     float xr = mapRect_.right - 24;
     float room = xr - rc.right - 30;  // never run under the legend
     float mb = mapRect_.bottom;
-    float sw = Text(F_LEGEND, status, xr, mb - 36, C(T_.textSoft), Align::Right, room - 20, 1.f).width;
-    float a = pulse ? 0.7f + 0.3f * std::sin(kTwoPi * (float)std::fmod(in.now, 1000.0) / st_.motion.breathePeriod) : 1.f;
+    float sw = Text(F_LEGEND, status, xr, mb - 36, C(theme_.textSoft), Align::Right, room - 20, 1.f).width;
+    float a = pulse ? 0.7f + 0.3f * std::sin(kTwoPi * (float)std::fmod(in.now, 1000.0) / style_.motion.breathePeriod) : 1.f;
     ctx_->FillEllipse(D2D1::Ellipse({xr - sw - 12, mb - 40.5f}, 4.5f, 4.5f), Br(C(dot, a)));
-    std::wstring attrib = T(L"MAP NATURAL EARTH", L"CARTE NATURAL EARTH");
+    std::wstring attrib = Lang::T(L"MAP NATURAL EARTH", L"CARTE NATURAL EARTH");
     if (!h.demo && in.feedConfigured)
         attrib += L"  ·  ADS-B " + (h.source.empty() ? std::wstring(L"FEED") : h.source) + L" (ODBL)";
-    if (in.roads && in.roads->updated > 0) attrib += T(L"  ·  ROADS ONTARIO 511", L"  ·  ROUTES ONTARIO 511");
+    if (in.roads && in.roads->updated > 0) attrib += Lang::T(L"  ·  ROADS ONTARIO 511", L"  ·  ROUTES ONTARIO 511");
     if (in.aeroEnabled) {
         if (!in.aeroError.empty()) attrib += L"  ·  " + in.aeroError;
         else if (in.aeroLastOk > 0) attrib += L"  ·  FLIGHTAWARE " + FormatHHMM(in.aeroLastOk);
     }
-    Text(F_FOOT, attrib, xr, mb - 16, C(T_.textDisabled), Align::Right, room, 1.f);
+    Text(F_FOOT, attrib, xr, mb - 16, C(theme_.textDisabled), Align::Right, room, 1.f);
     if (!in.warning.empty())
-        Text(F_LEGEND, L"⚠  " + in.warning, xr, mb - 60, C(T_.bad), Align::Right, mapRect_.right - 60, 0.5f);
+        Text(F_LEGEND, L"⚠  " + in.warning, xr, mb - 60, C(theme_.bad), Align::Right, mapRect_.right - 60, 0.5f);
 }
 
 // ====================================================================== notifications
 
 void Scene::DrawToasts(double now, float dt) {
-    const ToastStyle& ts = st_.toast;
-    const MotionStyle& ms = st_.motion;
+    const UI::Style::ToastStyle& ts = style_.toast;
+    const UI::Style::MotionStyle& ms = style_.motion;
     float cps = ms.typeCharsPerSec;
     const float h = 48;
     float x0 = mapRect_.left + ts.edge;
@@ -2062,10 +2065,10 @@ void Scene::DrawToasts(double now, float dt) {
         float w = std::clamp(TextWidth(F_TOAST, t.Shown()) + 34 + 30 + (bw > 0 ? bw + 10 : 0), 260.f, ts.width);
         D2D1_RECT_F rc{x0, t.y, x0 + w, t.y + h};
         D2D1_COLOR_F tone = ToneColor(t.tone);
-        Card(rc, C(T_.header, 0.95f), tone, a, true);
+        Card(rc, C(theme_.header, 0.95f), tone, a, true);
         float textMax = w - 34 - 30 - (bw > 0 ? bw + 10 : 0);
         DrawEventIcon(t.kind, {rc.left + 28, rc.top + h / 2}, 20, tone, a);
-        Text(F_TOAST, t.typed.Visible(now, st_.motion.typeCharsPerSec), rc.left + 46, rc.top + 29, C(T_.text, a),
+        Text(F_TOAST, t.typed.Visible(now, style_.motion.typeCharsPerSec), rc.left + 46, rc.top + 29, C(theme_.text, a),
              Align::Left, textMax);
         if (!badge.empty()) {
             D2D1_RECT_F b{rc.right - 12 - bw, rc.top + 14, rc.right - 12, rc.top + 34};
@@ -2073,8 +2076,8 @@ void Scene::DrawToasts(double now, float dt) {
             Text(F_BADGE, badge, (b.left + b.right) / 2, b.top + 14.5f, Alpha(tone, a), Align::Center, 0, 0.5f);
         }
         // 2 px bar counting down the reading time (full while the text is still typing).
-        double holdStart = std::max(t.holdFrom, t.typed.DoneAt(st_.motion.typeCharsPerSec));
-        float left = (float)std::clamp(1.0 - (now - holdStart) / st_.toast.holdSec, 0.0, 1.0);
+        double holdStart = std::max(t.holdFrom, t.typed.DoneAt(style_.motion.typeCharsPerSec));
+        float left = (float)std::clamp(1.0 - (now - holdStart) / style_.toast.holdSec, 0.0, 1.0);
         if (now < holdStart) left = 1;
         ctx_->FillRectangle({rc.left + 6, rc.bottom - 3, rc.left + 6 + (w - 12) * left, rc.bottom - 1},
                             Br(Alpha(tone, 0.7f * a)));
@@ -2103,7 +2106,7 @@ Cols BoardCols(const D2D1_RECT_F& board, float inset) {
 }  // namespace
 
 void Scene::DrawPill(const RowAnim& ra, D2D1_RECT_F rc, double now, float a) {
-    const MotionStyle& ms = st_.motion;
+    const UI::Style::MotionStyle& ms = style_.motion;
     float pulse = ra.row.pulse
                       ? ms.pillPulseAlpha * (0.5f + 0.5f * std::sin(kTwoPi * (float)std::fmod(now, 1000.0) / ms.breathePeriod + ra.phase))
                       : 0.f;
@@ -2118,41 +2121,41 @@ void Scene::DrawPill(const RowAnim& ra, D2D1_RECT_F rc, double now, float a) {
 }
 
 void Scene::DrawRow(const RowAnim& ra, double now) {
-    const BoardStyle& bs = st_.board;
-    const MotionStyle& ms = st_.motion;
-    const BoardRow& r = ra.row;
+    const UI::Style::BoardStyle& bs = style_.board;
+    const UI::Style::MotionStyle& ms = style_.motion;
+    const Core::Flights::BoardRow& r = ra.row;
     Cols c = BoardCols(boardRect_, bs.sideInset);
     float a = ra.alpha;
     float y = Snap(rowsTop_[ra.section] + ra.y + ra.rise);
-    HLine(c.x0 - 10, c.x1 + 10, y + bs.rowHeight - 1, C(T_.border, 0.5f * a));
+    HLine(c.x0 - 10, c.x1 + 10, y + bs.rowHeight - 1, C(theme_.border, 0.5f * a));
     float b1 = y + bs.rowHeight * 0.434f, b2 = y + bs.rowHeight * 0.763f;
 
     if (r.live) {
         float br = 0.7f + 0.3f * std::sin(kTwoPi * (float)std::fmod(now, 1000.0) / ms.breathePeriod + ra.phase);
         D2D1_POINT_2F dp{boardRect_.left + 15, b1 - 9};
-        ctx_->FillEllipse(D2D1::Ellipse(dp, 7.5f, 7.5f), Br(C(T_.good, 0.12f * br * a)));
-        ctx_->FillEllipse(D2D1::Ellipse(dp, 3.5f, 3.5f), Br(C(T_.good, br * a)));
+        ctx_->FillEllipse(D2D1::Ellipse(dp, 7.5f, 7.5f), Br(C(theme_.good, 0.12f * br * a)));
+        ctx_->FillEllipse(D2D1::Ellipse(dp, 3.5f, 3.5f), Br(C(theme_.good, br * a)));
     }
-    Text(F_FLIGHT, r.flight, c.x0, b1, C(r.unscheduled ? T_.info : T_.text, a), Align::Left, c.flightW, 0.5f);
-    Text(F_SUB, r.sub, c.x0, b2, C(T_.textSoft, a), Align::Left, c.flightW + 6);
+    Text(F_FLIGHT, r.flight, c.x0, b1, C(r.unscheduled ? theme_.info : theme_.text, a), Align::Left, c.flightW, 0.5f);
+    Text(F_SUB, r.sub, c.x0, b2, C(theme_.textSoft, a), Align::Left, c.flightW + 6);
 
     int placeFont = TextWidth(F_PLACE, r.place, 1.f) > c.placeW ? F_PLACE_SMALL : F_PLACE;
-    Text(placeFont, r.place, c.x0 + c.placeX, b1, C(r.unscheduled && r.place == T(L"UNSCHEDULED", L"NON PRÉVU") ? T_.textSoft : T_.text, a),
+    Text(placeFont, r.place, c.x0 + c.placeX, b1, C(r.unscheduled && r.place == Lang::T(L"UNSCHEDULED", L"NON PRÉVU") ? theme_.textSoft : theme_.text, a),
          Align::Left, c.placeW, 1.f);
     if (ra.progress >= 0) {
-        D2D1_COLOR_F tc = r.statusTone == Tone::Info ? ToneColor(Tone::Info) : ra.estCol;
+        D2D1_COLOR_F tc = r.statusTone == Core::Flights::Tone::Info ? ToneColor(Core::Flights::Tone::Info) : ra.estCol;
         float bx0 = c.x0 + c.placeX, bx1 = bx0 + c.placeW - 28, by = b2 - 5;
         float fx = bx0 + (bx1 - bx0) * std::clamp(ra.progress, 0.f, 1.f);
-        ctx_->FillRoundedRectangle(D2D1::RoundedRect({bx0, by - 1.5f, bx1, by + 1.5f}, 1.5f, 1.5f), Br(C(T_.border, a)));
+        ctx_->FillRoundedRectangle(D2D1::RoundedRect({bx0, by - 1.5f, bx1, by + 1.5f}, 1.5f, 1.5f), Br(C(theme_.border, a)));
         ctx_->FillRoundedRectangle(D2D1::RoundedRect({bx0, by - 1.5f, fx, by + 1.5f}, 1.5f, 1.5f), Br(Alpha(tc, 0.85f * a)));
-        ctx_->FillEllipse(D2D1::Ellipse({bx1, by}, 3, 3), Br(C(T_.textDisabled, a)));
+        ctx_->FillEllipse(D2D1::Ellipse({bx1, by}, 3, 3), Br(C(theme_.textDisabled, a)));
         DrawPlane({fx, by}, 90.f, 0.46f, tc, false, false, a);
     } else {
         Text(F_PLACESUB, r.placeSub, c.x0 + c.placeX, b2, Alpha(ToneColor(r.placeSubTone), a), Align::Left,
              c.cw * 0.31f);
     }
 
-    Text(F_TIME, r.sched, c.x0 + c.schedX, b1, C(T_.textSoft, a));
+    Text(F_TIME, r.sched, c.x0 + c.schedX, b1, C(theme_.textSoft, a));
     if (ra.estMix < 1.f && !ra.prevEst.empty())
         Text(F_TIME, ra.prevEst, c.x0 + c.estX, b1, Alpha(ra.estCol, std::min(ms.oldTextMaxAlpha, 1.f - ra.estMix) * a));
     Text(F_TIME, r.est, c.x0 + c.estX, b1, Alpha(ra.estCol, ra.estMix * a));
@@ -2165,37 +2168,37 @@ void Scene::DrawRow(const RowAnim& ra, double now) {
 
 void Scene::DrawSectionHeader(const wchar_t* title, const wchar_t* placeHead, bool departures, size_t total,
                               size_t shown, float y) {
-    const BoardStyle& bs = st_.board;
+    const UI::Style::BoardStyle& bs = style_.board;
     Cols c = BoardCols(boardRect_, bs.sideInset);
-    const Airport* home = s_->Home();
-    DrawPlane({c.x0 + 9, y + 29}, departures ? 45.f : 135.f, 0.6f, C(T_.accent), false, false);
-    float tw = Text(F_SECTION, title, c.x0 + 30, y + 37, C(T_.text), Align::Left, 0, 3.f).width;
-    ctx_->FillRectangle({c.x0 + 30, y + 46, c.x0 + 30 + std::min(tw, 46.f), y + 48.5f}, Br(C(T_.accent)));
+    const Core::Config::Airport* home = settings_->Home();
+    DrawPlane({c.x0 + 9, y + 29}, departures ? 45.f : 135.f, 0.6f, C(theme_.accent), false, false);
+    float tw = Text(F_SECTION, title, c.x0 + 30, y + 37, C(theme_.text), Align::Left, 0, 3.f).width;
+    ctx_->FillRectangle({c.x0 + 30, y + 46, c.x0 + 30 + std::min(tw, 46.f), y + 48.5f}, Br(C(theme_.accent)));
     std::wstring right;
-    if (total > shown) right = L"+" + std::to_wstring(total - shown) + T(L" MORE", L" DE PLUS");
-    else if (home) right = (departures ? T(L"FROM ", L"DE ") : T(L"TO ", L"VERS ")) + home->city;
-    Text(F_COLHEAD, right, c.x1, y + 36, C(T_.textDisabled), Align::Right, 0, 2.f);
+    if (total > shown) right = L"+" + std::to_wstring(total - shown) + Lang::T(L" MORE", L" DE PLUS");
+    else if (home) right = (departures ? Lang::T(L"FROM ", L"DE ") : Lang::T(L"TO ", L"VERS ")) + home->city;
+    Text(F_COLHEAD, right, c.x1, y + 36, C(theme_.textDisabled), Align::Right, 0, 2.f);
     y += bs.sectionHeight;
     float hb = y + bs.columnHeight * 0.64f;
-    Text(F_COLHEAD, T(L"FLIGHT", L"VOL"), c.x0, hb, C(T_.textDisabled), Align::Left, 0, 2.f);
-    Text(F_COLHEAD, placeHead, c.x0 + c.placeX, hb, C(T_.textDisabled), Align::Left, 0, 2.f);
-    Text(F_COLHEAD, T(L"SCHED", L"PRÉVU"), c.x0 + c.schedX, hb, C(T_.textDisabled), Align::Left, 0, 2.f);
-    Text(F_COLHEAD, T(L"EST", L"ESTIMÉ"), c.x0 + c.estX, hb, C(T_.textDisabled), Align::Left, 0, 2.f);
-    Text(F_COLHEAD, T(L"STATUS", L"STATUT"), c.x0 + c.statusX, hb, C(T_.textDisabled), Align::Left, 0, 2.f);
-    HLine(c.x0 - 10, c.x1 + 10, y + bs.columnHeight - 1, C(T_.border));
+    Text(F_COLHEAD, Lang::T(L"FLIGHT", L"VOL"), c.x0, hb, C(theme_.textDisabled), Align::Left, 0, 2.f);
+    Text(F_COLHEAD, placeHead, c.x0 + c.placeX, hb, C(theme_.textDisabled), Align::Left, 0, 2.f);
+    Text(F_COLHEAD, Lang::T(L"SCHED", L"PRÉVU"), c.x0 + c.schedX, hb, C(theme_.textDisabled), Align::Left, 0, 2.f);
+    Text(F_COLHEAD, Lang::T(L"EST", L"ESTIMÉ"), c.x0 + c.estX, hb, C(theme_.textDisabled), Align::Left, 0, 2.f);
+    Text(F_COLHEAD, Lang::T(L"STATUS", L"STATUT"), c.x0 + c.statusX, hb, C(theme_.textDisabled), Align::Left, 0, 2.f);
+    HLine(c.x0 - 10, c.x1 + 10, y + bs.columnHeight - 1, C(theme_.border));
 }
 
-std::wstring Scene::WeatherLine(const Metar& m, std::string* fltCat) const {
+std::wstring Scene::WeatherLine(const Core::Weather::Metar& m, std::string* fltCat) const {
     std::wstring s;
     if (m.tempC > -200) {
         int t = (int)std::lround(m.tempC);
         s = (t < 0 ? std::wstring(L"−") : std::wstring()) + std::to_wstring(std::abs(t)) + L"°";
     }
     const std::wstring& cond = Cond(m);
-    if (!cond.empty()) s += (s.empty() ? L"" : L"  ") + (lang::Fr() ? lang::SentenceCase(cond) : TitleCase(cond));
+    if (!cond.empty()) s += (s.empty() ? L"" : L"  ") + (Lang::Fr() ? Lang::SentenceCase(cond) : Core::Flights::TitleCase(cond));
     if (m.windKt > 0)
         s += L"  ·  " + std::wstring(m.windDir >= 0 ? Compass(m.windDir) : L"") + L" " + std::to_wstring(m.windKt) +
-             L" kt" + (m.gustKt > 0 ? T(L" gusting ", L" rafales ") + std::to_wstring(m.gustKt) : L"");
+             L" kt" + (m.gustKt > 0 ? Lang::T(L" gusting ", L" rafales ") + std::to_wstring(m.gustKt) : L"");
     if (fltCat) *fltCat = m.fltCat;
     return s;
 }
@@ -2207,30 +2210,30 @@ void Scene::DrawAlertStrip(D2D1_RECT_F rc, double now, float a) {
     size_t idx = n > 1 ? (size_t)std::fmod(std::floor(cycle), (double)n) : 0;
     float frac = (float)(cycle - std::floor(cycle));
     float ta = n > 1 ? std::min(1.f, frac * 6.f) * std::min(1.f, (1.f - frac) * 6.f) : 1.f;
-    const WeatherAlert& w = alertShown_[idx];
-    uint32_t col = w.colour == "red" ? T_.bad : w.colour == "orange" ? T_.orange : w.colour == "yellow" ? T_.warn : T_.info;
-    Card(rc, C(T_.panelLight), C(col), a, false);  // like EasyTrainer notifications: plain card, coloured accent
-    DrawIcon(Icon::Warning, {rc.left + 32, (rc.top + rc.bottom) / 2}, 28, C(col, a));
-    std::wstring title = lang::Upper(lang::Fr() ? w.nameFr : w.name);
-    std::wstring sub = lang::Fr() ? w.areaFr : w.area;
+    const Core::Extras::WeatherAlert& w = alertShown_[idx];
+    uint32_t col = w.colour == "red" ? theme_.bad : w.colour == "orange" ? theme_.orange : w.colour == "yellow" ? theme_.warn : theme_.info;
+    Card(rc, C(theme_.panelLight), C(col), a, false);  // like EasyTrainer notifications: plain card, coloured accent
+    DrawIcon(UI::Icons::Icon::Warning, {rc.left + 32, (rc.top + rc.bottom) / 2}, 28, C(col, a));
+    std::wstring title = Lang::Upper(Lang::Fr() ? w.nameFr : w.name);
+    std::wstring sub = Lang::Fr() ? w.areaFr : w.area;
     if (w.ends > 0) {
         double hrs = (w.ends - now) / 3600.0;
-        sub += T(L"  ·  until ", L"  ·  jusqu'à ") +
-               (hrs < 20 ? FormatHHMM(w.ends) : std::wstring(lang::DayShort(LocalDateOf(w.ends).wday)) + L" " + FormatHHMM(w.ends));
+        sub += Lang::T(L"  ·  until ", L"  ·  jusqu'à ") +
+               (hrs < 20 ? FormatHHMM(w.ends) : std::wstring(Lang::DayShort(LocalDateOf(w.ends).wday)) + L" " + FormatHHMM(w.ends));
     }
     Text(F_ALERT_TITLE, title, rc.left + 58, rc.top + 27, C(col, a * ta), Align::Left, rc.right - rc.left - 160, 1.5f);
-    Text(F_OVER_TEXT, sub, rc.left + 58, rc.top + 48, C(T_.textSoft, a * ta), Align::Left, rc.right - rc.left - 160);
+    Text(F_OVER_TEXT, sub, rc.left + 58, rc.top + 48, C(theme_.textSoft, a * ta), Align::Left, rc.right - rc.left - 160);
     if (n > 1)
-        Text(F_COLHEAD, std::to_wstring(idx + 1) + T(L" OF ", L" DE ") + std::to_wstring(n), rc.right - 18, rc.top + 36,
-             C(T_.textDisabled, a), Align::Right, 0, 2.f);
+        Text(F_COLHEAD, std::to_wstring(idx + 1) + Lang::T(L" OF ", L" DE ") + std::to_wstring(n), rc.right - 18, rc.top + 36,
+             C(theme_.textDisabled, a), Align::Right, 0, 2.f);
 }
 
 // The main card: the flight on its way to the mine, where it's coming from, and when it
 // touches down. All live tracking; when it's under radar coverage near the strip it says so.
 void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
-    const MotionStyle& ms = st_.motion;
-    const ViewModel& vm = *in.vm;
-    const InboundInfo* f = vm.inbound.empty() ? nullptr : &vm.inbound[0];
+    const UI::Style::MotionStyle& ms = style_.motion;
+    const Core::Flights::ViewModel& vm = *in.vm;
+    const Core::Flights::InboundInfo* f = vm.inbound.empty() ? nullptr : &vm.inbound[0];
     double now = in.now;
     float cps = ms.typeCharsPerSec;
     InboundAnim& h = inbound_;
@@ -2238,27 +2241,27 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
 
     auto stageText = [&](int st) -> std::wstring {
         switch (st) {
-            case 1: return T(L"ON APPROACH", L"EN APPROCHE");
-            case 2: return T(L"BELOW RADAR", L"HORS RADAR");
-            case 3: return T(L"ARRIVED", L"ARRIVÉ");
-            default: return T(L"EN ROUTE", L"EN ROUTE");
+            case 1: return Lang::T(L"ON APPROACH", L"EN APPROCHE");
+            case 2: return Lang::T(L"BELOW RADAR", L"HORS RADAR");
+            case 3: return Lang::T(L"ARRIVED", L"ARRIVÉ");
+            default: return Lang::T(L"EN ROUTE", L"EN ROUTE");
         }
     };
-    auto stageTone = [](int st) { return st == 2 ? Tone::Warn : st == 0 ? Tone::Info : Tone::Good; };
-    auto countdownFor = [&](const InboundInfo& x) -> std::wstring {
+    auto stageTone = [](int st) { return st == 2 ? Core::Flights::Tone::Warn : st == 0 ? Core::Flights::Tone::Info : Core::Flights::Tone::Good; };
+    auto countdownFor = [&](const Core::Flights::InboundInfo& x) -> std::wstring {
         if (x.stage == 3)
-            return (x.estimated ? T(L"ARRIVED ABOUT ", L"ARRIVÉ VERS ") : T(L"LANDED ", L"POSÉ À ")) + FormatHHMM(x.eta);
+            return (x.estimated ? Lang::T(L"ARRIVED ABOUT ", L"ARRIVÉ VERS ") : Lang::T(L"LANDED ", L"POSÉ À ")) + FormatHHMM(x.eta);
         double mins = (x.eta - now) / 60.0;
-        if (mins <= 0.5) return T(L"LANDING NOW", L"ATTERRISSAGE");
+        if (mins <= 0.5) return Lang::T(L"LANDING NOW", L"ATTERRISSAGE");
         int m = (int)std::ceil(mins);
         wchar_t b[64];
-        if (m >= 60) swprintf_s(b, T(L"LANDS IN %dH %02dM", L"ATTERRIT DANS %d H %02d"), m / 60, m % 60);
-        else if (x.estimated) swprintf_s(b, T(L"LANDS IN ABOUT %d MIN", L"ATTERRIT DANS ENV. %d MIN"), m);
-        else swprintf_s(b, T(L"LANDS IN %d MIN", L"ATTERRIT DANS %d MIN"), m);
+        if (m >= 60) swprintf_s(b, Lang::T(L"LANDS IN %dH %02dM", L"ATTERRIT DANS %d H %02d"), m / 60, m % 60);
+        else if (x.estimated) swprintf_s(b, Lang::T(L"LANDS IN ABOUT %d MIN", L"ATTERRIT DANS ENV. %d MIN"), m);
+        else swprintf_s(b, Lang::T(L"LANDS IN %d MIN", L"ATTERRIT DANS %d MIN"), m);
         return b;
     };
 
-    auto take = [&](const InboundInfo* x) {
+    auto take = [&](const Core::Flights::InboundInfo* x) {
         h.has = x != nullptr;
         if (x) h.shown = *x;
         h.key = key;
@@ -2270,7 +2273,7 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
         h.alpha = 1;
         h.rise = 0;
         h.status = status;
-        h.statusCol = h.timeCol = ToneColor(f ? stageTone(f->stage) : Tone::Neutral);
+        h.statusCol = h.timeCol = ToneColor(f ? stageTone(f->stage) : Core::Flights::Tone::Neutral);
         h.countdown.Set(f ? countdownFor(*f) : L"", now, cps, true);
         h.progress = f ? (float)f->progress : -1.f;
     } else if (key != h.key) {
@@ -2283,7 +2286,7 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
             h.status = status;
             h.prevStatus.clear();
             h.statusMix = 1;
-            h.statusCol = h.timeCol = ToneColor(f ? stageTone(f->stage) : Tone::Neutral);
+            h.statusCol = h.timeCol = ToneColor(f ? stageTone(f->stage) : Core::Flights::Tone::Neutral);
             h.countdown = Typed();
             h.countdown.Set(f ? countdownFor(*f) : L"", now, cps, false);
             h.progress = f ? (float)f->progress : -1.f;
@@ -2299,8 +2302,8 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
         h.rise = Ease(h.rise, 0.f, ms.rowFade, dt);
         h.countdown.Set(f ? countdownFor(*f) : L"", now, cps, langSwitched_);
     }
-    const InboundInfo* s = h.has ? &h.shown : nullptr;
-    Tone tone = s ? stageTone(s->stage) : Tone::Neutral;
+    const Core::Flights::InboundInfo* s = h.has ? &h.shown : nullptr;
+    Core::Flights::Tone tone = s ? stageTone(s->stage) : Core::Flights::Tone::Neutral;
     h.statusCol = EaseColor(h.statusCol, ToneColor(tone), ms.toneFade, dt);
     h.timeCol = EaseColor(h.timeCol, ToneColor(tone), ms.toneFade, dt);
     h.statusMix = Ease(h.statusMix, 1.f, ms.textFade, dt);
@@ -2308,26 +2311,26 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
     else if (h.progress < 0) h.progress = (float)s->progress;
     else h.progress = Ease(h.progress, (float)s->progress, ms.progress, dt);
 
-    Card(rc, C(T_.panelLight), C(T_.accent), 1.f, true);
+    Card(rc, C(theme_.panelLight), C(theme_.accent), 1.f, true);
     float a = h.alpha, L = rc.left + 30, R = rc.right - 30, Tp = Snap(rc.top + h.rise);
-    std::wstring home = s_->Home() ? s_->Home()->city : L"";
-    Text(F_HERO_LABEL, T(L"ON ITS WAY TO ", L"EN ROUTE VERS ") + home, L, Tp + 40, C(T_.textDisabled, a), Align::Left, 0, 3.f);
+    std::wstring home = settings_->Home() ? settings_->Home()->city : L"";
+    Text(F_HERO_LABEL, Lang::T(L"ON ITS WAY TO ", L"EN ROUTE VERS ") + home, L, Tp + 40, C(theme_.textDisabled, a), Align::Left, 0, 3.f);
 
     if (!s) {
-        Text(F_HERO_DEST_SMALL, T(L"No flights on the way", L"Aucun vol en route"), L, Tp + 110, C(T_.textSoft, a));
+        Text(F_HERO_DEST_SMALL, Lang::T(L"No flights on the way", L"Aucun vol en route"), L, Tp + 110, C(theme_.textSoft, a));
         Text(F_HERO_TEXT,
-             T(L"A flight shows up here as soon as it takes off for ", L"Un vol s'affiche ici dès qu'il décolle vers ") +
-                 TitleCase(home) + L".",
-             L, Tp + 150, C(T_.textDisabled, a), Align::Left, R - L);
+             Lang::T(L"A flight shows up here as soon as it takes off for ", L"Un vol s'affiche ici dès qu'il décolle vers ") +
+                 Core::Flights::TitleCase(home) + L".",
+             L, Tp + 150, C(theme_.textDisabled, a), Align::Left, R - L);
         for (const auto& t : vm.today) {
             if (!t.arrival) continue;
-            HLine(L, R, Tp + 176, C(T_.border, 0.5f * a));
-            DrawPlane({L + 10, Tp + 210}, 135.f, 0.6f, C(T_.accent), false, false, a);
-            Text(F_HERO_LABEL, T(L"LAST ARRIVAL", L"DERNIÈRE ARRIVÉE"), L + 30, Tp + 215, C(T_.accent, a), Align::Left, 0, 2.5f);
+            HLine(L, R, Tp + 176, C(theme_.border, 0.5f * a));
+            DrawPlane({L + 10, Tp + 210}, 135.f, 0.6f, C(theme_.accent), false, false, a);
+            Text(F_HERO_LABEL, Lang::T(L"LAST ARRIVAL", L"DERNIÈRE ARRIVÉE"), L + 30, Tp + 215, C(theme_.accent, a), Align::Left, 0, 2.5f);
             Text(F_HERO_TEXT,
-                 t.flight + T(L" from ", L" de ") + t.place + L"  ·  " +
-                     (t.estimated ? T(L"about ", L"vers ") : L"") + FormatHHMM(t.time),
-                 L + 230, Tp + 215, C(T_.textSoft, a), Align::Left, R - L - 230);
+                 t.flight + Lang::T(L" from ", L" de ") + t.place + L"  ·  " +
+                     (t.estimated ? Lang::T(L"about ", L"vers ") : L"") + FormatHHMM(t.time),
+                 L + 230, Tp + 215, C(theme_.textSoft, a), Align::Left, R - L - 230);
             break;
         }
         return;
@@ -2346,50 +2349,50 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
     Text(F_PILL, h.status, pcx, Tp + 39, Alpha(h.statusCol, h.statusMix * a), Align::Center, 0, 1.5f);
 
     // from where + touchdown time
-    std::wstring from = T(L"FROM ", L"DE ") + s->fromCity;
+    std::wstring from = Lang::T(L"FROM ", L"DE ") + s->fromCity;
     std::wstring time = FormatHHMM(s->eta);
     float timeW = TextWidth(F_HERO_TIME, time);
     float fromMax = R - L - timeW - 40;
     int fromFont = TextWidth(F_HERO_DEST, from, 2.f) > fromMax ? F_HERO_DEST_SMALL : F_HERO_DEST;
-    Text(fromFont, from, L, Tp + 112, C(T_.text, a), Align::Left, fromMax, 2.f);
-    Text(F_HERO_TIME, time, R, Tp + 116, C(T_.text, a), Align::Right);
+    Text(fromFont, from, L, Tp + 112, C(theme_.text, a), Align::Left, fromMax, 2.f);
+    Text(F_HERO_TIME, time, R, Tp + 116, C(theme_.text, a), Align::Right);
     std::wstring line2 = s->flight + (s->aircraft.empty() ? L"" : L"  ·  " + s->aircraft);
-    Text(F_HERO_TEXT, line2, L, Tp + 150, C(T_.textSoft, a), Align::Left, R - L - 340);
-    Text(F_HERO_COUNT, h.countdown.Visible(now, cps), R, Tp + 151, C(T_.text, a), Align::Right, 0, 1.f);
-    HLine(L, R, Tp + 176, C(T_.border, 0.5f * a));
+    Text(F_HERO_TEXT, line2, L, Tp + 150, C(theme_.textSoft, a), Align::Left, R - L - 340);
+    Text(F_HERO_COUNT, h.countdown.Visible(now, cps), R, Tp + 151, C(theme_.text, a), Align::Right, 0, 1.f);
+    HLine(L, R, Tp + 176, C(theme_.border, 0.5f * a));
 
     // where it is right now
     float tx = L + 34;
     std::wstring text;
     if (s->stage == 3) {
-        text = T(L"At ", L"À ") + TitleCase(home);
+        text = Lang::T(L"At ", L"À ") + Core::Flights::TitleCase(home);
     } else if (s->stage == 2) {
-        text = T(L"Below radar coverage near the strip · estimated", L"Hors couverture radar près de la piste · estimé");
+        text = Lang::T(L"Below radar coverage near the strip · estimated", L"Hors couverture radar près de la piste · estimé");
     } else if (s->distNm >= 0) {
         // passengers' units: km and km/h (feet stay - that's how altitude is said in Canada)
         int km = (int)std::lround(s->distNm * 1.852), kmh = (int)std::lround(s->gsKt * 1.852);
-        text = std::to_wstring(km) + T(L" km away", L" km") + L"  ·  " + FormatAltitude(s->altFt) + L"  ·  " +
+        text = std::to_wstring(km) + Lang::T(L" km away", L" km") + L"  ·  " + Core::Flights::FormatAltitude(s->altFt) + L"  ·  " +
                std::to_wstring(kmh) + L" km/h";
     }
-    DrawPlane({L + 10, Tp + 210}, s->stage == 3 ? 90.f : 45.f, 0.6f, C(T_.accent), false, false, a);
-    Text(F_HERO_TEXT, text, tx, Tp + 215, C(s->stage == 2 ? T_.warn : T_.text, a), Align::Left, R - tx);
+    DrawPlane({L + 10, Tp + 210}, s->stage == 3 ? 90.f : 45.f, 0.6f, C(theme_.accent), false, false, a);
+    Text(F_HERO_TEXT, text, tx, Tp + 215, C(s->stage == 2 ? theme_.warn : theme_.text, a), Align::Left, R - tx);
     if (s->stage < 3 && h.progress >= 0) {
         float by = Tp + 242, fx = tx + (R - tx) * std::clamp(h.progress, 0.f, 1.f);
-        ctx_->FillRoundedRectangle(D2D1::RoundedRect({tx, by - 2, R, by + 2}, 2, 2), Br(C(T_.border, a)));
-        ctx_->FillRoundedRectangle(D2D1::RoundedRect({tx, by - 2, fx, by + 2}, 2, 2), Br(C(T_.accent, 0.9f * a)));
-        ctx_->FillEllipse(D2D1::Ellipse({R, by}, 4, 4), Br(C(T_.accent, a)));
-        DrawPlane({fx, by}, 90.f, 0.55f, C(T_.accent), true, s->stage == 2, a);
-        Text(F_COLHEAD, s->fromCity, tx, by + 20, C(T_.textDisabled, a), Align::Left, 0, 1.5f);
-        Text(F_COLHEAD, home, R, by + 20, C(T_.textDisabled, a), Align::Right, 0, 1.5f);
+        ctx_->FillRoundedRectangle(D2D1::RoundedRect({tx, by - 2, R, by + 2}, 2, 2), Br(C(theme_.border, a)));
+        ctx_->FillRoundedRectangle(D2D1::RoundedRect({tx, by - 2, fx, by + 2}, 2, 2), Br(C(theme_.accent, 0.9f * a)));
+        ctx_->FillEllipse(D2D1::Ellipse({R, by}, 4, 4), Br(C(theme_.accent, a)));
+        DrawPlane({fx, by}, 90.f, 0.55f, C(theme_.accent), true, s->stage == 2, a);
+        Text(F_COLHEAD, s->fromCity, tx, by + 20, C(theme_.textDisabled, a), Align::Left, 0, 1.5f);
+        Text(F_COLHEAD, home, R, by + 20, C(theme_.textDisabled, a), Align::Right, 0, 1.5f);
     }
 
     // when it left, and how fresh the position is
     float wy = Tp + 292;
     if (s->left > 0)
-        Text(F_HERO_LABEL, T(L"LEFT ", L"PARTI DE ") + s->fromCity + T(L" AROUND ", L" VERS ") + FormatHHMM(s->left), L, wy,
-             C(T_.textDisabled, a), Align::Left, 0, 2.5f);
+        Text(F_HERO_LABEL, Lang::T(L"LEFT ", L"PARTI DE ") + s->fromCity + Lang::T(L" AROUND ", L" VERS ") + FormatHHMM(s->left), L, wy,
+             C(theme_.textDisabled, a), Align::Left, 0, 2.5f);
     if (s->stage == 2 && s->lastSeen > 0)  // only worth saying when the position is an estimate
-        Text(F_HERO_LABEL, T(L"LAST SEEN ", L"DERNIÈRE POSITION ") + FormatHHMM(s->lastSeen), R, wy, C(T_.textSoft, a),
+        Text(F_HERO_LABEL, Lang::T(L"LAST SEEN ", L"DERNIÈRE POSITION ") + FormatHHMM(s->lastSeen), R, wy, C(theme_.textSoft, a),
              Align::Right, 0, 2.f);
 }
 
@@ -2398,41 +2401,41 @@ void Scene::DrawInbound(D2D1_RECT_F rc, const FrameInput& in, float dt) {
 //  [icon] 3°        [icon] 1°  ...   (condition, wind)
 void Scene::DrawWeatherCard(D2D1_RECT_F rc, const FrameInput& in) {
     const auto& wx = *in.weather;
-    SectionBreak(T(L"WEATHER", L"MÉTÉO"), rc.left + 4, rc.right - 4, rc.top + 20);
+    SectionBreak(Lang::T(L"WEATHER", L"MÉTÉO"), rc.left + 4, rc.right - 4, rc.top + 20);
     size_t n = std::min<size_t>(wx.size(), 4);
     if (n == 0) return;
     float top = rc.top + 36, w = (rc.right - rc.left) / n;
     for (size_t i = 0; i < n; ++i) {
-        const Metar& m = wx[i];
+        const Core::Weather::Metar& m = wx[i];
         float x = rc.left + i * w + (i ? 18.f : 4.f), tw = w - 22;
         if (i) {
             float vx = Snap(rc.left + i * w);
-            ctx_->FillRectangle({vx, top + 6, vx + 96.f / dpi_, rc.bottom - 4}, Br(C(T_.border, 0.5f)));
+            ctx_->FillRectangle({vx, top + 6, vx + 96.f / dpi_, rc.bottom - 4}, Br(C(theme_.border, 0.5f)));
         }
-        Text(F_HERO_LABEL, m.place, x, top + 18, C(T_.textSoft), Align::Left, tw, 2.f);
-        DrawIcon(WeatherIcon(m.wx, m.cover, IsDay(m, in.now)), {x + 18, top + 50}, 36, C(T_.text));
+        Text(F_HERO_LABEL, m.place, x, top + 18, C(theme_.textSoft), Align::Left, tw, 2.f);
+        DrawIcon(UI::Icons::WeatherIcon(m.wx, m.cover, IsDay(m, in.now)), {x + 18, top + 50}, 36, C(theme_.text));
         std::wstring temp = L"—";
         if (m.tempC > -200) {
             int t = (int)std::lround(m.tempC);
             temp = (t < 0 ? std::wstring(L"−") : std::wstring()) + std::to_wstring(std::abs(t)) + L"°";
         }
         float tx = x + 46;
-        float tWidth = Text(F_HERO_DEST_SMALL, temp, tx, top + 62, C(T_.text)).width;
+        float tWidth = Text(F_HERO_DEST_SMALL, temp, tx, top + 62, C(theme_.text)).width;
         float wxx = tx + tWidth + 12;
         if (m.windKt == 0) {
-            Text(F_OVER_TEXT, T(L"calm", L"calme"), wxx, top + 60, C(T_.textSoft));
+            Text(F_OVER_TEXT, Lang::T(L"calm", L"calme"), wxx, top + 60, C(theme_.textSoft));
         } else if (m.windKt > 0) {
             int kmh = (int)std::lround(m.windKt * 1.852), gust = m.gustKt > 0 ? (int)std::lround(m.gustKt * 1.852) : 0;
             if (m.windDir >= 0) {
-                DrawIcon(Icon::WindArrow, {wxx + 6, top + 54}, 12, C(T_.textSoft), (float)m.windDir + 180.f);
+                DrawIcon(UI::Icons::Icon::WindArrow, {wxx + 6, top + 54}, 12, C(theme_.textSoft), (float)m.windDir + 180.f);
                 wxx += 16;
             }
             Text(F_OVER_TEXT, std::to_wstring(kmh) + (gust > kmh ? L"–" + std::to_wstring(gust) : L"") + L" km/h", wxx, top + 60,
-                 C(T_.textSoft), Align::Left, x + tw - wxx);
+                 C(theme_.textSoft), Align::Left, x + tw - wxx);
         }
         const std::wstring& cond = Cond(m);
         if (!cond.empty())
-            Text(F_OVER_TEXT, lang::Fr() ? lang::SentenceCase(cond) : TitleCase(cond), x, top + 88, C(T_.textSoft), Align::Left, tw);
+            Text(F_OVER_TEXT, Lang::Fr() ? Lang::SentenceCase(cond) : Core::Flights::TitleCase(cond), x, top + 88, C(theme_.textSoft), Align::Left, tw);
     }
 }
 
@@ -2445,31 +2448,31 @@ float Scene::DrawToday(float top, float bottom, const FrameInput& in) {
     size_t fit = (size_t)std::max(0.f, std::floor((bottom - top - 36) / rowH));
     if (fit == 0) return top;
     float t = Snap(top);
-    SectionBreak(T(L"TODAY", L"AUJOURD'HUI"), x0 + 4, x1 - 4, t + 20);
+    SectionBreak(Lang::T(L"TODAY", L"AUJOURD'HUI"), x0 + 4, x1 - 4, t + 20);
     if (list.empty()) {
-        Text(F_OVER_TEXT, T(L"Nothing has landed or left yet today.", L"Rien n'a encore atterri ni décollé aujourd'hui."),
-             x0 + 4, t + 64, C(T_.textDisabled), Align::Left, w);
+        Text(F_OVER_TEXT, Lang::T(L"Nothing has landed or left yet today.", L"Rien n'a encore atterri ni décollé aujourd'hui."),
+             x0 + 4, t + 64, C(theme_.textDisabled), Align::Left, w);
         return t + 84;
     }
     size_t n = std::min(fit, list.size());
     for (size_t k = 0; k < n; ++k) {
-        const TodayItem& it = list[k];
+        const Core::Flights::TodayItem& it = list[k];
         float y = t + 36 + k * rowH, base = y + 28;
-        DrawPlane({x0 + 14, y + 22}, it.arrival ? 135.f : 45.f, 0.5f, C(T_.textSoft), false, false);
-        Text(F_OVER_TITLE, it.flight, x0 + 36, base, C(T_.text), Align::Left, w * 0.2f);
-        Text(F_OVER_TEXT, (it.arrival ? T(L"from ", L"de ") : T(L"to ", L"vers ")) + it.place, x0 + w * 0.24f, base,
-             C(T_.textSoft), Align::Left, w * 0.38f);
-        std::wstring when = it.arrival ? (it.estimated ? T(L"arrived about ", L"arrivé vers ") : T(L"landed ", L"posé à "))
-                                       : (it.estimated ? T(L"left about ", L"parti vers ") : T(L"left ", L"parti à "));
-        Text(F_OVER_TEXT, when + FormatHHMM(it.time), x1 - 4, base, C(T_.textSoft), Align::Right);
-        HLine(x0, x1, y + rowH - 1, C(T_.border, 0.5f));
+        DrawPlane({x0 + 14, y + 22}, it.arrival ? 135.f : 45.f, 0.5f, C(theme_.textSoft), false, false);
+        Text(F_OVER_TITLE, it.flight, x0 + 36, base, C(theme_.text), Align::Left, w * 0.2f);
+        Text(F_OVER_TEXT, (it.arrival ? Lang::T(L"from ", L"de ") : Lang::T(L"to ", L"vers ")) + it.place, x0 + w * 0.24f, base,
+             C(theme_.textSoft), Align::Left, w * 0.38f);
+        std::wstring when = it.arrival ? (it.estimated ? Lang::T(L"arrived about ", L"arrivé vers ") : Lang::T(L"landed ", L"posé à "))
+                                       : (it.estimated ? Lang::T(L"left about ", L"parti vers ") : Lang::T(L"left ", L"parti à "));
+        Text(F_OVER_TEXT, when + FormatHHMM(it.time), x1 - 4, base, C(theme_.textSoft), Align::Right);
+        HLine(x0, x1, y + rowH - 1, C(theme_.border, 0.5f));
     }
     return t + 36 + n * rowH + 18;
 }
 
 float Scene::DrawOverhead(float top, float bottom, const FrameInput& in, float dt) {
-    const BoardStyle& bs = st_.board;
-    const MotionStyle& ms = st_.motion;
+    const UI::Style::BoardStyle& bs = style_.board;
+    const UI::Style::MotionStyle& ms = style_.motion;
     const auto& list = in.vm->overhead;
     float x0 = boardRect_.left + 24, x1 = boardRect_.right - 24, w = x1 - x0;
     size_t fit = (size_t)std::max(0.f, std::floor((bottom - top - 36) / bs.overheadRow));
@@ -2504,30 +2507,30 @@ float Scene::DrawOverhead(float top, float bottom, const FrameInput& in, float d
     if (fit == 0) return 0;
 
     float t = Snap(overTop_);
-    SectionBreak(T(L"OVERHEAD NOW", L"EN SURVOL"), x0 + 4, x1 - 4, t + 20,
-                 T(L"LIVE  ·  WITHIN ", L"EN DIRECT  ·  RAYON DE ") + std::to_wstring((int)s_->overheadNm) + L" NM");
+    SectionBreak(Lang::T(L"OVERHEAD NOW", L"EN SURVOL"), x0 + 4, x1 - 4, t + 20,
+                 Lang::T(L"LIVE  ·  WITHIN ", L"EN DIRECT  ·  RAYON DE ") + std::to_wstring((int)settings_->overheadNm) + L" NM");
     if (overhead_.empty()) {
         Text(F_OVER_TEXT,
-             T(L"Quiet skies right now — aircraft passing within ", L"Ciel calme pour l'instant — les avions à moins de ") +
-                 std::to_wstring((int)s_->overheadNm) + T(L" NM show up here", L" NM s'affichent ici"),
-             x0 + 4, t + 64, C(T_.textDisabled), Align::Left, w);
+             Lang::T(L"Quiet skies right now — aircraft passing within ", L"Ciel calme pour l'instant — les avions à moins de ") +
+                 std::to_wstring((int)settings_->overheadNm) + Lang::T(L" NM show up here", L" NM s'affichent ici"),
+             x0 + 4, t + 64, C(theme_.textDisabled), Align::Left, w);
         return 80;
     }
     ctx_->PushAxisAlignedClip({boardRect_.left, t + 32, boardRect_.right, bottom}, D2D1_ANTIALIAS_MODE_ALIASED);
     for (const auto& kv : overhead_) {
         const OverAnim& o = kv.second;
-        const OverheadItem& it = o.item;
+        const Core::Flights::OverheadItem& it = o.item;
         float y = Snap(t + o.y), a = o.alpha;
         std::string digits = it.callsign.substr(std::min<size_t>(3, it.callsign.size()));
-        std::wstring title = it.airline.empty() ? FormatIdent(it.callsign) : it.airline + L" " + Widen(digits);
+        std::wstring title = it.airline.empty() ? Core::Flights::FormatIdent(it.callsign) : it.airline + L" " + Widen(digits);
         std::wstring mid = it.route.empty() ? it.type : it.route;
-        std::wstring right = FormatAltitude(it.altFt) + L"  ·  " + std::to_wstring((int)std::lround(it.distNm)) +
+        std::wstring right = Core::Flights::FormatAltitude(it.altFt) + L"  ·  " + std::to_wstring((int)std::lround(it.distNm)) +
                              L" NM " + it.dir;
-        DrawPlane({x0 + 14, y + 23}, 45.f, 0.5f, C(T_.textDisabled), false, false, a);
-        Text(F_OVER_TITLE, title, x0 + 34, y + 29, C(T_.text, a), Align::Left, w * 0.36f);
-        Text(F_OVER_TEXT, mid, x0 + w * 0.42f, y + 29, C(T_.textSoft, a), Align::Left, w * 0.34f);
-        Text(F_OVER_TEXT, right, x1 - 4, y + 29, C(T_.textDisabled, a), Align::Right);
-        HLine(x0, x1, y + bs.overheadRow - 1, C(T_.border, 0.5f * a));
+        DrawPlane({x0 + 14, y + 23}, 45.f, 0.5f, C(theme_.textDisabled), false, false, a);
+        Text(F_OVER_TITLE, title, x0 + 34, y + 29, C(theme_.text, a), Align::Left, w * 0.36f);
+        Text(F_OVER_TEXT, mid, x0 + w * 0.42f, y + 29, C(theme_.textSoft, a), Align::Left, w * 0.34f);
+        Text(F_OVER_TEXT, right, x1 - 4, y + 29, C(theme_.textDisabled, a), Align::Right);
+        HLine(x0, x1, y + bs.overheadRow - 1, C(theme_.border, 0.5f * a));
     }
     ctx_->PopAxisAlignedClip();
     return 36 + show * bs.overheadRow;
@@ -2540,7 +2543,7 @@ void Scene::DrawMapAlerts(const FrameInput& in) {
         live.insert(w.id);
         auto& geo = alertGeo_[w.id];
         if (!geo) {
-            if (FAILED(r_->Factory()->CreatePathGeometry(&geo))) continue;
+            if (FAILED(renderer_->Factory()->CreatePathGeometry(&geo))) continue;
             ComPtr<ID2D1GeometrySink> sk;
             geo->Open(&sk);
             sk->SetFillMode(D2D1_FILL_MODE_WINDING);
@@ -2552,7 +2555,7 @@ void Scene::DrawMapAlerts(const FrameInput& in) {
             }
             sk->Close();
         }
-        uint32_t col = w.colour == "red" ? T_.bad : w.colour == "orange" ? T_.orange : w.colour == "yellow" ? T_.warn : T_.info;
+        uint32_t col = w.colour == "red" ? theme_.bad : w.colour == "orange" ? theme_.orange : w.colour == "yellow" ? theme_.warn : theme_.info;
         ctx_->FillGeometry(geo.Get(), Br(C(col, 0.10f)));
         ctx_->DrawGeometry(geo.Get(), Br(C(col, 0.45f)), 1.2f, dashStroke_.Get());
     }
@@ -2563,17 +2566,17 @@ void Scene::DrawMapAlerts(const FrameInput& in) {
 }
 
 void Scene::DrawBoard(const FrameInput& in, float dt) {
-    const BoardStyle& bs = st_.board;
-    const MotionStyle& ms = st_.motion;
+    const UI::Style::BoardStyle& bs = style_.board;
+    const UI::Style::MotionStyle& ms = style_.motion;
     D2D1_RECT_F b = boardRect_;
-    float bb = b.bottom < H_ - 1 ? b.bottom : b.bottom + 4;  // stop at the roads band when there is one
-    ctx_->FillRectangle({b.left, b.top, b.right + 4, bb}, Br(C(T_.panel)));
+    float bb = b.bottom < height_ - 1 ? b.bottom : b.bottom + 4;  // stop at the roads band when there is one
+    ctx_->FillRectangle({b.left, b.top, b.right + 4, bb}, Br(C(theme_.panel)));
     shadowBrush_->SetStartPoint({b.left - 26, 0});
     shadowBrush_->SetEndPoint({b.left, 0});
     ctx_->FillRectangle({b.left - 26, b.top, b.left, bb}, shadowBrush_.Get());
-    ctx_->FillRectangle({b.left, b.top, b.left + 96.f / dpi_, bb}, Br(C(T_.border)));
+    ctx_->FillRectangle({b.left, b.top, b.left + 96.f / dpi_, bb}, Br(C(theme_.border)));
     if (!in.vm) return;
-    const ViewModel& vm = *in.vm;
+    const Core::Flights::ViewModel& vm = *in.vm;
     double now = in.now;
     float cps = ms.typeCharsPerSec;
     float x0 = b.left + 24, x1 = b.right - 24;
@@ -2581,7 +2584,7 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
     float bottom = boardRect_.bottom - 14 - (vm.notice.empty() ? 0.f : 62.f);
 
     // ---- 1. weather alerts that cover the mine or a destination (Environment Canada)
-    std::vector<WeatherAlert> relevant;
+    std::vector<Core::Extras::WeatherAlert> relevant;
     if (in.alerts)
         for (const auto& w : *in.alerts)
             if (!w.airports.empty()) relevant.push_back(w);
@@ -2595,7 +2598,7 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
 
     // ---- 2. on its way to the mine (live): from where, and when it touches down
     // The card is shorter when nothing is on the way (and glides between the two).
-    bool lastIn = std::any_of(vm.today.begin(), vm.today.end(), [](const TodayItem& t) { return t.arrival; });
+    bool lastIn = std::any_of(vm.today.begin(), vm.today.end(), [](const Core::Flights::TodayItem& t) { return t.arrival; });
     float heroTarget = !vm.inbound.empty() ? bs.heroHeight : lastIn ? 250.f : 186.f;
     heroH_ = boardPrimed_ ? Ease(heroH_, heroTarget, ms.rowGlide, dt) : heroTarget;
     DrawInbound({x0, y, x1, y + Snap(heroH_)}, in, dt);
@@ -2603,22 +2606,22 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
 
     // a second flight on its way at the same time (rare)
     for (size_t i = 1; i < vm.inbound.size() && i < 3; ++i) {
-        const InboundInfo& f = vm.inbound[i];
+        const Core::Flights::InboundInfo& f = vm.inbound[i];
         if (f.stage == 3) continue;
         float base = Snap(y) + 22;
-        DrawPlane({x0 + 14, base - 6}, 135.f, 0.5f, C(T_.accent), false, false);
-        Text(F_OVER_TITLE, f.flight, x0 + 36, base, C(T_.text));
-        Text(F_OVER_TEXT, T(L"also on its way from ", L"aussi en route de ") + TitleCase(f.fromCity), x0 + 150, base,
-             C(T_.textSoft), Align::Left, x1 - x0 - 330);
+        DrawPlane({x0 + 14, base - 6}, 135.f, 0.5f, C(theme_.accent), false, false);
+        Text(F_OVER_TITLE, f.flight, x0 + 36, base, C(theme_.text));
+        Text(F_OVER_TEXT, Lang::T(L"also on its way from ", L"aussi en route de ") + Core::Flights::TitleCase(f.fromCity), x0 + 150, base,
+             C(theme_.textSoft), Align::Left, x1 - x0 - 330);
         int m = (int)std::ceil(std::max(0.0, (f.eta - now) / 60.0));
-        Text(F_OVER_TEXT, T(L"lands ", L"atterrit ") + FormatHHMM(f.eta) + L"  ·  " + std::to_wstring(m) + L" MIN", x1 - 4, base,
-             C(T_.text), Align::Right);
-        HLine(x0, x1, base + 16, C(T_.border, 0.5f));
+        Text(F_OVER_TEXT, Lang::T(L"lands ", L"atterrit ") + FormatHHMM(f.eta) + L"  ·  " + std::to_wstring(m) + L" MIN", x1 - 4, base,
+             C(theme_.text), Align::Right);
+        HLine(x0, x1, base + 16, C(theme_.border, 0.5f));
         y += 40;
     }
 
     // ---- 3. later today: scheduled departures (only when schedule.json lists flights)
-    std::vector<const BoardRow*> later;
+    std::vector<const Core::Flights::BoardRow*> later;
     for (const auto& r : vm.departures)
         if (!r.done && !r.unscheduled) later.push_back(&r);
     size_t cap = (size_t)std::max(0.f, std::floor((bottom - y - 34) / bs.rowHeight));
@@ -2628,7 +2631,7 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
     rowsTop_[0] = laterTop_;
     for (auto& kv : rows_) kv.second.alive = false;
     for (size_t i = 0; i < show; ++i) {
-        const BoardRow& r = *later[i];
+        const Core::Flights::BoardRow& r = *later[i];
         RowAnim& ra = rows_[r.key];
         float ty = i * bs.rowHeight;
         if (!ra.init) {
@@ -2682,10 +2685,10 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
     if (show > 0 || !rows_.empty()) {
         Cols c = BoardCols(boardRect_, bs.sideInset);
         float lt = Snap(laterTop_ - 34);
-        SectionBreak(T(L"LATER TODAY", L"PLUS TARD AUJOURD'HUI"), x0 + 4, c.x0 + c.schedX - 8, lt + 20);
-        Text(F_COLHEAD, T(L"SCHED", L"PRÉVU"), c.x0 + c.schedX, lt + 20, C(T_.textDisabled), Align::Left, 0, 2.f);
-        Text(F_COLHEAD, T(L"EST", L"ESTIMÉ"), c.x0 + c.estX, lt + 20, C(T_.textDisabled), Align::Left, 0, 2.f);
-        Text(F_COLHEAD, T(L"STATUS", L"STATUT"), c.x0 + c.statusX, lt + 20, C(T_.textDisabled), Align::Left, 0, 2.f);
+        SectionBreak(Lang::T(L"LATER TODAY", L"PLUS TARD AUJOURD'HUI"), x0 + 4, c.x0 + c.schedX - 8, lt + 20);
+        Text(F_COLHEAD, Lang::T(L"SCHED", L"PRÉVU"), c.x0 + c.schedX, lt + 20, C(theme_.textDisabled), Align::Left, 0, 2.f);
+        Text(F_COLHEAD, Lang::T(L"EST", L"ESTIMÉ"), c.x0 + c.estX, lt + 20, C(theme_.textDisabled), Align::Left, 0, 2.f);
+        Text(F_COLHEAD, Lang::T(L"STATUS", L"STATUT"), c.x0 + c.statusX, lt + 20, C(theme_.textDisabled), Align::Left, 0, 2.f);
         ctx_->PushAxisAlignedClip({b.left + 1, laterTop_, b.right, bottom}, D2D1_ANTIALIAS_MODE_ALIASED);
         for (const auto& kv : rows_) DrawRow(kv.second, now);
         ctx_->PopAxisAlignedClip();
@@ -2699,16 +2702,16 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
         size_t n = std::min(vm.upcoming.size(), std::min<size_t>(fitUp, 6));
         float t = Snap(y);
         float w = x1 - x0;
-        SectionBreak(T(L"COMING UP", L"À VENIR"), x0 + 4, x1 - 4, t + 20,
-                     T(L"DEPARTURES FROM ", L"DÉPARTS DE ") + (s_->Home() ? s_->Home()->city : std::wstring()));
+        SectionBreak(Lang::T(L"COMING UP", L"À VENIR"), x0 + 4, x1 - 4, t + 20,
+                     Lang::T(L"DEPARTURES FROM ", L"DÉPARTS DE ") + (settings_->Home() ? settings_->Home()->city : std::wstring()));
         for (size_t i = 0; i < n; ++i) {
             const auto& u = vm.upcoming[i];
             float ry = t + 36 + i * rowH;
-            Text(F_OVER_TEXT, u.day, x0 + 4, ry + 29, C(T_.textDisabled), Align::Left, w * 0.2f, 1.5f);
-            Text(F_OVER_TITLE, FormatHHMM(u.dep), x0 + w * 0.21f, ry + 29, C(T_.text));
-            Text(F_OVER_TEXT, u.flight, x0 + w * 0.32f, ry + 29, C(T_.textSoft));
-            Text(F_OVER_TITLE, u.dest, x0 + w * 0.47f, ry + 29, C(T_.text), Align::Left, w * 0.53f);
-            HLine(x0, x1, ry + rowH - 1, C(T_.border, 0.5f));
+            Text(F_OVER_TEXT, u.day, x0 + 4, ry + 29, C(theme_.textDisabled), Align::Left, w * 0.2f, 1.5f);
+            Text(F_OVER_TITLE, FormatHHMM(u.dep), x0 + w * 0.21f, ry + 29, C(theme_.text));
+            Text(F_OVER_TEXT, u.flight, x0 + w * 0.32f, ry + 29, C(theme_.textSoft));
+            Text(F_OVER_TITLE, u.dest, x0 + w * 0.47f, ry + 29, C(theme_.text), Align::Left, w * 0.53f);
+            HLine(x0, x1, ry + rowH - 1, C(theme_.border, 0.5f));
         }
         y = t + 36 + n * rowH + 18;
     }
@@ -2722,13 +2725,14 @@ void Scene::DrawBoard(const FrameInput& in, float dt) {
     y = DrawToday(y, wxTop - 12, in);
 
     // ---- 6. overhead now: real airliners passing over, filling the space that's left
-    if (s_->showOtherTraffic) DrawOverhead(y, bottom, in, dt);
+    if (settings_->showOtherTraffic) DrawOverhead(y, bottom, in, dt);
 
     if (!vm.notice.empty()) {
         D2D1_RECT_F rc{b.left + 22, b.bottom - 14 - 52, b.right - 22, b.bottom - 14};
-        Card(rc, C(T_.panelLight), C(T_.accent), 1.f, false);
-        Text(F_NOTICE, notice_.Visible(now, cps), rc.left + 22, (rc.top + rc.bottom) / 2 + 6, C(T_.textSoft), Align::Left,
+        Card(rc, C(theme_.panelLight), C(theme_.accent), 1.f, false);
+        Text(F_NOTICE, notice_.Visible(now, cps), rc.left + 22, (rc.top + rc.bottom) / 2 + 6, C(theme_.textSoft), Align::Left,
              rc.right - rc.left - 40);
     }
     boardPrimed_ = true;
+}
 }

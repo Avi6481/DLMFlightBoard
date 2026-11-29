@@ -2,6 +2,9 @@
 
 #include <vector>
 
+namespace App
+{
+
 bool Renderer::Init() {
     D2D1_FACTORY_OPTIONS opts{};
     if (FAILED(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, __uuidof(ID2D1Factory1), &opts,
@@ -93,8 +96,8 @@ bool Renderer::CreateTargetFromSwapChain() {
         D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE), 96.f, 96.f);
     if (FAILED(ctx_->CreateBitmapFromDxgiSurface(surface.Get(), &bp, &target_))) return false;
     D2D1_SIZE_U s = target_->GetPixelSize();
-    w_ = s.width;
-    h_ = s.height;
+    width_ = s.width;
+    height_ = s.height;
     return true;
 }
 
@@ -106,8 +109,8 @@ bool Renderer::CreateOffscreen(UINT w, UINT h) {
         D2D1_BITMAP_OPTIONS_TARGET, D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_PREMULTIPLIED), 96.f,
         96.f);
     if (FAILED(ctx_->CreateBitmap(D2D1::SizeU(w, h), nullptr, 0, &bp, &target_))) return false;
-    w_ = w;
-    h_ = h;
+    width_ = w;
+    height_ = h;
     return true;
 }
 
@@ -132,7 +135,7 @@ bool Renderer::RecreateDevice() {
     d3dCtx_.Reset();
     d3d_.Reset();
     if (!CreateDevice()) return false;
-    return offscreen_ ? CreateOffscreen(w_, h_) : CreateSwapChain();
+    return offscreen_ ? CreateOffscreen(width_, height_) : CreateSwapChain();
 }
 
 void Renderer::BeginDraw(float dpi) {
@@ -185,4 +188,5 @@ bool Renderer::SavePng(const std::wstring& path) {
     frame->SetPixelFormat(&fmt);
     if (FAILED(frame->WritePixels(size.height, size.width * 4, (UINT)pixels.size(), pixels.data()))) return false;
     return SUCCEEDED(frame->Commit()) && SUCCEEDED(enc->Commit());
+}
 }

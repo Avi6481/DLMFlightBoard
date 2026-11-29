@@ -7,6 +7,9 @@
 
 #include "Core/Config/Config.h"
 
+namespace Core::Weather
+{
+
 struct Metar {
     std::string station;
     std::wstring place;       // e.g. TIMMINS
@@ -26,20 +29,21 @@ std::wstring DescribeWeather(const std::string& wx, const std::string& cover, bo
 class WeatherService {
 public:
     ~WeatherService() { Stop(); }
-    void Start(const Settings& s);
+    void Start(const Config::Settings& s);
     void Stop();
     void SetStatic(const std::vector<Metar>& m);
     std::vector<Metar> Snapshot() const;
-    bool FetchOnce(const Settings& s);  // synchronous fetch (used by --screenshot)
+    bool FetchOnce(const Config::Settings& s);  // synchronous fetch (used by --screenshot)
 
 private:
     void Run();
     std::vector<std::string> stations_;
-    std::vector<Airport> airports_;
+    std::vector<Config::Airport> airports_;
     double intervalSec_ = 600;
-    mutable std::mutex m_;
+    mutable std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
     std::vector<Metar> data_;
 };
+}

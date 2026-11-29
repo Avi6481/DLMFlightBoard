@@ -52,8 +52,8 @@
     <Filter Include="UI\Icons">
       <UniqueIdentifier>{3B89EEEC-598F-5C86-9F9E-76DE45748437}</UniqueIdentifier>
     </Filter>
-    <Filter Include="UI\Theme">
-      <UniqueIdentifier>{7C167FEE-FCE4-59FF-8065-6D1A65B6EDCE}</UniqueIdentifier>
+    <Filter Include="UI\Style">
+      <UniqueIdentifier>{852368C5-31A2-5F33-A241-D4A1D3AAF893}</UniqueIdentifier>
     </Filter>
     <Filter Include="View">
       <UniqueIdentifier>{F2BC4FF6-077C-5AB8-8162-15E1949FE305}</UniqueIdentifier>
@@ -114,8 +114,8 @@
     <ClCompile Include="UI\Icons\Icons.cpp">
       <Filter>UI\Icons</Filter>
     </ClCompile>
-    <ClCompile Include="UI\Theme\Style.cpp">
-      <Filter>UI\Theme</Filter>
+    <ClCompile Include="UI\Style\Style.cpp">
+      <Filter>UI\Style</Filter>
     </ClCompile>
     <ClCompile Include="View\Board\Scene.cpp">
       <Filter>View\Board</Filter>
@@ -173,8 +173,8 @@
     <ClInclude Include="UI\Icons\Icons.h">
       <Filter>UI\Icons</Filter>
     </ClInclude>
-    <ClInclude Include="UI\Theme\Style.h">
-      <Filter>UI\Theme</Filter>
+    <ClInclude Include="UI\Style\Style.h">
+      <Filter>UI\Style</Filter>
     </ClInclude>
     <ClInclude Include="View\Board\Scene.h">
       <Filter>View\Board</Filter>

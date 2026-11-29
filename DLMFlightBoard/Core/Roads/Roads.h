@@ -13,6 +13,9 @@
 
 #include "Core/Config/Config.h"
 
+namespace Core::Roads
+{
+
 // One stretch of highway as the board shows it.
 struct RoadStatus {
     std::wstring name;            // "Timmins – Sudbury"
@@ -65,20 +68,20 @@ struct RoadSnapshot {
 class RoadService {
 public:
     ~RoadService() { Stop(); }
-    void Start(const Settings& s);
+    void Start(const Config::Settings& s);
     void Stop();
-    bool FetchOnce(const Settings& s, bool withImages);  // synchronous (screenshots)
+    bool FetchOnce(const Config::Settings& s, bool withImages);  // synchronous (screenshots)
     RoadSnapshot Snapshot() const;
 
 private:
     void Run();
-    bool FetchRoads(const Settings& s);
-    bool FetchCameraList(const Settings& s);
+    bool FetchRoads(const Config::Settings& s);
+    bool FetchCameraList(const Config::Settings& s);
     void FetchImages(size_t max);
-    void NextCamera(size_t slot);   // m_ held: this slot's camera is broken, move to the next one
-    void PublishCameras();          // m_ held
-    Settings cfg_;
-    mutable std::mutex m_;
+    void NextCamera(size_t slot);   // mutex_ held: this slot's camera is broken, move to the next one
+    void PublishCameras();          // mutex_ held
+    Config::Settings cfg_;
+    mutable std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
@@ -92,3 +95,4 @@ private:
     std::unordered_set<int> badCameras_;         // down or frozen, until the list is refreshed
     double camListAt_ = 0;
 };
+}

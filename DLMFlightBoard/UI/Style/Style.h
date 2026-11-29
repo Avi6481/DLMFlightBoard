@@ -5,6 +5,9 @@
 #include <cstdint>
 #include <string>
 
+namespace UI::Style
+{
+
 // Colour tokens (0xRRGGBB). Widgets only ever use these names.
 struct Theme {
     // surfaces
@@ -122,3 +125,4 @@ struct Style {
 
 // Applies overrides from a style.json file on top of `s`. Unknown keys are ignored.
 bool LoadStyle(const std::wstring& path, Style& s, std::wstring& err);
+}

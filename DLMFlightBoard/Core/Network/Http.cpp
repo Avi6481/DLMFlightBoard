@@ -4,6 +4,9 @@
 
 #include <winhttp.h>
 
+namespace Core::Network
+{
+
 namespace {
 struct HInternet {
     HINTERNET h = nullptr;
@@ -104,4 +107,5 @@ HttpResult HttpGet(const std::wstring& url, const std::vector<std::pair<std::wst
     r.ok = status >= 200 && status < 300;
     if (!r.ok) r.error = L"HTTP " + std::to_wstring(status);
     return r;
+}
 }

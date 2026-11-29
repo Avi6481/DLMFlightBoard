@@ -10,6 +10,9 @@
 
 #include "Core/Config/Config.h"
 
+namespace Core::Flights
+{
+
 struct ProviderFlight {
     std::string id;            // fa_flight_id
     std::string ident;         // e.g. PAG4330
@@ -37,7 +40,7 @@ struct AeroApiHealth {
 class AeroApiPoller {
 public:
     ~AeroApiPoller() { Stop(); }
-    void Start(const Settings& s);
+    void Start(const Config::Settings& s);
     void Stop();
     bool LoadFile(const std::wstring& path, std::wstring& err);  // offline test data
     // True when data newer than `version` exists; fills `out` and updates `version`.
@@ -49,8 +52,8 @@ private:
     bool FetchOnce();
     void SaveUsage();
 
-    Settings cfg_;
-    mutable std::mutex m_;
+    Config::Settings cfg_;
+    mutable std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
@@ -60,3 +63,4 @@ private:
     int usageDay_ = 0;
     double lastCall_ = 0;
 };
+}

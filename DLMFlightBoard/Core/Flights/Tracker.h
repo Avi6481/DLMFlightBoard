@@ -11,6 +11,9 @@
 #include "Core/Config/Config.h"
 #include "Core/Flights/Traffic.h"
 
+namespace Core::Flights
+{
+
 enum class Phase { Scheduled, Airborne, Approach, Landed, Cancelled };
 
 // Colour intent for text/pills; the renderer maps these to theme tokens.
@@ -18,10 +21,10 @@ enum class Tone { Neutral, Good, Early, Warn, Bad, Info, Muted, Accent };
 
 struct FlightState {
     std::string key;  // "<flight>|yyyymmdd", "fa|<id>" or "auto|<callsign>|yyyymmdd|in/out"
-    ScheduledFlight def;
+    Config::ScheduledFlight def;
     LocalDate date;
-    const Airport* from = nullptr;
-    const Airport* to = nullptr;
+    const Config::Airport* from = nullptr;
+    const Config::Airport* to = nullptr;
     double schedDep = 0, schedArr = 0;
     bool isAuto = false;       // picked up from ADS-B, not on the schedule
     bool hasProv = false;      // FlightAware data attached
@@ -40,7 +43,7 @@ struct FlightState {
     double estDep = 0, estArr = 0;
 
     bool hasFix = false;
-    geo::LL lastPos;
+    Geo::LL lastPos;
     double lastPosTime = 0, lastAlt = 0, lastGs = 0, lastTrack = 0;
     bool signalLost = false;
     double progress = -1;
@@ -68,7 +71,7 @@ struct BoardRow {
 struct MapPlane {
     std::string hex;          // live aircraft (renderer smooths its motion); empty for estimated positions
     std::string key;          // stable identity for fades
-    geo::LL pos;
+    Geo::LL pos;
     double track = 0;
     bool estimated = false;   // dead-reckoned position (signal lost or not tracked)
     bool tracked = false;     // one of our flights (scheduled or auto-detected)
@@ -76,7 +79,7 @@ struct MapPlane {
     std::wstring label, line2, line3;
     Tone tone = Tone::Neutral;
     bool hasDest = false;
-    geo::LL dest;
+    Geo::LL dest;
 };
 
 // The next departure, with everything someone in the lounge wants to know about it.
@@ -125,15 +128,15 @@ struct TodayItem {
 // One flight's path today, for the faint "today's flights" layer on the map.
 struct DayTrack {
     std::string key;
-    std::vector<geo::LL> pts;               // where ADS-B saw it, oldest first
+    std::vector<Geo::LL> pts;               // where ADS-B saw it, oldest first
     bool hasStart = false, hasEnd = false;  // stretches below radar coverage, to / from the airport
-    geo::LL start, end;
+    Geo::LL start, end;
 };
 
 // What the tracker remembers of a flight's path (also written to logs\tracks-<date>.csv).
 struct TrackLog {
     std::string from, to;
-    std::vector<geo::LL> pts;
+    std::vector<Geo::LL> pts;
 };
 
 // Aircraft passing overhead (shown when the board is quiet).
@@ -180,7 +183,7 @@ struct RestoredFlight {
 
 class Tracker {
 public:
-    void Configure(const Settings* s) { s_ = s; }
+    void Configure(const Config::Settings* s) { settings_ = s; }
     void Restore(std::map<std::string, RestoredFlight> done) { restored_ = std::move(done); }
     // Called once when a flight lands (or is cancelled) - used for the delay log.
     void OnCompleted(std::function<void(const FlightState&)> fn) { onCompleted_ = std::move(fn); }
@@ -189,10 +192,10 @@ public:
         trackDay_ = dayKey;
         dayTracks_ = std::move(logs);
     }
-    using TrackPointFn = std::function<void(const std::string& key, const TrackLog& log, geo::LL p)>;
+    using TrackPointFn = std::function<void(const std::string& key, const TrackLog& log, Geo::LL p)>;
     void OnTrackPoint(TrackPointFn fn) { onTrackPoint_ = std::move(fn); }
-    void SetSchedule(const Schedule& sched);
-    const Schedule& GetSchedule() const { return sched_; }
+    void SetSchedule(const Config::Schedule& sched);
+    const Config::Schedule& GetSchedule() const { return sched_; }
     void SetProviderFlights(std::vector<ProviderFlight> flights);
     void Update(double now, const std::vector<Aircraft>& traffic, bool feedHealthy);
     void Build(double now, const std::vector<Aircraft>& traffic, ViewModel& vm) const;
@@ -202,7 +205,7 @@ private:
     void Instantiate(double now);
     bool Consistent(const FlightState& s, const Aircraft& a, double now, bool idMatch, double& score) const;
     void ApplyFix(FlightState& s, const Aircraft& a, double now);
-    void RecordTrack(const FlightState& s, geo::LL p, bool ground, double now);
+    void RecordTrack(const FlightState& s, Geo::LL p, bool ground, double now);
     void BuildTracks(double now, ViewModel& vm) const;
     void NoFix(FlightState& s, double now);
     double RemainingSec(double distNm, double gsKt) const;
@@ -211,18 +214,18 @@ private:
     void Announce(FlightState& s, Phase was, double now);
     const FlightState* InboundOf(const FlightState& s) const;
     const FlightState* OutboundOf(const FlightState& s) const;  // the departure this arrival's aircraft flies next
-    const Airport* AirportFor(const std::string& code, const std::wstring& city);
+    const Config::Airport* AirportFor(const std::string& code, const std::wstring& city);
     BoardRow MakeRow(const FlightState& s, double now, bool departure) const;
     void BuildNext(double now, NextFlight& n) const;
     Tone PunctualityTone(double delayMin) const;
     std::wstring DeltaText(double delayMin) const;
     void Emit(const std::function<std::wstring()>& make, Tone tone, EventKind kind);  // built once per language
 
-    const Settings* s_ = nullptr;
-    Schedule sched_;
+    const Config::Settings* settings_ = nullptr;
+    Config::Schedule sched_;
     std::vector<ProviderFlight> prov_;
     std::map<std::string, FlightState> states_;
-    std::deque<Airport> extraAirports_;  // airports only known from flight data (stable addresses)
+    std::deque<Config::Airport> extraAirports_;  // airports only known from flight data (stable addresses)
     int instantiatedDay_ = 0;
     bool dirty_ = true;
     bool feedHealthy_ = false;
@@ -239,3 +242,4 @@ std::wstring FormatAltitude(double ft);
 std::wstring FormatIdent(const std::string& ident);  // "PAG4330" -> "PAG 4330"
 std::wstring AircraftName(const std::string& icaoType);
 std::wstring TitleCase(const std::wstring& s);
+}

@@ -162,6 +162,21 @@ std::wstring FormatDateLine(double epoch) {
     tm lt{};
     localtime_s(&lt, &t);
     wchar_t buf[64];
-    swprintf_s(buf, L"%s %d %s", lang::Day(lt.tm_wday), lt.tm_mday, lang::Month(lt.tm_mon));
+    swprintf_s(buf, L"%s %d %s", Lang::Day(lt.tm_wday), lt.tm_mday, Lang::Month(lt.tm_mon));
     return buf;
+}
+
+bool ReadFileUtf8(const std::wstring& path, std::string& out) {
+    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    LARGE_INTEGER size{};
+    GetFileSizeEx(h, &size);
+    out.resize((size_t)size.QuadPart);
+    DWORD read = 0;
+    BOOL ok = out.empty() ? TRUE : ReadFile(h, out.data(), (DWORD)out.size(), &read, nullptr);
+    CloseHandle(h);
+    if (!ok) return false;
+    out.resize(read);
+    return true;
 }

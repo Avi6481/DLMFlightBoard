@@ -4,6 +4,9 @@
 #include "Core/Network/Http.h"
 #include "Core/Common/Json.h"
 
+namespace Core::Weather
+{
+
 std::wstring DescribeWeather(const std::string& wx, const std::string& cover, bool fr) {
     // Use the first (most significant) group of the METAR weather string.
     std::string g = wx.substr(0, wx.find(' '));
@@ -65,13 +68,13 @@ static std::wstring PlaceFromName(const std::string& name) {
     return Widen(ToUpperAscii(Trim(out)));
 }
 
-void WeatherService::Start(const Settings& s) {
+void WeatherService::Start(const Config::Settings& s) {
     Stop();
     stations_ = s.weatherStations;
     airports_ = s.airports;
     intervalSec_ = s.weatherIntervalMin * 60;
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = false;
     }
     if (!s.weatherEnabled || stations_.empty()) return;
@@ -80,7 +83,7 @@ void WeatherService::Start(const Settings& s) {
 
 void WeatherService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
     }
     cv_.notify_all();
@@ -88,16 +91,16 @@ void WeatherService::Stop() {
 }
 
 void WeatherService::SetStatic(const std::vector<Metar>& m) {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     data_ = m;
 }
 
 std::vector<Metar> WeatherService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     return data_;
 }
 
-bool WeatherService::FetchOnce(const Settings& s) {
+bool WeatherService::FetchOnce(const Config::Settings& s) {
     if (stations_.empty()) {
         stations_ = s.weatherStations;
         airports_ = s.airports;
@@ -105,11 +108,11 @@ bool WeatherService::FetchOnce(const Settings& s) {
     std::wstring ids;
     for (const auto& st : stations_) ids += (ids.empty() ? L"" : L",") + Widen(st);
     std::wstring url = L"https://aviationweather.gov/api/data/metar?format=json&ids=" + ids;
-    HttpResult r = HttpGet(url, {}, 20000);
+    Network::HttpResult r = Network::HttpGet(url, {}, 20000);
     if (r.ok) {
-        json::Value root;
+        Json::Value root;
         std::string err;
-        if (json::Parse(r.body, root, &err) && root.isArray()) {
+        if (Json::Parse(r.body, root, &err) && root.isArray()) {
             std::vector<Metar> list;
             for (const auto& st : stations_) {
                 for (const auto& v : root.arr) {
@@ -134,7 +137,7 @@ bool WeatherService::FetchOnce(const Settings& s) {
                     break;
                 }
             }
-            std::lock_guard<std::mutex> lock(m_);
+            std::lock_guard<std::mutex> lock(mutex_);
             data_ = list;
             return true;
         }
@@ -144,11 +147,12 @@ bool WeatherService::FetchOnce(const Settings& s) {
 }
 
 void WeatherService::Run() {
-    Settings dummy;
+    Config::Settings dummy;
     for (;;) {
         bool ok = FetchOnce(dummy);
-        std::unique_lock<std::mutex> lock(m_);
+        std::unique_lock<std::mutex> lock(mutex_);
         double wait = ok ? intervalSec_ : 120;
         if (cv_.wait_for(lock, std::chrono::milliseconds((long long)(wait * 1000)), [this] { return stop_; })) return;
     }
+}
 }

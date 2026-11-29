@@ -3,6 +3,9 @@
 #include "Core/Common/Common.h"
 #include "Core/Network/Http.h"
 
+namespace Core::News
+{
+
 namespace {
 
 std::string DecodeEntities(const std::string& s) {
@@ -89,11 +92,11 @@ std::vector<std::wstring> RssTitles(const std::string& xml, size_t max) {
     return out;
 }
 
-void NewsService::Start(const Settings& s) {
+void NewsService::Start(const Config::Settings& s) {
     Stop();
     cfg_ = s;
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = false;
     }
     if (!s.tickerEnabled || !s.tickerNews) return;
@@ -102,7 +105,7 @@ void NewsService::Start(const Settings& s) {
 
 void NewsService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
     }
     cv_.notify_all();
@@ -110,23 +113,23 @@ void NewsService::Stop() {
 }
 
 NewsSnapshot NewsService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     return data_;
 }
 
-bool NewsService::FetchOnce(const Settings& s) {
+bool NewsService::FetchOnce(const Config::Settings& s) {
     if (!s.tickerEnabled || !s.tickerNews) return false;
     bool any = false;
     for (int l = 0; l < 2; ++l) {
         if (s.newsUrl[l].empty()) continue;
-        HttpResult r = HttpGet(s.newsUrl[l], {{L"User-Agent", L"DLMFlightBoard/1.0"}}, 30000);
+        Network::HttpResult r = Network::HttpGet(s.newsUrl[l], {{L"User-Agent", L"DLMFlightBoard/1.0"}}, 30000);
         if (!r.ok) {
             Log(L"news (%s): %s", l ? L"fr" : L"en", r.error.c_str());
             continue;
         }
         auto titles = RssTitles(r.body, 12);
         if (titles.empty()) continue;
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         data_.headlines[l] = std::move(titles);
         data_.updated = AppClock::RealNow();
         any = true;
@@ -137,7 +140,8 @@ bool NewsService::FetchOnce(const Settings& s) {
 void NewsService::Run() {
     for (;;) {
         bool ok = FetchOnce(cfg_);
-        std::unique_lock<std::mutex> lock(m_);
+        std::unique_lock<std::mutex> lock(mutex_);
         if (cv_.wait_for(lock, std::chrono::minutes(ok ? 15 : 5), [this] { return stop_; })) return;
     }
+}
 }

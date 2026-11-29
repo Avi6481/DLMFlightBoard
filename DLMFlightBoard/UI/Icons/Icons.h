@@ -8,6 +8,9 @@
 
 #include "Core/Common/Common.h"
 
+namespace UI::Icons
+{
+
 enum class Icon {
     Sun, Moon, SunCloud, MoonCloud, Cloud, Overcast, Rain, Drizzle, Snow, Ice, Thunder, Fog, Wind,
     WindArrow,  // points up; rotate to the direction the wind blows toward
@@ -30,3 +33,4 @@ private:
 
 // Weather icon for a METAR: first weather group, else cloud cover; day or night by the sun.
 Icon WeatherIcon(const std::string& wx, const std::string& cover, bool day);
+}

@@ -126,7 +126,7 @@ exit /b 0</Command>
     <ClCompile Include="Core\Weather\Weather.cpp" />
     <ClCompile Include="Main\Main.cpp" />
     <ClCompile Include="UI\Icons\Icons.cpp" />
-    <ClCompile Include="UI\Theme\Style.cpp" />
+    <ClCompile Include="UI\Style\Style.cpp" />
     <ClCompile Include="View\Board\Scene.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -147,7 +147,7 @@ exit /b 0</Command>
     <ClInclude Include="Core\Roads\Roads.h" />
     <ClInclude Include="Core\Weather\Weather.h" />
     <ClInclude Include="UI\Icons\Icons.h" />
-    <ClInclude Include="UI\Theme\Style.h" />
+    <ClInclude Include="UI\Style\Style.h" />
     <ClInclude Include="View\Board\Scene.h" />
   </ItemGroup>
   <ItemGroup>

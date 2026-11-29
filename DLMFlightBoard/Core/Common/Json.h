@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace json {
+namespace Json {
 
 enum class Type { Null, Bool, Number, String, Array, Object };
 
@@ -43,4 +43,4 @@ struct Member {
 // Returns false and fills *err ("line N: message") on malformed input.
 bool Parse(const std::string& text, Value& out, std::string* err = nullptr);
 
-}  // namespace json
+}  // namespace Json

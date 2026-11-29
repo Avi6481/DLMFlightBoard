@@ -9,6 +9,9 @@
 
 #include "Core/Config/Config.h"
 
+namespace Core::News
+{
+
 struct NewsSnapshot {
     std::vector<std::wstring> headlines[2];  // English, French; newest first
     double updated = 0;
@@ -17,15 +20,15 @@ struct NewsSnapshot {
 class NewsService {
 public:
     ~NewsService() { Stop(); }
-    void Start(const Settings& s);
+    void Start(const Config::Settings& s);
     void Stop();
-    bool FetchOnce(const Settings& s);
+    bool FetchOnce(const Config::Settings& s);
     NewsSnapshot Snapshot() const;
 
 private:
     void Run();
-    Settings cfg_;
-    mutable std::mutex m_;
+    Config::Settings cfg_;
+    mutable std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
     std::thread thread_;
@@ -34,3 +37,4 @@ private:
 
 // RSS <item><title> texts, CDATA and entities resolved (UTF-8 in, UTF-16 out).
 std::vector<std::wstring> RssTitles(const std::string& xml, size_t max);
+}

@@ -3,13 +3,13 @@
 #include "Core/Common/Common.h"
 
 namespace {
-Lang g_lang = Lang::En;  // main thread only: the tracker and the scene run there
+Lang::Language g_lang = Lang::Language::En;  // main thread only: the tracker and the scene run there
 }
 
-namespace lang {
+namespace Lang {
 
-Lang Current() { return g_lang; }
-void Set(Lang l) { g_lang = l; }
+Language Current() { return g_lang; }
+void Set(Language l) { g_lang = l; }
 
 const wchar_t* Day(int wday) {
     static const wchar_t* en[] = {L"SUNDAY", L"MONDAY", L"TUESDAY", L"WEDNESDAY", L"THURSDAY", L"FRIDAY", L"SATURDAY"};
@@ -63,4 +63,4 @@ std::wstring SentenceCase(const std::wstring& upper) {
     return s;
 }
 
-}  // namespace lang
+}  // namespace Lang

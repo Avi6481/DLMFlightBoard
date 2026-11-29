@@ -10,6 +10,9 @@
 #include "Core/Config/Config.h"
 #include "Core/Common/Geo.h"
 
+namespace Core::Flights
+{
+
 struct TrailPoint {
     double lat, lon, t, alt;
 };
@@ -26,12 +29,12 @@ struct Aircraft {
     double lastSeen = 0;  // epoch of the last message of any kind
     std::vector<TrailPoint> trail;
 
-    geo::LL ll() const { return {lat, lon}; }
+    Geo::LL ll() const { return {lat, lon}; }
     bool Airborne() const { return !onGround; }
 };
 
 // Dead-reckons the last fix forward along its track (capped at maxSec).
-geo::LL PredictPosition(const Aircraft& a, double now, double maxSec = 90);
+Geo::LL PredictPosition(const Aircraft& a, double now, double maxSec = 90);
 
 std::string NormalizeReg(const std::string& r);  // "C-GJVW" -> "CGJVW"
 
@@ -53,7 +56,7 @@ public:
     void Prune(double now, double maxAgeSec = 900);
 
 private:
-    mutable std::mutex m_;
+    mutable std::mutex mutex_;
     std::unordered_map<std::string, Aircraft> map_;
     FeedHealth health_;
 };
@@ -63,14 +66,15 @@ bool ParseAdsbJson(const std::string& body, double now, std::vector<Aircraft>& o
 class FeedPoller {
 public:
     ~FeedPoller() { Stop(); }
-    void Start(const std::vector<FeedConfig>& feeds, TrafficStore* store);
+    void Start(const std::vector<Config::FeedConfig>& feeds, TrafficStore* store);
     void Stop();
 
 private:
-    void Run(FeedConfig cfg);
+    void Run(Config::FeedConfig cfg);
     TrafficStore* store_ = nullptr;
     std::vector<std::thread> threads_;
-    std::mutex m_;
+    std::mutex mutex_;
     std::condition_variable cv_;
     bool stop_ = false;
 };
+}

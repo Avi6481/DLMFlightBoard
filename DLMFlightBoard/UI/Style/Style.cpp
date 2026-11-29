@@ -1,10 +1,13 @@
-#include "UI/Theme/Style.h"
+#include "UI/Style/Style.h"
 
 #include <cstdlib>
 
 #include "Core/Common/Common.h"
 #include "Core/Config/Config.h"
 #include "Core/Common/Json.h"
+
+namespace UI::Style
+{
 
 namespace {
 
@@ -33,9 +36,9 @@ struct FloatField {
 bool LoadStyle(const std::wstring& path, Style& s, std::wstring& err) {
     std::string text;
     if (!ReadFileUtf8(path, text)) return true;  // optional file
-    json::Value root;
+    Json::Value root;
     std::string perr;
-    if (!json::Parse(text, root, &perr)) {
+    if (!Json::Parse(text, root, &perr)) {
         err = L"style.json " + Widen(perr);
         return false;
     }
@@ -121,4 +124,5 @@ bool LoadStyle(const std::wstring& path, Style& s, std::wstring& err) {
     n.brightness = std::clamp(n.brightness, 0.15f, 1.f);
     n.driftPeriod = std::max(30.f, n.driftPeriod);
     return true;
+}
 }

@@ -4,6 +4,9 @@
 #include <cstdlib>
 #include <vector>
 
+namespace UI::Icons
+{
+
 namespace {
 
 // Minimal SVG path reader: M L H V C S Q A Z (absolute and relative) plus "circle cx cy r".
@@ -12,13 +15,13 @@ public:
     PathReader(ID2D1GeometrySink* sink, bool filled) : sink_(sink), filled_(filled) {}
 
     void Run(const char* d) {
-        p_ = d;
-        cur_ = ctrl_ = start_ = {0, 0};  // each path string is its own <path>: a leading "m" is absolute
+        cursor_ = d;
+        point_ = ctrl_ = start_ = {0, 0};  // each path string is its own <path>: a leading "m" is absolute
         char cmd = 0;
         while (true) {
             Skip();
-            if (!*p_) break;
-            if (std::isalpha((unsigned char)*p_)) cmd = *p_++;
+            if (!*cursor_) break;
+            if (std::isalpha((unsigned char)*cursor_)) cmd = *cursor_++;
             else if (!cmd) break;
             bool rel = std::islower((unsigned char)cmd) != 0;
             switch (std::toupper((unsigned char)cmd)) {
@@ -29,15 +32,15 @@ public:
                     break;
                 }
                 case 'L': Line(Pt(rel)); break;
-                case 'H': Line({Num() + (rel ? cur_.x : 0), cur_.y}); break;
-                case 'V': Line({cur_.x, Num() + (rel ? cur_.y : 0)}); break;
+                case 'H': Line({Num() + (rel ? point_.x : 0), point_.y}); break;
+                case 'V': Line({point_.x, Num() + (rel ? point_.y : 0)}); break;
                 case 'C': {
                     D2D1_POINT_2F a = Pt(rel), b = Pt(rel), c = Pt(rel);
                     Curve(a, b, c);
                     break;
                 }
                 case 'S': {
-                    D2D1_POINT_2F a{2 * cur_.x - ctrl_.x, 2 * cur_.y - ctrl_.y};
+                    D2D1_POINT_2F a{2 * point_.x - ctrl_.x, 2 * point_.y - ctrl_.y};
                     D2D1_POINT_2F b = Pt(rel), c = Pt(rel);
                     Curve(a, b, c);
                     break;
@@ -47,7 +50,7 @@ public:
                     Open();
                     sink_->AddQuadraticBezier({a, b});
                     ctrl_ = a;
-                    cur_ = b;
+                    point_ = b;
                     break;
                 }
                 case 'A': {
@@ -58,7 +61,7 @@ public:
                     sink_->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(rx, ry), rot,
                                                    sweep ? D2D1_SWEEP_DIRECTION_CLOCKWISE : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
                                                    large ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL));
-                    cur_ = ctrl_ = e;
+                    point_ = ctrl_ = e;
                     break;
                 }
                 case 'Z':
@@ -66,7 +69,7 @@ public:
                         sink_->EndFigure(D2D1_FIGURE_END_CLOSED);
                         open_ = false;
                     }
-                    cur_ = ctrl_ = start_;
+                    point_ = ctrl_ = start_;
                     cmd = 0;
                     break;
                 default: return;
@@ -90,49 +93,49 @@ public:
 
 private:
     void Skip() {
-        while (*p_ && (std::isspace((unsigned char)*p_) || *p_ == ',')) ++p_;
+        while (*cursor_ && (std::isspace((unsigned char)*cursor_) || *cursor_ == ',')) ++cursor_;
     }
     float Num() {
         Skip();
         char* end = nullptr;
-        float v = std::strtof(p_, &end);
-        p_ = end ? end : p_ + 1;
+        float v = std::strtof(cursor_, &end);
+        cursor_ = end ? end : cursor_ + 1;
         return v;
     }
     bool Flag() {  // arc flags may be written without separators ("1 1" or "11")
         Skip();
-        bool v = *p_ == '1';
-        if (*p_) ++p_;
+        bool v = *cursor_ == '1';
+        if (*cursor_) ++cursor_;
         return v;
     }
     D2D1_POINT_2F Pt(bool rel) {
         float x = Num(), y = Num();
-        return rel ? D2D1_POINT_2F{cur_.x + x, cur_.y + y} : D2D1_POINT_2F{x, y};
+        return rel ? D2D1_POINT_2F{point_.x + x, point_.y + y} : D2D1_POINT_2F{x, y};
     }
     void Begin(D2D1_POINT_2F q) {
         End();
         sink_->BeginFigure(q, filled_ ? D2D1_FIGURE_BEGIN_FILLED : D2D1_FIGURE_BEGIN_HOLLOW);
         open_ = true;
-        cur_ = ctrl_ = start_ = q;
+        point_ = ctrl_ = start_ = q;
     }
     void Open() {
-        if (!open_) Begin(cur_);
+        if (!open_) Begin(point_);
     }
     void Line(D2D1_POINT_2F q) {
         Open();
         sink_->AddLine(q);
-        cur_ = ctrl_ = q;
+        point_ = ctrl_ = q;
     }
     void Curve(D2D1_POINT_2F a, D2D1_POINT_2F b, D2D1_POINT_2F c) {
         Open();
         sink_->AddBezier({a, b, c});
         ctrl_ = b;
-        cur_ = c;
+        point_ = c;
     }
 
     ID2D1GeometrySink* sink_;
-    const char* p_ = nullptr;
-    D2D1_POINT_2F cur_{}, ctrl_{}, start_{};
+    const char* cursor_ = nullptr;
+    D2D1_POINT_2F point_{}, ctrl_{}, start_{};
     bool open_ = false;
     bool filled_ = false;
 };
@@ -240,4 +243,5 @@ Icon WeatherIcon(const std::string& wx, const std::string& cover, bool day) {
     if (cover == "BKN") return Icon::Cloud;
     if (cover == "OVC" || cover == "OVX") return Icon::Overcast;
     return day ? Icon::Sun : Icon::Moon;  // CLR, SKC, CAVOK, NSC or unknown
+}
 }

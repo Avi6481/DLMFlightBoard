@@ -9,11 +9,14 @@
 #include "Core/Network/Http.h"
 #include "Core/Common/Json.h"
 
+namespace Core::Roads
+{
+
 namespace {
 
 // Google encoded polyline -> points.
-std::vector<geo::LL> DecodePolyline(const std::string& s) {
-    std::vector<geo::LL> pts;
+std::vector<Geo::LL> DecodePolyline(const std::string& s) {
+    std::vector<Geo::LL> pts;
     size_t i = 0;
     long lat = 0, lon = 0;
     while (i < s.size()) {
@@ -42,7 +45,7 @@ uint64_t Fnv1a(const std::string& s) {
     return h;
 }
 
-bool IsJpeg(const HttpResult& r) {
+bool IsJpeg(const Network::HttpResult& r) {
     return r.ok && r.body.size() >= 2000 && (unsigned char)r.body[0] == 0xFF;
 }
 
@@ -62,11 +65,11 @@ std::string Highway(std::string r) {
     return sp == std::string::npos ? r : r.substr(0, sp);
 }
 
-bool InBox(const RoadRoute& rt, double lat, double lon) {
+bool InBox(const Config::RoadRoute& rt, double lat, double lon) {
     return lat >= rt.box[0] && lat <= rt.box[2] && lon >= rt.box[1] && lon <= rt.box[3];
 }
 
-bool OnRoute(const RoadRoute& rt, const std::string& roadway) {
+bool OnRoute(const Config::RoadRoute& rt, const std::string& roadway) {
     std::string h = Highway(roadway);
     return std::find(rt.highways.begin(), rt.highways.end(), h) != rt.highways.end();
 }
@@ -115,11 +118,11 @@ std::wstring Shorten(std::wstring s) {
 
 }  // namespace
 
-void RoadService::Start(const Settings& s) {
+void RoadService::Start(const Config::Settings& s) {
     Stop();
     cfg_ = s;
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = false;
     }
     if (!s.roadsEnabled || s.roadsKey.empty() || s.roadRoutes.empty()) return;
@@ -128,7 +131,7 @@ void RoadService::Start(const Settings& s) {
 
 void RoadService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
     }
     cv_.notify_all();
@@ -136,11 +139,11 @@ void RoadService::Stop() {
 }
 
 RoadSnapshot RoadService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     return data_;
 }
 
-bool RoadService::FetchOnce(const Settings& s, bool withImages) {
+bool RoadService::FetchOnce(const Config::Settings& s, bool withImages) {
     cfg_ = s;
     if (!s.roadsEnabled || s.roadsKey.empty() || s.roadRoutes.empty()) return false;
     bool ok = FetchRoads(s);
@@ -148,37 +151,37 @@ bool RoadService::FetchOnce(const Settings& s, bool withImages) {
     return ok;
 }
 
-bool RoadService::FetchRoads(const Settings& s) {
+bool RoadService::FetchRoads(const Config::Settings& s) {
     std::wstring base = L"https://511on.ca/api/v2/get/";
     std::wstring key = L"?format=json&key=" + Widen(s.roadsKey);
-    json::Value rc[2], ev[2];
+    Json::Value rc[2], ev[2];
     const wchar_t* langs[2] = {L"&lang=en", L"&lang=fr"};
     for (int l = 0; l < 2; ++l) {
-        HttpResult r;
+        Network::HttpResult r;
         if (!s.roadsTestDir.empty()) {  // saved responses: roadconditions[_fr].json, event[_fr].json
             std::wstring dir = s.roadsTestDir + L"\\";
             r.ok = ReadFileUtf8(dir + (l ? L"roadconditions_fr.json" : L"roadconditions.json"), r.body);
-            HttpResult e;
+            Network::HttpResult e;
             e.ok = ReadFileUtf8(dir + (l ? L"event_fr.json" : L"event.json"), e.body) ||
                    ReadFileUtf8(dir + L"event.json", e.body);
-            if (!r.ok || !json::Parse(r.body, rc[l], nullptr) || !rc[l].isArray()) return false;
-            if (e.ok) json::Parse(e.body, ev[l], nullptr);
+            if (!r.ok || !Json::Parse(r.body, rc[l], nullptr) || !rc[l].isArray()) return false;
+            if (e.ok) Json::Parse(e.body, ev[l], nullptr);
             continue;
         }
-        r = HttpGet(base + L"roadconditions" + key + langs[l], {}, 60000);
-        if (!r.ok || !json::Parse(r.body, rc[l], nullptr) || !rc[l].isArray()) {
-            std::lock_guard<std::mutex> lock(m_);
+        r = Network::HttpGet(base + L"roadconditions" + key + langs[l], {}, 60000);
+        if (!r.ok || !Json::Parse(r.body, rc[l], nullptr) || !rc[l].isArray()) {
+            std::lock_guard<std::mutex> lock(mutex_);
             data_.error = r.ok ? L"bad road data" : (r.status == 400 ? L"511 key not accepted" : r.error);
             Log(L"roads: %s", data_.error.c_str());
             return false;
         }
-        HttpResult e = HttpGet(base + L"event" + key + langs[l], {}, 60000);
-        if (e.ok) json::Parse(e.body, ev[l], nullptr);
+        Network::HttpResult e = Network::HttpGet(base + L"event" + key + langs[l], {}, 60000);
+        if (e.ok) Json::Parse(e.body, ev[l], nullptr);
     }
     // French text for the same section: matched on the section's polyline.
-    std::map<std::string, const json::Value*> fr;
+    std::map<std::string, const Json::Value*> fr;
     for (const auto& r : rc[1].arr) fr[r["EncodedPolyline"].str()] = &r;
-    std::map<long long, const json::Value*> evFr;
+    std::map<long long, const Json::Value*> evFr;
     for (const auto& e : ev[1].arr) evFr[(long long)e["ID"].num()] = &e;
 
     std::vector<RoadStatus> out;
@@ -195,18 +198,18 @@ bool RoadService::FetchRoads(const Settings& s) {
             // touches the edge (Hwy 11 "Highway 655 to Moonbeam", heading away from Timmins) doesn't.
             double allKm = 0, boxKm = 0;
             for (size_t k = 1; k < pts.size(); ++k) {
-                double d = geo::DistNm(pts[k - 1], pts[k]) * 1.852;
+                double d = Geo::DistNm(pts[k - 1], pts[k]) * 1.852;
                 allKm += d;
                 if (InBox(rt, pts[k - 1].lat, pts[k - 1].lon) && InBox(rt, pts[k].lat, pts[k].lon)) boxKm += d;
             }
             if (boxKm < 2 || (boxKm < 0.3 * allKm && boxKm < 20)) continue;
-            const json::Value& conds = r["Condition"];
+            const Json::Value& conds = r["Condition"];
             RoadStatus::Section sec;
             double latSum = 0;
             // Some sections are drawn with both carriageways (and old alignments) in one line, so
             // their line is 2-3x the road. A road is rarely 1.2x longer than end-to-end, so cap there.
             double inKm = 0;
-            const geo::LL *inFirst = nullptr, *inLast = nullptr;
+            const Geo::LL *inFirst = nullptr, *inLast = nullptr;
             for (size_t k = 0; k < pts.size(); ++k) {
                 latSum += pts[k].lat;
                 bool in = InBox(rt, pts[k].lat, pts[k].lon);
@@ -215,12 +218,12 @@ bool RoadService::FetchRoads(const Settings& s) {
                     inLast = &pts[k];
                 }
                 if (!k) continue;
-                double d = geo::DistNm(pts[k - 1], pts[k]) * 1.852;
+                double d = Geo::DistNm(pts[k - 1], pts[k]) * 1.852;
                 sec.km += d;
                 if (in && InBox(rt, pts[k - 1].lat, pts[k - 1].lon)) inKm += d;
             }
-            if (pts.size() > 1) sec.km = std::min(sec.km, 1.2 * geo::DistNm(pts.front(), pts.back()) * 1.852 + 0.5);
-            if (inFirst && inLast) inKm = std::min(inKm, 1.2 * geo::DistNm(*inFirst, *inLast) * 1.852 + 0.5);
+            if (pts.size() > 1) sec.km = std::min(sec.km, 1.2 * Geo::DistNm(pts.front(), pts.back()) * 1.852 + 0.5);
+            if (inFirst && inLast) inKm = std::min(inKm, 1.2 * Geo::DistNm(*inFirst, *inLast) * 1.852 + 0.5);
             st.km += inKm;
             sec.midLat = pts.empty() ? 0 : latSum / pts.size();
             for (size_t i = 0; i < conds.size(); ++i) sec.level = std::max(sec.level, Severity(conds[i].str()));
@@ -237,7 +240,7 @@ bool RoadService::FetchRoads(const Settings& s) {
                 st.cond[0] = Shorten(Widen(conds[i].str()));
                 st.where[0] = Widen(r["LocationDescription"].str());
                 auto it = fr.find(r["EncodedPolyline"].str());
-                const json::Value* f = it == fr.end() ? nullptr : it->second;
+                const Json::Value* f = it == fr.end() ? nullptr : it->second;
                 st.cond[1] = f && i < (*f)["Condition"].size() ? Shorten(Widen((*f)["Condition"][i].str())) : st.cond[0];
                 st.where[1] = f ? Widen((*f)["LocationDescription"].str()) : st.where[0];
             }
@@ -288,7 +291,7 @@ bool RoadService::FetchRoads(const Settings& s) {
         out.push_back(st);
     }
     std::stable_sort(alerts.begin(), alerts.end(), [](const auto& x, const auto& y) { return x.second.closure > y.second.closure; });
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     data_.alerts.clear();
     for (auto& a : alerts) data_.alerts.push_back(a.second);
     data_.routes = std::move(out);
@@ -297,12 +300,12 @@ bool RoadService::FetchRoads(const Settings& s) {
     return true;
 }
 
-bool RoadService::FetchCameraList(const Settings& s) {
+bool RoadService::FetchCameraList(const Config::Settings& s) {
     std::wstring base = L"https://511on.ca/api/v2/get/cameras?format=json&key=" + Widen(s.roadsKey);
-    json::Value cams[2];
+    Json::Value cams[2];
     for (int l = 0; l < 2; ++l) {
-        HttpResult r = HttpGet(base + (l ? L"&lang=fr" : L"&lang=en"), {}, 60000);
-        if (!r.ok || !json::Parse(r.body, cams[l], nullptr) || !cams[l].isArray()) {
+        Network::HttpResult r = Network::HttpGet(base + (l ? L"&lang=fr" : L"&lang=en"), {}, 60000);
+        if (!r.ok || !Json::Parse(r.body, cams[l], nullptr) || !cams[l].isArray()) {
             if (l == 0) return false;
             cams[1] = cams[0];
         }
@@ -318,8 +321,8 @@ bool RoadService::FetchCameraList(const Settings& s) {
     // hands over to its neighbour.
     std::vector<std::vector<RoadCamera>> slots;
     for (size_t ri = 0; ri < s.roadRoutes.size(); ++ri) {
-        const RoadRoute& rt = s.roadRoutes[ri];
-        std::vector<const json::Value*> on;
+        const Config::RoadRoute& rt = s.roadRoutes[ri];
+        std::vector<const Json::Value*> on;
         for (const auto& c : cams[0].arr)
             if (OnRoute(rt, c["Roadway"].str()) && InBox(rt, c["Latitude"].num(), c["Longitude"].num())) on.push_back(&c);
         std::sort(on.begin(), on.end(), [](auto* a, auto* b) { return (*a)["Latitude"].num() > (*b)["Latitude"].num(); });
@@ -334,7 +337,7 @@ bool RoadService::FetchCameraList(const Settings& s) {
             });
             std::vector<RoadCamera> opts;
             for (size_t ci : byDist) {
-                const json::Value& c = *on[ci];
+                const Json::Value& c = *on[ci];
                 const auto& views = c["Views"].arr;
                 for (const auto& v : views) {
                     std::string d = v["Description"].str();
@@ -358,7 +361,7 @@ bool RoadService::FetchCameraList(const Settings& s) {
             if (!opts.empty()) slots.push_back(std::move(opts));
         }
     }
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     std::vector<RoadCamera> old = std::move(camList_);
     slots_ = std::move(slots);
     slotPos_.assign(slots_.size(), 0);
@@ -415,7 +418,7 @@ void RoadService::FetchImages(size_t max) {
     for (int pass = 0; pass < 4; ++pass) {
     std::vector<int> order;
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         for (size_t i = 0; i < camList_.size(); ++i)
             if (!badCameras_.count(camList_[i].cameraId) && (pass == 0 || camList_[i].polled == 0))
                 order.push_back((int)i);  // (a stretch with no working camera left is skipped)
@@ -426,30 +429,30 @@ void RoadService::FetchImages(size_t max) {
     for (int i : order) {
         RoadCamera cam;
         {
-            std::lock_guard<std::mutex> lock(m_);
+            std::lock_guard<std::mutex> lock(mutex_);
             if (i >= (int)camList_.size()) break;
             cam = camList_[i];
         }
-        HttpResult r = HttpGet(url(cam.viewId), {}, 30000);
+        Network::HttpResult r = Network::HttpGet(url(cam.viewId), {}, 30000);
         {
-            std::lock_guard<std::mutex> lock(m_);
+            std::lock_guard<std::mutex> lock(mutex_);
             if (i < (int)camList_.size() && camList_[i].viewId == cam.viewId) camList_[i].polled = AppClock::RealNow();
         }
         if (!IsJpeg(r)) continue;  // network trouble: keep the picture we have
         uint64_t h = Fnv1a(r.body);
         bool down;
         {
-            std::lock_guard<std::mutex> lock(m_);
+            std::lock_guard<std::mutex> lock(mutex_);
             down = h == kMtoUnavailable || placeholders_.count(h) > 0;
         }
         // 511 can list a broken camera as "Enabled" and serve the same card for all its views.
         bool learnt = false;
         if (!down && !cam.checked && cam.sibling) {
-            HttpResult r2 = HttpGet(url(cam.sibling), {}, 30000);
+            Network::HttpResult r2 = Network::HttpGet(url(cam.sibling), {}, 30000);
             learnt = down = IsJpeg(r2) && Fnv1a(r2.body) == h;
         }
         double now = AppClock::RealNow();
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         if (i >= (int)camList_.size() || camList_[i].viewId != cam.viewId) continue;  // list replaced meanwhile
         RoadCamera& c = camList_[i];
         bool frozen = !down && h == c.hash && c.fetched > 0 && now - c.fetched > kFrozenSec;
@@ -470,7 +473,7 @@ void RoadService::FetchImages(size_t max) {
         PublishCameras();
     }
     }
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     PublishCameras();
 }
 
@@ -486,7 +489,8 @@ void RoadService::Run() {
                 nextImages = now + 60;
             }
         }
-        std::unique_lock<std::mutex> lock(m_);
+        std::unique_lock<std::mutex> lock(mutex_);
         if (cv_.wait_for(lock, std::chrono::seconds(20), [this] { return stop_; })) return;
     }
+}
 }

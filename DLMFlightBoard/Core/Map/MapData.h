@@ -3,8 +3,19 @@
 #include <string>
 #include <vector>
 
+namespace Core::Map
+{
+
 // Basemap layers produced by tools/build_map.py (.dlmmap).
-enum MapLayerId : uint8_t { kLand = 1, kLakes = 2, kRivers = 3, kBorders = 4, kRoads = 5, kPlaces = 6 };
+enum class MapLayerId : uint8_t
+{
+    Land = 1,
+    Lakes = 2,
+    Rivers = 3,
+    Borders = 4,
+    Roads = 5,
+    Places = 6
+};
 
 struct MapPoint {
     float lon, lat;
@@ -25,9 +36,10 @@ struct MapLayer {
 class MapData {
 public:
     bool Load(const std::wstring& path, std::wstring& err);
-    const MapLayer* Layer(uint8_t id) const;
+    const MapLayer* Layer(MapLayerId id) const;
     bool Empty() const { return layers_.empty(); }
 
 private:
     std::vector<MapLayer> layers_;
 };
+}

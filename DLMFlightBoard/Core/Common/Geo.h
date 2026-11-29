@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
 
-namespace geo {
+namespace Geo {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kDeg = kPi / 180.0;
@@ -101,4 +101,4 @@ inline double SunElevationDeg(LL at, double epochUtc) {
     return std::asin(std::sin(lat) * std::sin(dec) + std::cos(lat) * std::cos(dec) * std::cos(ha)) / kDeg;
 }
 
-}  // namespace geo
+}  // namespace Geo

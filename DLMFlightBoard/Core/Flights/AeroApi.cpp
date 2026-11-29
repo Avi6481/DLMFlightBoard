@@ -7,6 +7,9 @@
 #include "Core/Network/Http.h"
 #include "Core/Common/Json.h"
 
+namespace Core::Flights
+{
+
 double ParseIsoUtc(const std::string& s) {
     if (s.size() < 19) return 0;
     tm t{};
@@ -21,7 +24,7 @@ double ParseIsoUtc(const std::string& s) {
 
 namespace {
 
-std::string AirportCode(const json::Value& a) {
+std::string AirportCode(const Json::Value& a) {
     for (const char* k : {"code_icao", "code_lid", "code", "code_iata"}) {
         std::string c = a[k].str();
         if (!c.empty()) return ToUpperAscii(c);
@@ -29,7 +32,7 @@ std::string AirportCode(const json::Value& a) {
     return {};
 }
 
-double FirstTime(const json::Value& f, std::initializer_list<const char*> keys) {
+double FirstTime(const Json::Value& f, std::initializer_list<const char*> keys) {
     for (const char* k : keys) {
         double t = ParseIsoUtc(f[k].str());
         if (t > 0) return t;
@@ -49,8 +52,8 @@ std::string IsoUtc(double epoch) {
 }  // namespace
 
 bool ParseAeroApiFlights(const std::string& body, std::vector<ProviderFlight>& out, std::string* err) {
-    json::Value root;
-    if (!json::Parse(body, root, err)) return false;
+    Json::Value root;
+    if (!Json::Parse(body, root, err)) return false;
     std::unordered_map<std::string, size_t> index;
     out.clear();
     bool sawList = false;
@@ -99,11 +102,11 @@ bool ParseAeroApiFlights(const std::string& body, std::vector<ProviderFlight>& o
 
 // ------------------------------------------------------------------ poller
 
-void AeroApiPoller::Start(const Settings& s) {
+void AeroApiPoller::Start(const Config::Settings& s) {
     Stop();
     cfg_ = s;
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = false;
         health_.enabled = s.aeroapi.enabled;
         health_.budget = s.aeroapi.maxCallsPerDay;
@@ -125,7 +128,7 @@ void AeroApiPoller::Start(const Settings& s) {
 
 void AeroApiPoller::Stop() {
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
     }
     cv_.notify_all();
@@ -144,7 +147,7 @@ bool AeroApiPoller::LoadFile(const std::wstring& path, std::wstring& err) {
         err = Widen(perr);
         return false;
     }
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     data_ = std::move(list);
     ++version_;
     health_.enabled = true;
@@ -153,7 +156,7 @@ bool AeroApiPoller::LoadFile(const std::wstring& path, std::wstring& err) {
 }
 
 bool AeroApiPoller::Take(uint64_t& version, std::vector<ProviderFlight>& out) const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     if (version_ == version) return false;
     version = version_;
     out = data_;
@@ -161,7 +164,7 @@ bool AeroApiPoller::Take(uint64_t& version, std::vector<ProviderFlight>& out) co
 }
 
 AeroApiHealth AeroApiPoller::Health() const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     return health_;
 }
 
@@ -179,10 +182,10 @@ bool AeroApiPoller::FetchOnce() {
     double now = AppClock::RealNow();
     std::wstring url = L"https://aeroapi.flightaware.com/aeroapi/airports/" + Widen(cfg_.home) +
                        L"/flights?start=" + Widen(IsoUtc(now - 8 * 3600)) + L"&end=" + Widen(IsoUtc(now + 20 * 3600));
-    HttpResult r = HttpGet(url, {{L"x-apikey", cfg_.aeroapi.apiKey}}, 20000);
+    Network::HttpResult r = Network::HttpGet(url, {{L"x-apikey", cfg_.aeroapi.apiKey}}, 20000);
     std::vector<ProviderFlight> list;
     std::string perr;
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     if (!r.ok) {
         health_.error = r.status == 401 || r.status == 403 ? L"AeroAPI key rejected" : L"AeroAPI " + r.error;
         Log(L"%s", health_.error.c_str());
@@ -202,7 +205,7 @@ bool AeroApiPoller::FetchOnce() {
 }
 
 void AeroApiPoller::Run() {
-    const AeroApiConfig& c = cfg_.aeroapi;
+    const Config::AeroApiConfig& c = cfg_.aeroapi;
     double interval = (c.activeEndMin - c.activeStartMin) * 60.0 / std::max(1, c.maxCallsPerDay);
     for (;;) {
         double now = AppClock::RealNow();
@@ -210,7 +213,7 @@ void AeroApiPoller::Run() {
         int minutes = (int)((now - LocalEpoch(d, 0)) / 60.0);
         bool callNow = false;
         {
-            std::lock_guard<std::mutex> lock(m_);
+            std::lock_guard<std::mutex> lock(mutex_);
             if (usageDay_ != d.Key()) {
                 usageDay_ = d.Key();
                 health_.callsToday = 0;
@@ -224,10 +227,11 @@ void AeroApiPoller::Run() {
         }
         if (callNow) {
             FetchOnce();
-            std::lock_guard<std::mutex> lock(m_);
+            std::lock_guard<std::mutex> lock(mutex_);
             SaveUsage();
         }
-        std::unique_lock<std::mutex> lock(m_);
+        std::unique_lock<std::mutex> lock(mutex_);
         if (cv_.wait_for(lock, std::chrono::seconds(30), [this] { return stop_; })) return;
     }
+}
 }

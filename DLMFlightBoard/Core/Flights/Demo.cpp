@@ -2,6 +2,9 @@
 
 #include "Core/Common/Common.h"
 
+namespace Core::Flights
+{
+
 namespace {
 constexpr double kStep = 5.0;  // integration step, seconds
 
@@ -53,7 +56,7 @@ LocalDate DemoWorld::ReplayDay() {
 int DemoWorld::DefaultStartMinutes() { return 14 * 60 + 40; }
 
 double DemoWorld::FlightTime(const Plan& p) const {
-    double total = geo::DistNm(p.from, p.to), s = 0, t = 0;
+    double total = Geo::DistNm(p.from, p.to), s = 0, t = 0;
     while (s < total && t < 6 * 3600) {
         s += SpeedAt(s, total - s, p.cruiseKt) * kStep / 3600.0;
         t += kStep;
@@ -65,7 +68,7 @@ DemoWorld::Kin DemoWorld::State(const Plan& p, double now) const {
     Kin k;
     double t = now - p.takeoff;
     if (t < 0 || now >= p.landing) return k;
-    double total = geo::DistNm(p.from, p.to);
+    double total = Geo::DistNm(p.from, p.to);
     double s = 0, tt = 0;
     while (tt + kStep <= t && s < total) {
         s += SpeedAt(s, total - s, p.cruiseKt) * kStep / 3600.0;
@@ -75,24 +78,24 @@ DemoWorld::Kin DemoWorld::State(const Plan& p, double now) const {
     if (s >= total) return k;
     double dO = s, dD = total - s;
     k.airborne = true;
-    k.pos = geo::Intermediate(p.from, p.to, s / total);
+    k.pos = Geo::Intermediate(p.from, p.to, s / total);
     k.gs = SpeedAt(dO, dD, p.cruiseKt);
-    k.track = geo::BearingDeg(k.pos, p.to);
+    k.track = Geo::BearingDeg(k.pos, p.to);
     double climb = p.fromElev + 600 * dO, desc = p.toElev + 320 * dD;
     k.alt = std::min({p.cruiseAlt, climb, desc});
     k.vs = climb < p.cruiseAlt && climb <= desc ? 1500 : (desc < p.cruiseAlt && desc < climb ? -1000 : 0);
     return k;
 }
 
-void DemoWorld::Build(const Settings& s) {
+void DemoWorld::Build(const Config::Settings& s) {
     plans_.clear();
-    const Airport* home = s.Home();
+    const Config::Airport* home = s.Home();
     if (!home) return;
     home_ = home->ll();
     LocalDate day = ReplayDay();
     for (const auto& r : kDay) {
-        const Airport* from = s.FindAirport(r.from);
-        const Airport* to = s.FindAirport(r.to);
+        const Config::Airport* from = s.FindAirport(r.from);
+        const Config::Airport* to = s.FindAirport(r.to);
         if (!from || !to) continue;
         Plan p;
         p.hex = r.hex;
@@ -127,7 +130,7 @@ std::vector<Aircraft> DemoWorld::Sample(double now) const {
     for (const auto& p : plans_) {
         Kin k = State(p, now);
         if (!k.airborne) continue;  // the feed never sees these Dash 8s on the ground
-        if (geo::DistNm(k.pos, home_) < kGapNm && k.alt < kGapFt) continue;  // coverage gap at the mine
+        if (Geo::DistNm(k.pos, home_) < kGapNm && k.alt < kGapFt) continue;  // coverage gap at the mine
         Aircraft a;
         a.hex = p.hex;
         a.callsign = p.callsign;
@@ -147,4 +150,5 @@ std::vector<Aircraft> DemoWorld::Sample(double now) const {
         out.push_back(a);
     }
     return out;
+}
 }

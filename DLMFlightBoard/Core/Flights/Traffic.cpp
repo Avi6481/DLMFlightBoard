@@ -4,11 +4,14 @@
 #include "Core/Network/Http.h"
 #include "Core/Common/Json.h"
 
-geo::LL PredictPosition(const Aircraft& a, double now, double maxSec) {
+namespace Core::Flights
+{
+
+Geo::LL PredictPosition(const Aircraft& a, double now, double maxSec) {
     if (!a.hasPos) return {a.lat, a.lon};
     if (a.onGround || !a.hasTrack || !a.hasGs || a.gs < 40) return {a.lat, a.lon};
     double dt = std::clamp(now - a.posTime, 0.0, maxSec);
-    return geo::Destination({a.lat, a.lon}, a.track, a.gs * dt / 3600.0);
+    return Geo::Destination({a.lat, a.lon}, a.track, a.gs * dt / 3600.0);
 }
 
 std::string NormalizeReg(const std::string& r) {
@@ -21,7 +24,7 @@ std::string NormalizeReg(const std::string& r) {
 // ------------------------------------------------------------------ store
 
 void TrafficStore::Ingest(std::vector<Aircraft>&& batch, const std::wstring& source, double now) {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     for (auto& in : batch) {
         auto it = map_.find(in.hex);
         if (it == map_.end()) {
@@ -47,7 +50,7 @@ void TrafficStore::Ingest(std::vector<Aircraft>&& batch, const std::wstring& sou
             a.posTime = in.posTime;
             a.hasPos = true;
             const TrailPoint* last = a.trail.empty() ? nullptr : &a.trail.back();
-            if (!last || in.posTime - last->t >= 8 || geo::DistNm({last->lat, last->lon}, in.ll()) > 1.5)
+            if (!last || in.posTime - last->t >= 8 || Geo::DistNm({last->lat, last->lon}, in.ll()) > 1.5)
                 a.trail.push_back({in.lat, in.lon, in.posTime, in.altFt});
             // Keep ~40 minutes of history.
             size_t drop = 0;
@@ -63,17 +66,17 @@ void TrafficStore::Ingest(std::vector<Aircraft>&& batch, const std::wstring& sou
 }
 
 void TrafficStore::ReportError(const std::wstring& source, const std::wstring& err) {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     health_.error = source + L": " + err;
 }
 
 void TrafficStore::SetDemo(bool d) {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     health_.demo = d;
 }
 
 std::vector<Aircraft> TrafficStore::Snapshot() const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     std::vector<Aircraft> out;
     out.reserve(map_.size());
     for (const auto& kv : map_) out.push_back(kv.second);
@@ -81,12 +84,12 @@ std::vector<Aircraft> TrafficStore::Snapshot() const {
 }
 
 FeedHealth TrafficStore::Health() const {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     return health_;
 }
 
 void TrafficStore::Prune(double now, double maxAgeSec) {
-    std::lock_guard<std::mutex> lock(m_);
+    std::lock_guard<std::mutex> lock(mutex_);
     for (auto it = map_.begin(); it != map_.end();) {
         if (now - it->second.lastSeen > maxAgeSec) it = map_.erase(it);
         else ++it;
@@ -96,10 +99,10 @@ void TrafficStore::Prune(double now, double maxAgeSec) {
 // ------------------------------------------------------------------ parsing
 
 bool ParseAdsbJson(const std::string& body, double now, std::vector<Aircraft>& out, std::string* err) {
-    json::Value root;
-    if (!json::Parse(body, root, err)) return false;
+    Json::Value root;
+    if (!Json::Parse(body, root, err)) return false;
     // ADSBx v2 / adsb.lol use "ac"; a local readsb/dump1090 aircraft.json uses "aircraft".
-    const json::Value* list = &root["ac"];
+    const Json::Value* list = &root["ac"];
     if (!list->isArray()) list = &root["aircraft"];
     if (!list->isArray()) {
         if (err) *err = "no 'ac' or 'aircraft' array in response";
@@ -154,11 +157,11 @@ bool ParseAdsbJson(const std::string& body, double now, std::vector<Aircraft>& o
 
 // ------------------------------------------------------------------ poller
 
-void FeedPoller::Start(const std::vector<FeedConfig>& feeds, TrafficStore* store) {
+void FeedPoller::Start(const std::vector<Config::FeedConfig>& feeds, TrafficStore* store) {
     Stop();
     store_ = store;
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = false;
     }
     for (const auto& f : feeds) threads_.emplace_back(&FeedPoller::Run, this, f);
@@ -166,7 +169,7 @@ void FeedPoller::Start(const std::vector<FeedConfig>& feeds, TrafficStore* store
 
 void FeedPoller::Stop() {
     {
-        std::lock_guard<std::mutex> lock(m_);
+        std::lock_guard<std::mutex> lock(mutex_);
         stop_ = true;
     }
     cv_.notify_all();
@@ -175,12 +178,12 @@ void FeedPoller::Stop() {
     threads_.clear();
 }
 
-void FeedPoller::Run(FeedConfig cfg) {
+void FeedPoller::Run(Config::FeedConfig cfg) {
     Log(L"feed '%s' polling %s every %.0f s", cfg.name.c_str(), cfg.url.c_str(), cfg.intervalSec);
     int failures = 0;
     for (;;) {
         double t0 = AppClock::RealNow();
-        HttpResult r = HttpGet(cfg.url, cfg.headers, 15000);
+        Network::HttpResult r = Network::HttpGet(cfg.url, cfg.headers, 15000);
         if (r.ok) {
             std::vector<Aircraft> list;
             std::string perr;
@@ -200,9 +203,10 @@ void FeedPoller::Run(FeedConfig cfg) {
         double wait = cfg.intervalSec * (failures ? std::min(8.0, 1.0 + failures) : 1.0);
         wait = std::min(wait, std::max(cfg.intervalSec, 120.0));
         double remaining = wait - (AppClock::RealNow() - t0);
-        std::unique_lock<std::mutex> lock(m_);
+        std::unique_lock<std::mutex> lock(mutex_);
         if (cv_.wait_for(lock, std::chrono::milliseconds((long long)(std::max(0.2, remaining) * 1000)),
                          [this] { return stop_; }))
             return;
     }
+}
 }

@@ -4,23 +4,23 @@
 // cross-fades the whole screen when it switches (see Scene::Render).
 #include <string>
 
-enum class Lang { En = 0, Fr = 1 };
+namespace Lang {
+enum class Language { En = 0, Fr = 1 };
 
-namespace lang {
-Lang Current();
-void Set(Lang l);
-inline bool Fr() { return Current() == Lang::Fr; }
+Language Current();
+void Set(Language l);
+inline bool Fr() { return Current() == Language::Fr; }
 
 // Builds something in one language, then puts the previous one back.
 class Scope {
 public:
-    explicit Scope(Lang l) : prev_(Current()) { Set(l); }
+    explicit Scope(Language l) : prev_(Current()) { Set(l); }
     ~Scope() { Set(prev_); }
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
 
 private:
-    Lang prev_;
+    Language prev_;
 };
 
 const wchar_t* Day(int wday);       // MONDAY / LUNDI (0 = Sunday)
@@ -31,6 +31,5 @@ std::wstring Upper(std::wstring s);  // locale-aware: "météo" -> "MÉTÉO"
 std::wstring Lower(std::wstring s);
 // "NEIGE FAIBLE" -> "Neige faible" (French reads in sentence case, English board text in title case).
 std::wstring SentenceCase(const std::wstring& upper);
-}  // namespace lang
-
-inline const wchar_t* T(const wchar_t* en, const wchar_t* fr) { return lang::Fr() ? fr : en; }
+inline const wchar_t* T(const wchar_t* en, const wchar_t* fr) { return Fr() ? fr : en; }
+}  // namespace Lang

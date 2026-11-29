@@ -3,6 +3,9 @@
 #include "Core/Common/Common.h"
 #include "Core/Common/Json.h"
 
+namespace Core::Config
+{
+
 const Airport* Settings::FindAirport(const std::string& code) const {
     std::string c = ToUpperAscii(code);
     for (const auto& a : airports)
@@ -31,20 +34,6 @@ void ApplyDefaultAirports(Settings& s) {
     add("CYSB", L"Sudbury", L"SUDBURY", 46.6250, -80.7989, 1141, -1);
 }
 
-bool ReadFileUtf8(const std::wstring& path, std::string& out) {
-    HANDLE h = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                           OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (h == INVALID_HANDLE_VALUE) return false;
-    LARGE_INTEGER size{};
-    GetFileSizeEx(h, &size);
-    out.resize((size_t)size.QuadPart);
-    DWORD read = 0;
-    BOOL ok = out.empty() ? TRUE : ReadFile(h, out.data(), (DWORD)out.size(), &read, nullptr);
-    CloseHandle(h);
-    if (!ok) return false;
-    out.resize(read);
-    return true;
-}
 
 int ParseClock(const std::string& raw) {
     std::string t = Trim(raw);
@@ -68,7 +57,7 @@ int ParseClock(const std::string& raw) {
     return extraDays * 1440 + h * 60 + m;
 }
 
-static std::vector<std::string> StringList(const json::Value& v) {
+static std::vector<std::string> StringList(const Json::Value& v) {
     std::vector<std::string> out;
     if (v.isArray()) {
         for (const auto& e : v.arr)
@@ -95,9 +84,9 @@ bool LoadSettings(const std::wstring& path, Settings& s, std::wstring& err) {
         ApplyDefaultAirports(s);
         return false;
     }
-    json::Value root;
+    Json::Value root;
     std::string perr;
-    if (!json::Parse(text, root, &perr)) {
+    if (!Json::Parse(text, root, &perr)) {
         err = L"settings.json " + Widen(perr);
         ApplyDefaultAirports(s);
         return false;
@@ -283,8 +272,8 @@ bool LoadSettings(const std::wstring& path, Settings& s, std::wstring& err) {
     size_t slash = path.find_last_of(L"\\/");
     std::wstring secretsPath = (slash == std::wstring::npos ? L"" : path.substr(0, slash + 1)) + L"secrets.json";
     std::string secretsText;
-    json::Value sec;
-    if (ReadFileUtf8(secretsPath, secretsText) && json::Parse(secretsText, sec, nullptr) && sec.isObject()) {
+    Json::Value sec;
+    if (ReadFileUtf8(secretsPath, secretsText) && Json::Parse(secretsText, sec, nullptr) && sec.isObject()) {
         std::string k = Trim(sec["roadsKey"].str());
         if (!k.empty() && s.roadsKey.empty()) s.roadsKey = k;
         std::string a = Trim(sec["aeroapiKey"].str());
@@ -294,9 +283,9 @@ bool LoadSettings(const std::wstring& path, Settings& s, std::wstring& err) {
 }
 
 bool ParseSchedule(const std::string& text, Schedule& s, std::wstring& err) {
-    json::Value root;
+    Json::Value root;
     std::string perr;
-    if (!json::Parse(text, root, &perr)) {
+    if (!Json::Parse(text, root, &perr)) {
         err = L"schedule.json " + Widen(perr);
         return false;
     }
@@ -351,4 +340,5 @@ bool LoadSchedule(const std::wstring& path, Schedule& s, std::wstring& err) {
         return false;
     }
     return ParseSchedule(text, s, err);
+}
 }
