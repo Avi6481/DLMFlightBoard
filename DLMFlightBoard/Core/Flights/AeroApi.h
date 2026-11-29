@@ -14,27 +14,27 @@ namespace Core::Flights
 {
 
 struct ProviderFlight {
-    std::string id;            // fa_flight_id
-    std::string ident;         // e.g. PAG4330
-    std::string callsign;      // what ADS-B shows (atc_ident, else ident_icao)
-    std::string registration, aircraftType;
-    std::string origin, destination;          // ICAO or local codes
-    std::wstring originCity, destinationCity;
-    double schedOut = 0, estOut = 0, actOut = 0;  // departure: gate times, actual = wheels-up
-    double schedIn = 0, estIn = 0, actIn = 0;     // arrival: gate times, actual = touchdown
-    bool cancelled = false, diverted = false;
-    int progress = -1;
-    std::string status;
+    std::string Id;            // fa_flight_id
+    std::string Ident;         // e.g. PAG4330
+    std::string Callsign;      // what ADS-B shows (atc_ident, else ident_icao)
+    std::string Registration, AircraftType;
+    std::string Origin, Destination;          // ICAO or local codes
+    std::wstring OriginCity, DestinationCity;
+    double SchedOut = 0, EstOut = 0, ActOut = 0;  // departure: gate times, actual = wheels-up
+    double SchedIn = 0, EstIn = 0, ActIn = 0;     // arrival: gate times, actual = touchdown
+    bool Cancelled = false, Diverted = false;
+    int Progress = -1;
+    std::string Status;
 };
 
 bool ParseAeroApiFlights(const std::string& body, std::vector<ProviderFlight>& out, std::string* err);
 double ParseIsoUtc(const std::string& s);  // "2026-11-12T15:23:00Z" -> epoch, 0 if empty/bad
 
 struct AeroApiHealth {
-    bool enabled = false;
-    double lastOk = 0;
-    std::wstring error;
-    int callsToday = 0, budget = 0;
+    bool Enabled = false;
+    double LastOk = 0;
+    std::wstring Error;
+    int CallsToday = 0, Budget = 0;
 };
 
 class AeroApiPoller {
@@ -52,15 +52,15 @@ private:
     bool FetchOnce();
     void SaveUsage();
 
-    Config::Settings cfg_;
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    std::vector<ProviderFlight> data_;
-    uint64_t version_ = 0;
-    AeroApiHealth health_;
-    int usageDay_ = 0;
-    double lastCall_ = 0;
+    Config::Settings m_Cfg;
+    mutable std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    std::vector<ProviderFlight> m_Data;
+    uint64_t m_Version = 0;
+    AeroApiHealth m_Health;
+    int m_UsageDay = 0;
+    double m_LastCall = 0;
 };
 }

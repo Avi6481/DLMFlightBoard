@@ -17,15 +17,15 @@ namespace Core::Extras
 {
 
 struct WeatherAlert {
-    std::string id;                    // name|area
-    std::wstring name;                 // "Freezing rain warning"
-    std::wstring area;                 // "Timmins - Cochrane"
-    std::wstring nameFr, areaFr;       // "Avertissement de pluie verglaçante" (from the same feed)
-    std::string type;                  // warning / watch / advisory / statement
-    std::string colour;                // red / orange / yellow / none
-    double ends = 0;                   // epoch, 0 = unknown
-    std::vector<std::vector<Geo::LL>> rings;
-    std::vector<std::string> airports; // airport codes inside the alert area
+    std::string Id;                    // name|area
+    std::wstring Name;                 // "Freezing rain warning"
+    std::wstring Area;                 // "Timmins - Cochrane"
+    std::wstring NameFr, AreaFr;       // "Avertissement de pluie verglaçante" (from the same feed)
+    std::string Type;                  // warning / watch / advisory / statement
+    std::string Colour;                // red / orange / yellow / none
+    double Ends = 0;                   // epoch, 0 = unknown
+    std::vector<std::vector<Geo::LL>> Rings;
+    std::vector<std::string> Airports; // airport codes inside the alert area
     int Severity() const;              // 3 = red / warning ... 0 = statement
 };
 
@@ -40,28 +40,28 @@ public:
 
 private:
     void Run();
-    Config::Settings cfg_;
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    std::vector<WeatherAlert> data_;
+    Config::Settings m_Cfg;
+    mutable std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    std::vector<WeatherAlert> m_Data;
 };
 
 // NOAA SWPC 3-day planetary K-index forecast (services.swpc.noaa.gov, free, no key).
 struct KpBin {
-    double t = 0;   // start of the 3-hour bin, UTC epoch
-    double kp = 0;
-    bool predicted = false;
+    double T = 0;   // start of the 3-hour bin, UTC epoch
+    double Kp = 0;
+    bool Predicted = false;
 };
 
 // What the board says about the northern lights for one place.
 struct AuroraOutlook {
-    int level = 0;        // 0 nothing to say, 1 possible low in the north, 2 good chance, 3 likely overhead
-    double kp = 0;        // strongest Kp in the dark hours
-    double best = 0;      // start of the strongest 3-hour window
-    bool now = false;     // it is dark and the current window already qualifies
-    bool showBest = false;
+    int Level = 0;        // 0 nothing to say, 1 possible low in the north, 2 good chance, 3 likely overhead
+    double Kp = 0;        // strongest Kp in the dark hours
+    double Best = 0;      // start of the strongest 3-hour window
+    bool Now = false;     // it is dark and the current window already qualifies
+    bool ShowBest = false;
 };
 // Thresholds suit ~59 deg geomagnetic latitude (Detour Lake, Timmins): Kp 3 shows low on the
 // northern horizon, Kp 4 well up the sky, Kp 5+ overhead. Clouds can still hide it.
@@ -78,11 +78,11 @@ public:
 
 private:
     void Run();
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    std::vector<KpBin> data_;
+    mutable std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    std::vector<KpBin> m_Data;
 };
 
 class RouteService {
@@ -97,17 +97,17 @@ public:
 
 private:
     struct Entry {
-        bool done = false, found = false;
-        std::wstring airline, route;
+        bool Done = false, Found = false;
+        std::wstring Airline, Route;
     };
     void Run();
     void Fetch(const std::string& callsign);
-    std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    std::map<std::string, Entry> cache_;
-    std::deque<std::string> queue_;
+    std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    std::map<std::string, Entry> m_Cache;
+    std::deque<std::string> m_Queue;
 };
 
 bool IsAirlineCallsign(const std::string& cs);  // e.g. ACA870, WJA2214

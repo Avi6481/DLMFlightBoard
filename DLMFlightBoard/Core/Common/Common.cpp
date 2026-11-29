@@ -52,7 +52,7 @@ std::wstring ExeDir() {
 }
 
 void Log(const wchar_t* fmt, ...) {
-    static std::mutex m;
+    static std::mutex s_M;
     wchar_t msg[2048];
     va_list ap;
     va_start(ap, fmt);
@@ -66,7 +66,7 @@ void Log(const wchar_t* fmt, ...) {
                st.wMinute, st.wSecond, msg);
     OutputDebugStringW(line);
 
-    std::lock_guard<std::mutex> lock(m);
+    std::lock_guard<std::mutex> lock(s_M);
     std::wstring dir = ExeDir() + L"logs";
     CreateDirectoryW(dir.c_str(), nullptr);
     std::wstring path = dir + L"\\dlmboard.log";
@@ -85,10 +85,10 @@ void Log(const wchar_t* fmt, ...) {
 // ------------------------------------------------------------------ clock
 
 namespace {
-std::mutex g_clockMutex;
-bool g_fixed = false;
-double g_fixedValue = 0;
-double g_offset = 0;
+std::mutex g_ClockMutex;
+bool g_Fixed = false;
+double g_FixedValue = 0;
+double g_Offset = 0;
 }
 
 double AppClock::RealNow() {
@@ -97,29 +97,29 @@ double AppClock::RealNow() {
 }
 
 double AppClock::Now() {
-    std::lock_guard<std::mutex> lock(g_clockMutex);
-    return g_fixed ? g_fixedValue : RealNow() + g_offset;
+    std::lock_guard<std::mutex> lock(g_ClockMutex);
+    return g_Fixed ? g_FixedValue : RealNow() + g_Offset;
 }
 
 void AppClock::SetOffset(double seconds) {
-    std::lock_guard<std::mutex> lock(g_clockMutex);
-    g_offset = seconds;
+    std::lock_guard<std::mutex> lock(g_ClockMutex);
+    g_Offset = seconds;
 }
 
 void AppClock::SetFixed(double epoch) {
-    std::lock_guard<std::mutex> lock(g_clockMutex);
-    g_fixed = true;
-    g_fixedValue = epoch;
+    std::lock_guard<std::mutex> lock(g_ClockMutex);
+    g_Fixed = true;
+    g_FixedValue = epoch;
 }
 
 void AppClock::ClearFixed() {
-    std::lock_guard<std::mutex> lock(g_clockMutex);
-    g_fixed = false;
+    std::lock_guard<std::mutex> lock(g_ClockMutex);
+    g_Fixed = false;
 }
 
 bool AppClock::IsFixed() {
-    std::lock_guard<std::mutex> lock(g_clockMutex);
-    return g_fixed;
+    std::lock_guard<std::mutex> lock(g_ClockMutex);
+    return g_Fixed;
 }
 
 // ------------------------------------------------------------------ local time
@@ -129,18 +129,18 @@ LocalDate LocalDateOf(double epoch) {
     tm lt{};
     localtime_s(&lt, &t);
     LocalDate d;
-    d.year = lt.tm_year + 1900;
-    d.month = lt.tm_mon + 1;
-    d.day = lt.tm_mday;
-    d.wday = lt.tm_wday;
+    d.Year = lt.tm_year + 1900;
+    d.Month = lt.tm_mon + 1;
+    d.Day = lt.tm_mday;
+    d.Wday = lt.tm_wday;
     return d;
 }
 
 double LocalEpoch(const LocalDate& date, int minutes) {
     tm lt{};
-    lt.tm_year = date.year - 1900;
-    lt.tm_mon = date.month - 1;
-    lt.tm_mday = date.day;
+    lt.tm_year = date.Year - 1900;
+    lt.tm_mon = date.Month - 1;
+    lt.tm_mday = date.Day;
     lt.tm_hour = 0;
     lt.tm_min = minutes;  // mktime normalises overflow into following days
     lt.tm_sec = 0;

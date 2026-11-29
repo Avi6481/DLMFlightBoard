@@ -10,27 +10,27 @@ namespace Core::Map
 
 namespace {
 struct Reader {
-    const uint8_t* p;
-    const uint8_t* end;
-    bool ok = true;
+    const uint8_t* P;
+    const uint8_t* End;
+    bool Ok = true;
     template <typename T>
     T Get() {
         T v{};
-        if (end - p < (ptrdiff_t)sizeof(T)) {
-            ok = false;
+        if (End - P < (ptrdiff_t)sizeof(T)) {
+            Ok = false;
             return v;
         }
-        memcpy(&v, p, sizeof(T));
-        p += sizeof(T);
+        memcpy(&v, P, sizeof(T));
+        P += sizeof(T);
         return v;
     }
     std::string Str(size_t n) {
-        if ((size_t)(end - p) < n) {
-            ok = false;
+        if ((size_t)(End - P) < n) {
+            Ok = false;
             return {};
         }
-        std::string s((const char*)p, n);
-        p += n;
+        std::string s((const char*)P, n);
+        P += n;
         return s;
     }
 };
@@ -47,48 +47,48 @@ bool MapData::Load(const std::wstring& path, std::wstring& err) {
         err = L"not a .dlmmap file: " + path;
         return false;
     }
-    r.p += 8;
+    r.P += 8;
     uint32_t layerCount = r.Get<uint32_t>();
     std::vector<MapLayer> layers;
-    for (uint32_t li = 0; li < layerCount && r.ok; ++li) {
-        MapLayer L;
-        L.id = r.Get<uint8_t>();
-        L.geom = r.Get<uint8_t>();
+    for (uint32_t li = 0; li < layerCount && r.Ok; ++li) {
+        MapLayer l;
+        l.Id = r.Get<uint8_t>();
+        l.Geom = r.Get<uint8_t>();
         uint32_t fc = r.Get<uint32_t>();
-        L.features.reserve(fc);
-        for (uint32_t fi = 0; fi < fc && r.ok; ++fi) {
+        l.Features.reserve(fc);
+        for (uint32_t fi = 0; fi < fc && r.Ok; ++fi) {
             MapFeature f;
-            f.klass = r.Get<uint8_t>();
+            f.Klass = r.Get<uint8_t>();
             uint16_t nameLen = r.Get<uint16_t>();
-            f.name = Widen(r.Str(nameLen));
-            f.value = r.Get<uint32_t>();
+            f.Name = Widen(r.Str(nameLen));
+            f.Value = r.Get<uint32_t>();
             uint32_t pc = r.Get<uint32_t>();
-            f.parts.resize(pc);
-            for (uint32_t pi = 0; pi < pc && r.ok; ++pi) {
+            f.Parts.resize(pc);
+            for (uint32_t pi = 0; pi < pc && r.Ok; ++pi) {
                 uint32_t n = r.Get<uint32_t>();
-                if ((size_t)(r.end - r.p) < (size_t)n * 8) {
-                    r.ok = false;
+                if ((size_t)(r.End - r.P) < (size_t)n * 8) {
+                    r.Ok = false;
                     break;
                 }
-                f.parts[pi].resize(n);
-                memcpy(f.parts[pi].data(), r.p, (size_t)n * 8);
-                r.p += (size_t)n * 8;
+                f.Parts[pi].resize(n);
+                memcpy(f.Parts[pi].data(), r.P, (size_t)n * 8);
+                r.P += (size_t)n * 8;
             }
-            L.features.push_back(std::move(f));
+            l.Features.push_back(std::move(f));
         }
-        layers.push_back(std::move(L));
+        layers.push_back(std::move(l));
     }
-    if (!r.ok) {
+    if (!r.Ok) {
         err = L"map file is truncated: " + path;
         return false;
     }
-    layers_ = std::move(layers);
+    m_Layers = std::move(layers);
     return true;
 }
 
 const MapLayer* MapData::Layer(MapLayerId id) const {
-    for (const auto& l : layers_)
-        if (l.id == static_cast<uint8_t>(id)) return &l;
+    for (const auto& l : m_Layers)
+        if (l.Id == static_cast<uint8_t>(id)) return &l;
     return nullptr;
 }
 }

@@ -11,16 +11,16 @@ namespace Core::Weather
 {
 
 struct Metar {
-    std::string station;
-    std::wstring place;       // e.g. TIMMINS
-    double tempC = -999;      // -999 = unknown
-    std::wstring condition;   // e.g. LIGHT SNOW
-    std::wstring conditionFr; // e.g. NEIGE FAIBLE
-    std::string wx, cover;    // METAR weather string and lowest cloud cover, for the icon
-    double visSm = -1;
-    int windDir = -1, windKt = -1, gustKt = -1;
-    std::string fltCat;       // VFR / MVFR / IFR / LIFR
-    double obsTime = 0;
+    std::string Station;
+    std::wstring Place;       // e.g. TIMMINS
+    double TempC = -999;      // -999 = unknown
+    std::wstring Condition;   // e.g. LIGHT SNOW
+    std::wstring ConditionFr; // e.g. NEIGE FAIBLE
+    std::string Wx, Cover;    // METAR weather string and lowest cloud cover, for the icon
+    double VisSm = -1;
+    int WindDir = -1, WindKt = -1, GustKt = -1;
+    std::string FltCat;       // VFR / MVFR / IFR / LIFR
+    double ObsTime = 0;
 };
 
 // Plain-language condition from a METAR weather string + cloud cover.
@@ -37,13 +37,13 @@ public:
 
 private:
     void Run();
-    std::vector<std::string> stations_;
-    std::vector<Config::Airport> airports_;
-    double intervalSec_ = 600;
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    std::vector<Metar> data_;
+    std::vector<std::string> m_Stations;
+    std::vector<Config::Airport> m_Airports;
+    double m_IntervalSec = 600;
+    mutable std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    std::vector<Metar> m_Data;
 };
 }

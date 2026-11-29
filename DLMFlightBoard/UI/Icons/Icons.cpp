@@ -12,16 +12,16 @@ namespace {
 // Minimal SVG path reader: M L H V C S Q A Z (absolute and relative) plus "circle cx cy r".
 class PathReader {
 public:
-    PathReader(ID2D1GeometrySink* sink, bool filled) : sink_(sink), filled_(filled) {}
+    PathReader(ID2D1GeometrySink* sink, bool filled) : m_Sink(sink), m_Filled(filled) {}
 
     void Run(const char* d) {
-        cursor_ = d;
-        point_ = ctrl_ = start_ = {0, 0};  // each path string is its own <path>: a leading "m" is absolute
+        m_Cursor = d;
+        m_Point = m_Ctrl = m_Start = {0, 0};  // each path string is its own <path>: a leading "m" is absolute
         char cmd = 0;
         while (true) {
             Skip();
-            if (!*cursor_) break;
-            if (std::isalpha((unsigned char)*cursor_)) cmd = *cursor_++;
+            if (!*m_Cursor) break;
+            if (std::isalpha((unsigned char)*m_Cursor)) cmd = *m_Cursor++;
             else if (!cmd) break;
             bool rel = std::islower((unsigned char)cmd) != 0;
             switch (std::toupper((unsigned char)cmd)) {
@@ -32,15 +32,15 @@ public:
                     break;
                 }
                 case 'L': Line(Pt(rel)); break;
-                case 'H': Line({Num() + (rel ? point_.x : 0), point_.y}); break;
-                case 'V': Line({point_.x, Num() + (rel ? point_.y : 0)}); break;
+                case 'H': Line({Num() + (rel ? m_Point.x : 0), m_Point.y}); break;
+                case 'V': Line({m_Point.x, Num() + (rel ? m_Point.y : 0)}); break;
                 case 'C': {
                     D2D1_POINT_2F a = Pt(rel), b = Pt(rel), c = Pt(rel);
                     Curve(a, b, c);
                     break;
                 }
                 case 'S': {
-                    D2D1_POINT_2F a{2 * point_.x - ctrl_.x, 2 * point_.y - ctrl_.y};
+                    D2D1_POINT_2F a{2 * m_Point.x - m_Ctrl.x, 2 * m_Point.y - m_Ctrl.y};
                     D2D1_POINT_2F b = Pt(rel), c = Pt(rel);
                     Curve(a, b, c);
                     break;
@@ -48,9 +48,9 @@ public:
                 case 'Q': {
                     D2D1_POINT_2F a = Pt(rel), b = Pt(rel);
                     Open();
-                    sink_->AddQuadraticBezier({a, b});
-                    ctrl_ = a;
-                    point_ = b;
+                    m_Sink->AddQuadraticBezier({a, b});
+                    m_Ctrl = a;
+                    m_Point = b;
                     break;
                 }
                 case 'A': {
@@ -58,18 +58,18 @@ public:
                     bool large = Flag(), sweep = Flag();
                     D2D1_POINT_2F e = Pt(rel);
                     Open();
-                    sink_->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(rx, ry), rot,
+                    m_Sink->AddArc(D2D1::ArcSegment(e, D2D1::SizeF(rx, ry), rot,
                                                    sweep ? D2D1_SWEEP_DIRECTION_CLOCKWISE : D2D1_SWEEP_DIRECTION_COUNTER_CLOCKWISE,
                                                    large ? D2D1_ARC_SIZE_LARGE : D2D1_ARC_SIZE_SMALL));
-                    point_ = ctrl_ = e;
+                    m_Point = m_Ctrl = e;
                     break;
                 }
                 case 'Z':
-                    if (open_) {
-                        sink_->EndFigure(D2D1_FIGURE_END_CLOSED);
-                        open_ = false;
+                    if (m_Open) {
+                        m_Sink->EndFigure(D2D1_FIGURE_END_CLOSED);
+                        m_Open = false;
                     }
-                    point_ = ctrl_ = start_;
+                    m_Point = m_Ctrl = m_Start;
                     cmd = 0;
                     break;
                 default: return;
@@ -80,74 +80,74 @@ public:
 
     void Circle(float cx, float cy, float r) {
         End();
-        sink_->BeginFigure({cx + r, cy}, D2D1_FIGURE_BEGIN_HOLLOW);
-        sink_->AddArc(D2D1::ArcSegment({cx - r, cy}, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
-        sink_->AddArc(D2D1::ArcSegment({cx + r, cy}, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
-        sink_->EndFigure(D2D1_FIGURE_END_CLOSED);
+        m_Sink->BeginFigure({cx + r, cy}, D2D1_FIGURE_BEGIN_HOLLOW);
+        m_Sink->AddArc(D2D1::ArcSegment({cx - r, cy}, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+        m_Sink->AddArc(D2D1::ArcSegment({cx + r, cy}, D2D1::SizeF(r, r), 0, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
+        m_Sink->EndFigure(D2D1_FIGURE_END_CLOSED);
     }
 
     void End() {
-        if (open_) sink_->EndFigure(D2D1_FIGURE_END_OPEN);
-        open_ = false;
+        if (m_Open) m_Sink->EndFigure(D2D1_FIGURE_END_OPEN);
+        m_Open = false;
     }
 
 private:
     void Skip() {
-        while (*cursor_ && (std::isspace((unsigned char)*cursor_) || *cursor_ == ',')) ++cursor_;
+        while (*m_Cursor && (std::isspace((unsigned char)*m_Cursor) || *m_Cursor == ',')) ++m_Cursor;
     }
     float Num() {
         Skip();
         char* end = nullptr;
-        float v = std::strtof(cursor_, &end);
-        cursor_ = end ? end : cursor_ + 1;
+        float v = std::strtof(m_Cursor, &end);
+        m_Cursor = end ? end : m_Cursor + 1;
         return v;
     }
     bool Flag() {  // arc flags may be written without separators ("1 1" or "11")
         Skip();
-        bool v = *cursor_ == '1';
-        if (*cursor_) ++cursor_;
+        bool v = *m_Cursor == '1';
+        if (*m_Cursor) ++m_Cursor;
         return v;
     }
     D2D1_POINT_2F Pt(bool rel) {
         float x = Num(), y = Num();
-        return rel ? D2D1_POINT_2F{point_.x + x, point_.y + y} : D2D1_POINT_2F{x, y};
+        return rel ? D2D1_POINT_2F{m_Point.x + x, m_Point.y + y} : D2D1_POINT_2F{x, y};
     }
     void Begin(D2D1_POINT_2F q) {
         End();
-        sink_->BeginFigure(q, filled_ ? D2D1_FIGURE_BEGIN_FILLED : D2D1_FIGURE_BEGIN_HOLLOW);
-        open_ = true;
-        point_ = ctrl_ = start_ = q;
+        m_Sink->BeginFigure(q, m_Filled ? D2D1_FIGURE_BEGIN_FILLED : D2D1_FIGURE_BEGIN_HOLLOW);
+        m_Open = true;
+        m_Point = m_Ctrl = m_Start = q;
     }
     void Open() {
-        if (!open_) Begin(point_);
+        if (!m_Open) Begin(m_Point);
     }
     void Line(D2D1_POINT_2F q) {
         Open();
-        sink_->AddLine(q);
-        point_ = ctrl_ = q;
+        m_Sink->AddLine(q);
+        m_Point = m_Ctrl = q;
     }
     void Curve(D2D1_POINT_2F a, D2D1_POINT_2F b, D2D1_POINT_2F c) {
         Open();
-        sink_->AddBezier({a, b, c});
-        ctrl_ = b;
-        point_ = c;
+        m_Sink->AddBezier({a, b, c});
+        m_Ctrl = b;
+        m_Point = c;
     }
 
-    ID2D1GeometrySink* sink_;
-    const char* cursor_ = nullptr;
-    D2D1_POINT_2F point_{}, ctrl_{}, start_{};
-    bool open_ = false;
-    bool filled_ = false;
+    ID2D1GeometrySink* m_Sink;
+    const char* m_Cursor = nullptr;
+    D2D1_POINT_2F m_Point{}, m_Ctrl{}, m_Start{};
+    bool m_Open = false;
+    bool m_Filled = false;
 };
 
 struct Def {
-    std::vector<const char*> paths;
-    std::vector<D2D1_ELLIPSE> circles;
-    const char* fill = nullptr;  // closed shape to fill as well
+    std::vector<const char*> Paths;
+    std::vector<D2D1_ELLIPSE> Circles;
+    const char* Fill = nullptr;  // closed shape to fill as well
 };
 
 // The open-topped cloud the precipitation icons share.
-constexpr const char* kCloudTop = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242";
+constexpr const char* CloudTop = "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242";
 
 Def Make(Icon i) {
     switch (i) {
@@ -165,15 +165,15 @@ Def Make(Icon i) {
         case Icon::Overcast:
             return {{"M17.5 21H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z",
                      "M22 10a3 3 0 0 0-3-3h-2.207a5.502 5.502 0 0 0-10.702.5"}};
-        case Icon::Rain: return {{kCloudTop, "M16 14v6", "M8 14v6", "M12 16v6"}};
+        case Icon::Rain: return {{CloudTop, "M16 14v6", "M8 14v6", "M12 16v6"}};
         case Icon::Drizzle:
-            return {{kCloudTop, "M8 19v1", "M8 14v1", "M16 19v1", "M16 14v1", "M12 21v1", "M12 16v1"}};
+            return {{CloudTop, "M8 19v1", "M8 14v1", "M16 19v1", "M16 14v1", "M12 21v1", "M12 16v1"}};
         case Icon::Snow:
-            return {{kCloudTop, "M8 15h.01", "M8 19h.01", "M12 17h.01", "M12 21h.01", "M16 15h.01", "M16 19h.01"}};
+            return {{CloudTop, "M8 15h.01", "M8 19h.01", "M12 17h.01", "M12 21h.01", "M16 15h.01", "M16 19h.01"}};
         case Icon::Ice:
-            return {{kCloudTop, "M16 14v2", "M8 14v2", "M16 20h.01", "M8 20h.01", "M12 16v2", "M12 22h.01"}};
+            return {{CloudTop, "M16 14v2", "M8 14v2", "M16 20h.01", "M8 20h.01", "M12 16v2", "M12 22h.01"}};
         case Icon::Thunder: return {{"M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973", "m13 12-3 5h4l-3 5"}};
-        case Icon::Fog: return {{kCloudTop, "M16 17H7", "M17 21H9"}};
+        case Icon::Fog: return {{CloudTop, "M16 17H7", "M17 21H9"}};
         case Icon::Wind:
             return {{"M12.8 19.6A2 2 0 1 0 14 16H2", "M17.5 8a2.5 2.5 0 1 1 2 4H2", "M9.8 4.4A2 2 0 1 1 11 8H2"}};
         case Icon::WindArrow: return {{"M12 2 19 21 12 17 5 21 12 2Z"}, {}, "M12 2 19 21 12 17 5 21 12 2Z"};
@@ -212,16 +212,16 @@ ComPtr<ID2D1PathGeometry> Build(ID2D1Factory1* f, const std::vector<const char*>
 bool IconSet::Init(ID2D1Factory1* f) {
     for (int i = 0; i < (int)Icon::Count; ++i) {
         Def d = Make((Icon)i);
-        stroke_[i] = Build(f, d.paths, d.circles);
-        if (d.fill) fill_[i] = Build(f, {d.fill}, {}, true);
-        if (!stroke_[i]) return false;
+        m_Stroke[i] = Build(f, d.Paths, d.Circles);
+        if (d.Fill) m_Fill[i] = Build(f, {d.Fill}, {}, true);
+        if (!m_Stroke[i]) return false;
     }
     return true;
 }
 
 void IconSet::Reset() {
-    for (auto& g : stroke_) g.Reset();
-    for (auto& g : fill_) g.Reset();
+    for (auto& g : m_Stroke) g.Reset();
+    for (auto& g : m_Fill) g.Reset();
 }
 
 Icon WeatherIcon(const std::string& wx, const std::string& cover, bool day) {

@@ -27,20 +27,20 @@ public:
 
 private:
     struct Plan {
-        std::string hex, callsign, type;
-        Geo::LL from, to;
-        double fromElev = 0, toElev = 0;
-        double takeoff = 0, landing = 0;  // epochs, from the recording
-        double cruiseKt = 260, cruiseAlt = 15000;
+        std::string Hex, Callsign, Type;
+        Geo::LL From, To;
+        double FromElev = 0, ToElev = 0;
+        double Takeoff = 0, Landing = 0;  // epochs, from the recording
+        double CruiseKt = 260, CruiseAlt = 15000;
     };
     struct Kin {
-        bool airborne = false;
-        Geo::LL pos;
-        double alt = 0, gs = 0, track = 0, vs = 0;
+        bool Airborne = false;
+        Geo::LL Pos;
+        double Alt = 0, Gs = 0, Track = 0, Vs = 0;
     };
     Kin State(const Plan& p, double t) const;
     double FlightTime(const Plan& p) const;
-    std::vector<Plan> plans_;
-    Geo::LL home_;
+    std::vector<Plan> m_Plans;
+    Geo::LL m_Home;
 };
 }

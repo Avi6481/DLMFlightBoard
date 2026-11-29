@@ -18,51 +18,51 @@ namespace Core::Roads
 
 // One stretch of highway as the board shows it.
 struct RoadStatus {
-    std::wstring name;            // "Timmins – Sudbury"
-    std::wstring highways;        // "144" or "11 · 655"
-    int level = -1;               // -1 no report, 0 bare and dry, 1 bare and wet, 2 partly snow/ice, 3 snow/ice covered, 4 closed
-    std::wstring cond[2];         // worst condition, English / French ("Partly ice covered")
-    std::wstring where[2];        // the section it's on ("Gogama to Timmins")
-    bool poorVisibility = false;
-    bool drifting = false;
-    std::wstring incident[2];     // a collision or incident on it right now (511), if any
+    std::wstring Name;            // "Timmins – Sudbury"
+    std::wstring Highways;        // "144" or "11 · 655"
+    int Level = -1;               // -1 no report, 0 bare and dry, 1 bare and wet, 2 partly snow/ice, 3 snow/ice covered, 4 closed
+    std::wstring Cond[2];         // worst condition, English / French ("Partly ice covered")
+    std::wstring Where[2];        // the section it's on ("Gogama to Timmins")
+    bool PoorVisibility = false;
+    bool Drifting = false;
+    std::wstring Incident[2];     // a collision or incident on it right now (511), if any
     struct Section {
-        double km = 0, midLat = 0;
-        int level = -1;           // same scale as `level`
-        std::wstring where[2];    // "From Gogama to Timmins" / "De Gogama à Timmins"
+        double Km = 0, MidLat = 0;
+        int Level = -1;           // same scale as `level`
+        std::wstring Where[2];    // "From Gogama to Timmins" / "De Gogama à Timmins"
     };
-    std::vector<Section> sections;  // the 511 sections on the stretch, north to south
-    double km = 0;                  // length of highway inside the stretch, from 511's own geometry
+    std::vector<Section> Sections;  // the 511 sections on the stretch, north to south
+    double Km = 0;                  // length of highway inside the stretch, from 511's own geometry
 };
 
 // A highway camera snapshot (JPEG bytes; the scene decodes it).
 struct RoadCamera {
-    int viewId = 0;
-    int cameraId = 0;             // 511's camera (one camera has several views)
-    int sibling = 0;              // another view of the same camera, to spot 511's "not available" card
-    int route = 0;                // index into the routes
-    std::wstring location[2];     // "Highway 144 near Smoke Lake" / "Route 144 près du lac Smoke"
-    std::wstring direction[2];    // "Looking North" / "Vers le nord"
-    std::shared_ptr<const std::string> jpeg;
-    double fetched = 0;           // epoch the picture last changed (a frozen camera keeps getting older)
-    double polled = 0;            // epoch we last asked 511 for it (refresh order)
-    uint64_t hash = 0;            // of the last picture
-    bool checked = false;         // compared with its sibling view once
+    int ViewId = 0;
+    int CameraId = 0;             // 511's camera (one camera has several views)
+    int Sibling = 0;              // another view of the same camera, to spot 511's "not available" card
+    int Route = 0;                // index into the routes
+    std::wstring Location[2];     // "Highway 144 near Smoke Lake" / "Route 144 près du lac Smoke"
+    std::wstring Direction[2];    // "Looking North" / "Vers le nord"
+    std::shared_ptr<const std::string> Jpeg;
+    double Fetched = 0;           // epoch the picture last changed (a frozen camera keeps getting older)
+    double Polled = 0;            // epoch we last asked 511 for it (refresh order)
+    uint64_t Hash = 0;            // of the last picture
+    bool Checked = false;         // compared with its sibling view once
 };
 
 // A closure or incident happening now on one of the stretches (for the ticker).
 struct RoadAlert {
-    int route = 0;
-    bool closure = false;         // full closure (otherwise a collision / incident)
-    std::wstring text[2];         // "Hwy 69 · Sudbury – Barrie · Closed northbound near Nobel"
+    int Route = 0;
+    bool Closure = false;         // full closure (otherwise a collision / incident)
+    std::wstring Text[2];         // "Hwy 69 · Sudbury – Barrie · Closed northbound near Nobel"
 };
 
 struct RoadSnapshot {
-    std::vector<RoadStatus> routes;
-    std::vector<RoadAlert> alerts;    // active right now, worst first
-    std::vector<RoadCamera> cameras;  // only the ones with an image
-    double updated = 0;               // last good road-condition fetch
-    std::wstring error;
+    std::vector<RoadStatus> Routes;
+    std::vector<RoadAlert> Alerts;    // active right now, worst first
+    std::vector<RoadCamera> Cameras;  // only the ones with an image
+    double Updated = 0;               // last good road-condition fetch
+    std::wstring Error;
 };
 
 class RoadService {
@@ -80,19 +80,19 @@ private:
     void FetchImages(size_t max);
     void NextCamera(size_t slot);   // mutex_ held: this slot's camera is broken, move to the next one
     void PublishCameras();          // mutex_ held
-    Config::Settings cfg_;
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    RoadSnapshot data_;
+    Config::Settings m_Cfg;
+    mutable std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    RoadSnapshot m_Data;
     // Two camera slots per stretch. Each slot has a ranked list of views (the preferred camera
     // first, then the nearest others on the stretch); camList_ holds the view in use per slot.
-    std::vector<std::vector<RoadCamera>> slots_;
-    std::vector<size_t> slotPos_;
-    std::vector<RoadCamera> camList_;  // chosen views, images filled in as they arrive
-    std::unordered_set<uint64_t> placeholders_;  // pictures 511 serves for a camera that's down
-    std::unordered_set<int> badCameras_;         // down or frozen, until the list is refreshed
-    double camListAt_ = 0;
+    std::vector<std::vector<RoadCamera>> m_Slots;
+    std::vector<size_t> m_SlotPos;
+    std::vector<RoadCamera> m_CamList;  // chosen views, images filled in as they arrive
+    std::unordered_set<uint64_t> m_Placeholders;  // pictures 511 serves for a camera that's down
+    std::unordered_set<int> m_BadCameras;         // down or frozen, until the list is refreshed
+    double m_CamListAt = 0;
 };
 }

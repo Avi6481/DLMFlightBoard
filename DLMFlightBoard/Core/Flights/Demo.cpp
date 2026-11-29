@@ -6,11 +6,11 @@ namespace Core::Flights
 {
 
 namespace {
-constexpr double kStep = 5.0;  // integration step, seconds
+constexpr double StepSec = 5.0;  // integration step, seconds
 
 // What the live feed can't see around the strip (measured on real PAG approaches, Nov 2026).
-constexpr double kGapNm = 25.0;
-constexpr double kGapFt = 11000.0;
+constexpr double GapNm = 25.0;
+constexpr double GapFt = 11000.0;
 
 double Smooth(double x) {
     x = std::clamp(x, 0.0, 1.0);
@@ -26,14 +26,14 @@ double SpeedAt(double dO, double dD, double cruise) {
 // recorded wheels-up and landing, local time. Airframes follow the rotation (the aircraft that
 // lands as PAG 4330 leaves as PAG 4331, and so on); hex codes are stand-ins.
 struct Recorded {
-    const char* callsign;
-    const char* from;
-    const char* to;
-    int off, on;      // minutes after midnight
-    double cruiseAlt;
-    const char* hex;
+    const char* Callsign;
+    const char* From;
+    const char* To;
+    int Off, On;      // minutes after midnight
+    double CruiseAlt;
+    const char* Hex;
 };
-const Recorded kDay[] = {
+const Recorded RecordedLegs[] = {
     {"PAG4101", "CDT9", "CYTS", 7 * 60 + 24, 8 * 60 + 1, 14000, "c0a401"},
     {"PAG4330", "CYYB", "CDT9", 9 * 60 + 25, 10 * 60 + 23, 19000, "c0a433"},
     {"PAG4120", "CYTS", "CDT9", 14 * 60 + 31, 15 * 60 + 3, 15000, "c0a412"},
@@ -46,107 +46,107 @@ const Recorded kDay[] = {
 
 LocalDate DemoWorld::ReplayDay() {
     LocalDate d;
-    d.year = 2026;
-    d.month = 11;
-    d.day = 12;
-    d.wday = 4;  // Thursday
+    d.Year = 2026;
+    d.Month = 11;
+    d.Day = 12;
+    d.Wday = 4;  // Thursday
     return d;
 }
 
 int DemoWorld::DefaultStartMinutes() { return 14 * 60 + 40; }
 
 double DemoWorld::FlightTime(const Plan& p) const {
-    double total = Geo::DistNm(p.from, p.to), s = 0, t = 0;
+    double total = Geo::DistNm(p.From, p.To), s = 0, t = 0;
     while (s < total && t < 6 * 3600) {
-        s += SpeedAt(s, total - s, p.cruiseKt) * kStep / 3600.0;
-        t += kStep;
+        s += SpeedAt(s, total - s, p.CruiseKt) * StepSec / 3600.0;
+        t += StepSec;
     }
     return t;
 }
 
 DemoWorld::Kin DemoWorld::State(const Plan& p, double now) const {
     Kin k;
-    double t = now - p.takeoff;
-    if (t < 0 || now >= p.landing) return k;
-    double total = Geo::DistNm(p.from, p.to);
+    double t = now - p.Takeoff;
+    if (t < 0 || now >= p.Landing) return k;
+    double total = Geo::DistNm(p.From, p.To);
     double s = 0, tt = 0;
-    while (tt + kStep <= t && s < total) {
-        s += SpeedAt(s, total - s, p.cruiseKt) * kStep / 3600.0;
-        tt += kStep;
+    while (tt + StepSec <= t && s < total) {
+        s += SpeedAt(s, total - s, p.CruiseKt) * StepSec / 3600.0;
+        tt += StepSec;
     }
-    if (s < total) s += SpeedAt(s, total - s, p.cruiseKt) * (t - tt) / 3600.0;
+    if (s < total) s += SpeedAt(s, total - s, p.CruiseKt) * (t - tt) / 3600.0;
     if (s >= total) return k;
     double dO = s, dD = total - s;
-    k.airborne = true;
-    k.pos = Geo::Intermediate(p.from, p.to, s / total);
-    k.gs = SpeedAt(dO, dD, p.cruiseKt);
-    k.track = Geo::BearingDeg(k.pos, p.to);
-    double climb = p.fromElev + 600 * dO, desc = p.toElev + 320 * dD;
-    k.alt = std::min({p.cruiseAlt, climb, desc});
-    k.vs = climb < p.cruiseAlt && climb <= desc ? 1500 : (desc < p.cruiseAlt && desc < climb ? -1000 : 0);
+    k.Airborne = true;
+    k.Pos = Geo::Intermediate(p.From, p.To, s / total);
+    k.Gs = SpeedAt(dO, dD, p.CruiseKt);
+    k.Track = Geo::BearingDeg(k.Pos, p.To);
+    double climb = p.FromElev + 600 * dO, desc = p.ToElev + 320 * dD;
+    k.Alt = std::min({p.CruiseAlt, climb, desc});
+    k.Vs = climb < p.CruiseAlt && climb <= desc ? 1500 : (desc < p.CruiseAlt && desc < climb ? -1000 : 0);
     return k;
 }
 
 void DemoWorld::Build(const Config::Settings& s) {
-    plans_.clear();
+    m_Plans.clear();
     const Config::Airport* home = s.Home();
     if (!home) return;
-    home_ = home->ll();
+    m_Home = home->Ll();
     LocalDate day = ReplayDay();
-    for (const auto& r : kDay) {
-        const Config::Airport* from = s.FindAirport(r.from);
-        const Config::Airport* to = s.FindAirport(r.to);
+    for (const auto& r : RecordedLegs) {
+        const Config::Airport* from = s.FindAirport(r.From);
+        const Config::Airport* to = s.FindAirport(r.To);
         if (!from || !to) continue;
         Plan p;
-        p.hex = r.hex;
-        p.callsign = r.callsign;
-        p.type = "DH8C";
-        p.from = from->ll();
-        p.to = to->ll();
-        p.fromElev = from->elevFt;
-        p.toElev = to->elevFt;
-        p.cruiseAlt = r.cruiseAlt;
-        p.takeoff = LocalEpoch(day, r.off);
-        p.landing = LocalEpoch(day, r.on);
+        p.Hex = r.Hex;
+        p.Callsign = r.Callsign;
+        p.Type = "DH8C";
+        p.From = from->Ll();
+        p.To = to->Ll();
+        p.FromElev = from->ElevFt;
+        p.ToElev = to->ElevFt;
+        p.CruiseAlt = r.CruiseAlt;
+        p.Takeoff = LocalEpoch(day, r.Off);
+        p.Landing = LocalEpoch(day, r.On);
         // Pick the cruise speed that makes the simulated flight take exactly the recorded time.
-        double want = p.landing - p.takeoff, lo = 140, hi = 420;
+        double want = p.Landing - p.Takeoff, lo = 140, hi = 420;
         for (int i = 0; i < 30; ++i) {
-            p.cruiseKt = (lo + hi) / 2;
-            (FlightTime(p) > want ? lo : hi) = p.cruiseKt;
+            p.CruiseKt = (lo + hi) / 2;
+            (FlightTime(p) > want ? lo : hi) = p.CruiseKt;
         }
-        plans_.push_back(p);
+        m_Plans.push_back(p);
     }
 }
 
 double DemoWorld::FirstTakeoff() const {
     double t = 0;
-    for (const auto& p : plans_)
-        if (t == 0 || p.takeoff < t) t = p.takeoff;
+    for (const auto& p : m_Plans)
+        if (t == 0 || p.Takeoff < t) t = p.Takeoff;
     return t;
 }
 
 std::vector<Aircraft> DemoWorld::Sample(double now) const {
     std::vector<Aircraft> out;
-    for (const auto& p : plans_) {
+    for (const auto& p : m_Plans) {
         Kin k = State(p, now);
-        if (!k.airborne) continue;  // the feed never sees these Dash 8s on the ground
-        if (Geo::DistNm(k.pos, home_) < kGapNm && k.alt < kGapFt) continue;  // coverage gap at the mine
+        if (!k.Airborne) continue;  // the feed never sees these Dash 8s on the ground
+        if (Geo::DistNm(k.Pos, m_Home) < GapNm && k.Alt < GapFt) continue;  // coverage gap at the mine
         Aircraft a;
-        a.hex = p.hex;
-        a.callsign = p.callsign;
-        a.type = p.type;
-        a.lat = k.pos.lat;
-        a.lon = k.pos.lon;
-        a.hasPos = true;
-        a.posTime = now;
-        a.lastSeen = now;
-        a.altFt = k.alt;
-        a.hasAlt = true;
-        a.gs = k.gs;
-        a.hasGs = true;
-        a.track = k.track;
-        a.hasTrack = true;
-        a.vsFpm = k.vs;
+        a.Hex = p.Hex;
+        a.Callsign = p.Callsign;
+        a.Type = p.Type;
+        a.Lat = k.Pos.Lat;
+        a.Lon = k.Pos.Lon;
+        a.HasPos = true;
+        a.PosTime = now;
+        a.LastSeen = now;
+        a.AltFt = k.Alt;
+        a.HasAlt = true;
+        a.Gs = k.Gs;
+        a.HasGs = true;
+        a.Track = k.Track;
+        a.HasTrack = true;
+        a.VsFpm = k.Vs;
         out.push_back(a);
     }
     return out;

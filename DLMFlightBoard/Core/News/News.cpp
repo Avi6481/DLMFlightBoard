@@ -94,44 +94,44 @@ std::vector<std::wstring> RssTitles(const std::string& xml, size_t max) {
 
 void NewsService::Start(const Config::Settings& s) {
     Stop();
-    cfg_ = s;
+    m_Cfg = s;
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = false;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = false;
     }
-    if (!s.tickerEnabled || !s.tickerNews) return;
-    thread_ = std::thread(&NewsService::Run, this);
+    if (!s.TickerEnabled || !s.TickerNews) return;
+    m_Thread = std::thread(&NewsService::Run, this);
 }
 
 void NewsService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = true;
     }
-    cv_.notify_all();
-    if (thread_.joinable()) thread_.join();
+    m_Cv.notify_all();
+    if (m_Thread.joinable()) m_Thread.join();
 }
 
 NewsSnapshot NewsService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return data_;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    return m_Data;
 }
 
 bool NewsService::FetchOnce(const Config::Settings& s) {
-    if (!s.tickerEnabled || !s.tickerNews) return false;
+    if (!s.TickerEnabled || !s.TickerNews) return false;
     bool any = false;
     for (int l = 0; l < 2; ++l) {
-        if (s.newsUrl[l].empty()) continue;
-        Network::HttpResult r = Network::HttpGet(s.newsUrl[l], {{L"User-Agent", L"DLMFlightBoard/1.0"}}, 30000);
-        if (!r.ok) {
-            Log(L"news (%s): %s", l ? L"fr" : L"en", r.error.c_str());
+        if (s.NewsUrl[l].empty()) continue;
+        Network::HttpResult r = Network::HttpGet(s.NewsUrl[l], {{L"User-Agent", L"DLMFlightBoard/1.0"}}, 30000);
+        if (!r.Ok) {
+            Log(L"news (%s): %s", l ? L"fr" : L"en", r.Error.c_str());
             continue;
         }
-        auto titles = RssTitles(r.body, 12);
+        auto titles = RssTitles(r.Body, 12);
         if (titles.empty()) continue;
-        std::lock_guard<std::mutex> lock(mutex_);
-        data_.headlines[l] = std::move(titles);
-        data_.updated = AppClock::RealNow();
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Data.Headlines[l] = std::move(titles);
+        m_Data.Updated = AppClock::RealNow();
         any = true;
     }
     return any;
@@ -139,9 +139,9 @@ bool NewsService::FetchOnce(const Config::Settings& s) {
 
 void NewsService::Run() {
     for (;;) {
-        bool ok = FetchOnce(cfg_);
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (cv_.wait_for(lock, std::chrono::minutes(ok ? 15 : 5), [this] { return stop_; })) return;
+        bool ok = FetchOnce(m_Cfg);
+        std::unique_lock<std::mutex> lock(m_Mutex);
+        if (m_Cv.wait_for(lock, std::chrono::minutes(ok ? 15 : 5), [this] { return m_Stop; })) return;
     }
 }
 }

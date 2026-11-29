@@ -26,7 +26,7 @@ namespace {
 
 std::string AirportCode(const Json::Value& a) {
     for (const char* k : {"code_icao", "code_lid", "code", "code_iata"}) {
-        std::string c = a[k].str();
+        std::string c = a[k].Str();
         if (!c.empty()) return ToUpperAscii(c);
     }
     return {};
@@ -34,7 +34,7 @@ std::string AirportCode(const Json::Value& a) {
 
 double FirstTime(const Json::Value& f, std::initializer_list<const char*> keys) {
     for (const char* k : keys) {
-        double t = ParseIsoUtc(f[k].str());
+        double t = ParseIsoUtc(f[k].Str());
         if (t > 0) return t;
     }
     return 0;
@@ -60,36 +60,36 @@ bool ParseAeroApiFlights(const std::string& body, std::vector<ProviderFlight>& o
     // Later lists win: actual arrivals/departures carry more than the scheduled lists.
     for (const char* list : {"scheduled_arrivals", "scheduled_departures", "arrivals", "departures", "flights"}) {
         const auto& arr = root[list];
-        if (!arr.isArray()) continue;
+        if (!arr.IsArray()) continue;
         sawList = true;
-        for (const auto& f : arr.arr) {
+        for (const auto& f : arr.Arr) {
             ProviderFlight p;
-            p.id = f["fa_flight_id"].str();
-            p.ident = ToUpperAscii(f["ident"].str());
-            p.callsign = ToUpperAscii(f["atc_ident"].str());
-            if (p.callsign.empty()) p.callsign = ToUpperAscii(f["ident_icao"].str());
-            if (p.callsign.empty()) p.callsign = p.ident;
-            p.registration = ToUpperAscii(f["registration"].str());
-            p.aircraftType = ToUpperAscii(f["aircraft_type"].str());
-            p.origin = AirportCode(f["origin"]);
-            p.destination = AirportCode(f["destination"]);
-            p.originCity = Widen(ToUpperAscii(f["origin"]["city"].str()));
-            p.destinationCity = Widen(ToUpperAscii(f["destination"]["city"].str()));
-            p.schedOut = FirstTime(f, {"scheduled_out", "scheduled_off"});
-            p.estOut = FirstTime(f, {"estimated_out", "estimated_off"});
-            p.actOut = FirstTime(f, {"actual_off", "actual_out"});
-            p.schedIn = FirstTime(f, {"scheduled_in", "scheduled_on"});
-            p.estIn = FirstTime(f, {"estimated_in", "estimated_on"});
-            p.actIn = FirstTime(f, {"actual_on", "actual_in"});
-            p.cancelled = f["cancelled"].boolean(false);
-            p.diverted = f["diverted"].boolean(false);
-            p.progress = f["progress_percent"].isNumber() ? (int)f["progress_percent"].n : -1;
-            p.status = f["status"].str();
-            if (p.id.empty() || p.origin.empty() || p.destination.empty()) continue;
-            if (p.schedOut <= 0 && p.schedIn <= 0) continue;
-            auto it = index.find(p.id);
+            p.Id = f["fa_flight_id"].Str();
+            p.Ident = ToUpperAscii(f["ident"].Str());
+            p.Callsign = ToUpperAscii(f["atc_ident"].Str());
+            if (p.Callsign.empty()) p.Callsign = ToUpperAscii(f["ident_icao"].Str());
+            if (p.Callsign.empty()) p.Callsign = p.Ident;
+            p.Registration = ToUpperAscii(f["registration"].Str());
+            p.AircraftType = ToUpperAscii(f["aircraft_type"].Str());
+            p.Origin = AirportCode(f["origin"]);
+            p.Destination = AirportCode(f["destination"]);
+            p.OriginCity = Widen(ToUpperAscii(f["origin"]["city"].Str()));
+            p.DestinationCity = Widen(ToUpperAscii(f["destination"]["city"].Str()));
+            p.SchedOut = FirstTime(f, {"scheduled_out", "scheduled_off"});
+            p.EstOut = FirstTime(f, {"estimated_out", "estimated_off"});
+            p.ActOut = FirstTime(f, {"actual_off", "actual_out"});
+            p.SchedIn = FirstTime(f, {"scheduled_in", "scheduled_on"});
+            p.EstIn = FirstTime(f, {"estimated_in", "estimated_on"});
+            p.ActIn = FirstTime(f, {"actual_on", "actual_in"});
+            p.Cancelled = f["cancelled"].Boolean(false);
+            p.Diverted = f["diverted"].Boolean(false);
+            p.Progress = f["progress_percent"].IsNumber() ? (int)f["progress_percent"].N : -1;
+            p.Status = f["status"].Str();
+            if (p.Id.empty() || p.Origin.empty() || p.Destination.empty()) continue;
+            if (p.SchedOut <= 0 && p.SchedIn <= 0) continue;
+            auto it = index.find(p.Id);
             if (it == index.end()) {
-                index[p.id] = out.size();
+                index[p.Id] = out.size();
                 out.push_back(std::move(p));
             } else {
                 out[it->second] = std::move(p);
@@ -104,35 +104,35 @@ bool ParseAeroApiFlights(const std::string& body, std::vector<ProviderFlight>& o
 
 void AeroApiPoller::Start(const Config::Settings& s) {
     Stop();
-    cfg_ = s;
+    m_Cfg = s;
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = false;
-        health_.enabled = s.aeroapi.enabled;
-        health_.budget = s.aeroapi.maxCallsPerDay;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = false;
+        m_Health.Enabled = s.Aeroapi.Enabled;
+        m_Health.Budget = s.Aeroapi.MaxCallsPerDay;
     }
-    if (!s.aeroapi.enabled) return;
+    if (!s.Aeroapi.Enabled) return;
     // Remember today's call count across restarts so the daily budget holds.
     std::string text;
     if (ReadFileUtf8(ExeDir() + L"logs\\aeroapi-usage.txt", text)) {
         int day = 0, count = 0;
         double last = 0;
         if (sscanf_s(text.c_str(), "%d %d %lf", &day, &count, &last) >= 2 && day == LocalDateOf(AppClock::RealNow()).Key()) {
-            usageDay_ = day;
-            health_.callsToday = count;
-            lastCall_ = last;
+            m_UsageDay = day;
+            m_Health.CallsToday = count;
+            m_LastCall = last;
         }
     }
-    thread_ = std::thread(&AeroApiPoller::Run, this);
+    m_Thread = std::thread(&AeroApiPoller::Run, this);
 }
 
 void AeroApiPoller::Stop() {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = true;
     }
-    cv_.notify_all();
-    if (thread_.joinable()) thread_.join();
+    m_Cv.notify_all();
+    if (m_Thread.joinable()) m_Thread.join();
 }
 
 bool AeroApiPoller::LoadFile(const std::wstring& path, std::wstring& err) {
@@ -147,25 +147,25 @@ bool AeroApiPoller::LoadFile(const std::wstring& path, std::wstring& err) {
         err = Widen(perr);
         return false;
     }
-    std::lock_guard<std::mutex> lock(mutex_);
-    data_ = std::move(list);
-    ++version_;
-    health_.enabled = true;
-    health_.lastOk = AppClock::Now();
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Data = std::move(list);
+    ++m_Version;
+    m_Health.Enabled = true;
+    m_Health.LastOk = AppClock::Now();
     return true;
 }
 
 bool AeroApiPoller::Take(uint64_t& version, std::vector<ProviderFlight>& out) const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (version_ == version) return false;
-    version = version_;
-    out = data_;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    if (m_Version == version) return false;
+    version = m_Version;
+    out = m_Data;
     return true;
 }
 
 AeroApiHealth AeroApiPoller::Health() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return health_;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    return m_Health;
 }
 
 void AeroApiPoller::SaveUsage() {
@@ -173,65 +173,65 @@ void AeroApiPoller::SaveUsage() {
     CreateDirectoryW(dir.c_str(), nullptr);
     FILE* f = nullptr;
     if (_wfopen_s(&f, (dir + L"\\aeroapi-usage.txt").c_str(), L"w") == 0 && f) {
-        fprintf(f, "%d %d %.0f\n", usageDay_, health_.callsToday, lastCall_);
+        fprintf(f, "%d %d %.0f\n", m_UsageDay, m_Health.CallsToday, m_LastCall);
         fclose(f);
     }
 }
 
 bool AeroApiPoller::FetchOnce() {
     double now = AppClock::RealNow();
-    std::wstring url = L"https://aeroapi.flightaware.com/aeroapi/airports/" + Widen(cfg_.home) +
+    std::wstring url = L"https://aeroapi.flightaware.com/aeroapi/airports/" + Widen(m_Cfg.HomeCode) +
                        L"/flights?start=" + Widen(IsoUtc(now - 8 * 3600)) + L"&end=" + Widen(IsoUtc(now + 20 * 3600));
-    Network::HttpResult r = Network::HttpGet(url, {{L"x-apikey", cfg_.aeroapi.apiKey}}, 20000);
+    Network::HttpResult r = Network::HttpGet(url, {{L"x-apikey", m_Cfg.Aeroapi.ApiKey}}, 20000);
     std::vector<ProviderFlight> list;
     std::string perr;
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (!r.ok) {
-        health_.error = r.status == 401 || r.status == 403 ? L"AeroAPI key rejected" : L"AeroAPI " + r.error;
-        Log(L"%s", health_.error.c_str());
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    if (!r.Ok) {
+        m_Health.Error = r.Status == 401 || r.Status == 403 ? L"AeroAPI key rejected" : L"AeroAPI " + r.Error;
+        Log(L"%s", m_Health.Error.c_str());
         return false;
     }
-    if (!ParseAeroApiFlights(r.body, list, &perr)) {
-        health_.error = L"AeroAPI bad data: " + Widen(perr);
+    if (!ParseAeroApiFlights(r.Body, list, &perr)) {
+        m_Health.Error = L"AeroAPI bad data: " + Widen(perr);
         return false;
     }
-    data_ = std::move(list);
-    ++version_;
-    health_.lastOk = now;
-    health_.error.clear();
-    Log(L"AeroAPI: %zu flights for %S (call %d of %d today)", data_.size(), cfg_.home.c_str(), health_.callsToday,
-        health_.budget);
+    m_Data = std::move(list);
+    ++m_Version;
+    m_Health.LastOk = now;
+    m_Health.Error.clear();
+    Log(L"AeroAPI: %zu flights for %S (call %d of %d today)", m_Data.size(), m_Cfg.HomeCode.c_str(), m_Health.CallsToday,
+        m_Health.Budget);
     return true;
 }
 
 void AeroApiPoller::Run() {
-    const Config::AeroApiConfig& c = cfg_.aeroapi;
-    double interval = (c.activeEndMin - c.activeStartMin) * 60.0 / std::max(1, c.maxCallsPerDay);
+    const Config::AeroApiConfig& c = m_Cfg.Aeroapi;
+    double interval = (c.ActiveEndMin - c.ActiveStartMin) * 60.0 / std::max(1, c.MaxCallsPerDay);
     for (;;) {
         double now = AppClock::RealNow();
         LocalDate d = LocalDateOf(now);
         int minutes = (int)((now - LocalEpoch(d, 0)) / 60.0);
         bool callNow = false;
         {
-            std::lock_guard<std::mutex> lock(mutex_);
-            if (usageDay_ != d.Key()) {
-                usageDay_ = d.Key();
-                health_.callsToday = 0;
+            std::lock_guard<std::mutex> lock(m_Mutex);
+            if (m_UsageDay != d.Key()) {
+                m_UsageDay = d.Key();
+                m_Health.CallsToday = 0;
             }
-            bool active = minutes >= c.activeStartMin && minutes < c.activeEndMin;
-            if (active && health_.callsToday < c.maxCallsPerDay && now - lastCall_ >= interval - 1) {
+            bool active = minutes >= c.ActiveStartMin && minutes < c.ActiveEndMin;
+            if (active && m_Health.CallsToday < c.MaxCallsPerDay && now - m_LastCall >= interval - 1) {
                 callNow = true;
-                ++health_.callsToday;
-                lastCall_ = now;
+                ++m_Health.CallsToday;
+                m_LastCall = now;
             }
         }
         if (callNow) {
             FetchOnce();
-            std::lock_guard<std::mutex> lock(mutex_);
+            std::lock_guard<std::mutex> lock(m_Mutex);
             SaveUsage();
         }
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (cv_.wait_for(lock, std::chrono::seconds(30), [this] { return stop_; })) return;
+        std::unique_lock<std::mutex> lock(m_Mutex);
+        if (m_Cv.wait_for(lock, std::chrono::seconds(30), [this] { return m_Stop; })) return;
     }
 }
 }

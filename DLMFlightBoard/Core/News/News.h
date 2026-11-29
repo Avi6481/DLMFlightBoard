@@ -13,8 +13,8 @@ namespace Core::News
 {
 
 struct NewsSnapshot {
-    std::vector<std::wstring> headlines[2];  // English, French; newest first
-    double updated = 0;
+    std::vector<std::wstring> Headlines[2];  // English, French; newest first
+    double Updated = 0;
 };
 
 class NewsService {
@@ -27,12 +27,12 @@ public:
 
 private:
     void Run();
-    Config::Settings cfg_;
-    mutable std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
-    std::thread thread_;
-    NewsSnapshot data_;
+    Config::Settings m_Cfg;
+    mutable std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
+    std::thread m_Thread;
+    NewsSnapshot m_Data;
 };
 
 // RSS <item><title> texts, CDATA and entities resolved (UTF-8 in, UTF-16 out).

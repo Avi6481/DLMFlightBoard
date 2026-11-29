@@ -14,13 +14,13 @@ inline bool Fr() { return Current() == Language::Fr; }
 // Builds something in one language, then puts the previous one back.
 class Scope {
 public:
-    explicit Scope(Language l) : prev_(Current()) { Set(l); }
-    ~Scope() { Set(prev_); }
+    explicit Scope(Language l) : m_Prev(Current()) { Set(l); }
+    ~Scope() { Set(m_Prev); }
     Scope(const Scope&) = delete;
     Scope& operator=(const Scope&) = delete;
 
 private:
-    Language prev_;
+    Language m_Prev;
 };
 
 const wchar_t* Day(int wday);       // MONDAY / LUNDI (0 = Sunday)

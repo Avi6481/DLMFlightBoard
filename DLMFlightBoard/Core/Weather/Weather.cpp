@@ -16,7 +16,7 @@ std::wstring DescribeWeather(const std::string& wx, const std::string& cover, bo
         else if (g[0] == '+') { intensity = 1; g = g.substr(1); }
         if (g.rfind("VC", 0) == 0) g = g.substr(2);
         // French adjectives follow the noun and agree with it: f = feminine, p = plural.
-        struct { const char* code; const wchar_t* en; const wchar_t* fr; const char* agree; } table[] = {
+        struct { const char* Code; const wchar_t* En; const wchar_t* Fr; const char* Agree; } table[] = {
             {"TSRA", L"THUNDERSTORM", L"ORAGE", "m"}, {"TS", L"THUNDERSTORM", L"ORAGE", "m"},
             {"FZRA", L"FREEZING RAIN", L"PLUIE VERGLAÇANTE", "f"}, {"FZDZ", L"FREEZING DRIZZLE", L"BRUINE VERGLAÇANTE", "f"},
             {"FZFG", L"FREEZING FOG", L"BROUILLARD GIVRANT", "m"}, {"BLSN", L"BLOWING SNOW", L"POUDRERIE", "f"},
@@ -31,17 +31,17 @@ std::wstring DescribeWeather(const std::string& wx, const std::string& cover, bo
             {"SH", L"SHOWERS", L"AVERSES", "fp"},
         };
         for (const auto& t : table)
-            if (g.rfind(t.code, 0) == 0) {
+            if (g.rfind(t.Code, 0) == 0) {
                 // "LIGHT MIST" reads oddly; intensity only applies to precipitation.
                 bool precip = g != "BR" && g != "FG" && g != "HZ" && g != "FU" && g.rfind("FZFG", 0) != 0;
                 if (!precip) intensity = 0;
-                if (!fr) return std::wstring(intensity < 0 ? L"LIGHT " : intensity > 0 ? L"HEAVY " : L"") + t.en;
-                std::string a = t.agree;
+                if (!fr) return std::wstring(intensity < 0 ? L"LIGHT " : intensity > 0 ? L"HEAVY " : L"") + t.En;
+                std::string a = t.Agree;
                 bool f = a[0] == 'f', p = a.size() > 1;
                 std::wstring adj = intensity < 0 ? (p ? L" FAIBLES" : L" FAIBLE")
                                    : intensity > 0 ? (f ? (p ? L" FORTES" : L" FORTE") : (p ? L" FORTS" : L" FORT"))
                                                    : L"";
-                return t.fr + adj;
+                return t.Fr + adj;
             }
     }
     if (cover == "CLR" || cover == "SKC" || cover == "CAVOK" || cover == "NSC") return fr ? L"DÉGAGÉ" : L"CLEAR";
@@ -70,79 +70,79 @@ static std::wstring PlaceFromName(const std::string& name) {
 
 void WeatherService::Start(const Config::Settings& s) {
     Stop();
-    stations_ = s.weatherStations;
-    airports_ = s.airports;
-    intervalSec_ = s.weatherIntervalMin * 60;
+    m_Stations = s.WeatherStations;
+    m_Airports = s.Airports;
+    m_IntervalSec = s.WeatherIntervalMin * 60;
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = false;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = false;
     }
-    if (!s.weatherEnabled || stations_.empty()) return;
-    thread_ = std::thread(&WeatherService::Run, this);
+    if (!s.WeatherEnabled || m_Stations.empty()) return;
+    m_Thread = std::thread(&WeatherService::Run, this);
 }
 
 void WeatherService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = true;
     }
-    cv_.notify_all();
-    if (thread_.joinable()) thread_.join();
+    m_Cv.notify_all();
+    if (m_Thread.joinable()) m_Thread.join();
 }
 
 void WeatherService::SetStatic(const std::vector<Metar>& m) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    data_ = m;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Data = m;
 }
 
 std::vector<Metar> WeatherService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return data_;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    return m_Data;
 }
 
 bool WeatherService::FetchOnce(const Config::Settings& s) {
-    if (stations_.empty()) {
-        stations_ = s.weatherStations;
-        airports_ = s.airports;
+    if (m_Stations.empty()) {
+        m_Stations = s.WeatherStations;
+        m_Airports = s.Airports;
     }
     std::wstring ids;
-    for (const auto& st : stations_) ids += (ids.empty() ? L"" : L",") + Widen(st);
+    for (const auto& st : m_Stations) ids += (ids.empty() ? L"" : L",") + Widen(st);
     std::wstring url = L"https://aviationweather.gov/api/data/metar?format=json&ids=" + ids;
     Network::HttpResult r = Network::HttpGet(url, {}, 20000);
-    if (r.ok) {
+    if (r.Ok) {
         Json::Value root;
         std::string err;
-        if (Json::Parse(r.body, root, &err) && root.isArray()) {
+        if (Json::Parse(r.Body, root, &err) && root.IsArray()) {
             std::vector<Metar> list;
-            for (const auto& st : stations_) {
-                for (const auto& v : root.arr) {
-                    if (ToUpperAscii(v["icaoId"].str()) != st) continue;
+            for (const auto& st : m_Stations) {
+                for (const auto& v : root.Arr) {
+                    if (ToUpperAscii(v["icaoId"].Str()) != st) continue;
                     Metar m;
-                    m.station = st;
-                    m.place = PlaceFromName(v["name"].str(st));
-                    for (const auto& a : airports_)
-                        if (a.code == st) m.place = a.city;
-                    if (v["temp"].isNumber()) m.tempC = v["temp"].n;
-                    m.condition = DescribeWeather(v["wxString"].str(), v["cover"].str());
-                    m.conditionFr = DescribeWeather(v["wxString"].str(), v["cover"].str(), true);
-                    m.wx = v["wxString"].str();
-                    m.cover = v["cover"].str();
-                    m.visSm = v["visib"].num(-1);
-                    m.windDir = (int)v["wdir"].num(-1);
-                    m.windKt = (int)v["wspd"].num(-1);
-                    m.gustKt = (int)v["wgst"].num(-1);
-                    m.fltCat = v["fltCat"].str();
-                    m.obsTime = v["obsTime"].num(0);
+                    m.Station = st;
+                    m.Place = PlaceFromName(v["name"].Str(st));
+                    for (const auto& a : m_Airports)
+                        if (a.Code == st) m.Place = a.City;
+                    if (v["temp"].IsNumber()) m.TempC = v["temp"].N;
+                    m.Condition = DescribeWeather(v["wxString"].Str(), v["cover"].Str());
+                    m.ConditionFr = DescribeWeather(v["wxString"].Str(), v["cover"].Str(), true);
+                    m.Wx = v["wxString"].Str();
+                    m.Cover = v["cover"].Str();
+                    m.VisSm = v["visib"].Num(-1);
+                    m.WindDir = (int)v["wdir"].Num(-1);
+                    m.WindKt = (int)v["wspd"].Num(-1);
+                    m.GustKt = (int)v["wgst"].Num(-1);
+                    m.FltCat = v["fltCat"].Str();
+                    m.ObsTime = v["obsTime"].Num(0);
                     list.push_back(m);
                     break;
                 }
             }
-            std::lock_guard<std::mutex> lock(mutex_);
-            data_ = list;
+            std::lock_guard<std::mutex> lock(m_Mutex);
+            m_Data = list;
             return true;
         }
     }
-    Log(L"weather update failed: %s", r.error.empty() ? L"bad data" : r.error.c_str());
+    Log(L"weather update failed: %s", r.Error.empty() ? L"bad data" : r.Error.c_str());
     return false;
 }
 
@@ -150,9 +150,9 @@ void WeatherService::Run() {
     Config::Settings dummy;
     for (;;) {
         bool ok = FetchOnce(dummy);
-        std::unique_lock<std::mutex> lock(mutex_);
-        double wait = ok ? intervalSec_ : 120;
-        if (cv_.wait_for(lock, std::chrono::milliseconds((long long)(wait * 1000)), [this] { return stop_; })) return;
+        std::unique_lock<std::mutex> lock(m_Mutex);
+        double wait = ok ? m_IntervalSec : 120;
+        if (m_Cv.wait_for(lock, std::chrono::milliseconds((long long)(wait * 1000)), [this] { return m_Stop; })) return;
     }
 }
 }

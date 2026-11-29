@@ -27,69 +27,69 @@
 namespace {
 
 struct Options {
-    bool demo = false;
-    bool windowed = false;
-    int monitor = -1;
-    std::wstring configDir;
-    std::wstring screenshot;
-    std::wstring aeroFile;  // load a saved AeroAPI response instead of calling the API
-    UINT shotW = 1920, shotH = 1080;
-    bool sizeSet = false;          // --size given (also sizes a --windowed window)
-    double atMinutes = 0;
-    int demoAt = -1;               // --demo-at HH:MM: where the replay starts
-    std::wstring roadsFile;        // --roads-file DIR: saved 511 data (testing layouts)
-    bool software = false;         // --software: no GPU (what a VM without graphics does anyway)
+    bool Demo = false;
+    bool Windowed = false;
+    int Monitor = -1;
+    std::wstring ConfigDir;
+    std::wstring Screenshot;
+    std::wstring AeroFile;  // load a saved AeroAPI response instead of calling the API
+    UINT ShotW = 1920, ShotH = 1080;
+    bool SizeSet = false;          // --size given (also sizes a --windowed window)
+    double AtMinutes = 0;
+    int DemoAt = -1;               // --demo-at HH:MM: where the replay starts
+    std::wstring RoadsFile;        // --roads-file DIR: saved 511 data (testing layouts)
+    bool Software = false;         // --software: no GPU (what a VM without graphics does anyway)
 };
 
 struct AppState {
-    Options opt;
-    Core::Config::Settings settings;
-    Core::Config::Schedule schedule;
-    Core::Map::MapData map;
-    Core::Flights::TrafficStore store;
-    Core::Flights::FeedPoller poller;
-    Core::Weather::WeatherService weather;
-    Core::Flights::AeroApiPoller aero;
-    uint64_t aeroVersion = 0;
-    Core::Extras::AlertService alerts;
-    Core::Extras::RouteService routes;
-    std::vector<Core::Extras::WeatherAlert> alertList;
-    std::set<std::string> alertIds;
-    bool alertsPrimed = false;
-    double nextAlerts = 0;
-    Core::Extras::AuroraService aurora;
-    Core::Roads::RoadService roads;
-    Core::Roads::RoadSnapshot roadData;
-    Core::News::NewsService news;
-    Core::News::NewsSnapshot newsData;
-    double nextRoads = 0;
-    std::vector<Core::Extras::KpBin> kpBins;
-    double nextKp = 0;
-    double started = 0;
-    Core::Flights::Tracker tracker;
-    Core::Flights::DemoWorld demo;
-    App::Renderer renderer;
-    View::Board::Scene scene;
-    UI::Style::Style style;
+    Options Opt;
+    Core::Config::Settings Settings;
+    Core::Config::Schedule Schedule;
+    Core::Map::MapData Map;
+    Core::Flights::TrafficStore Store;
+    Core::Flights::FeedPoller Poller;
+    Core::Weather::WeatherService Weather;
+    Core::Flights::AeroApiPoller Aero;
+    uint64_t AeroVersion = 0;
+    Core::Extras::AlertService Alerts;
+    Core::Extras::RouteService Routes;
+    std::vector<Core::Extras::WeatherAlert> AlertList;
+    std::set<std::string> AlertIds;
+    bool AlertsPrimed = false;
+    double NextAlerts = 0;
+    Core::Extras::AuroraService Aurora;
+    Core::Roads::RoadService Roads;
+    Core::Roads::RoadSnapshot RoadData;
+    Core::News::NewsService News;
+    Core::News::NewsSnapshot NewsData;
+    double NextRoads = 0;
+    std::vector<Core::Extras::KpBin> KpBins;
+    double NextKp = 0;
+    double Started = 0;
+    Core::Flights::Tracker Tracker;
+    Core::Flights::DemoWorld Demo;
+    App::Renderer Renderer;
+    View::Board::Scene Scene;
+    UI::Style::Style Style;
 
-    std::wstring configDir, schedulePath, stylePath;
-    FILETIME scheduleTime{}, styleTime{};
-    double nextStyleCheck = 0;
-    std::wstring settingsWarning, scheduleWarning, mapWarning, styleWarning;
+    std::wstring ConfigDir, SchedulePath, StylePath;
+    FILETIME ScheduleTime{}, StyleTime{};
+    double NextStyleCheck = 0;
+    std::wstring SettingsWarning, ScheduleWarning, MapWarning, StyleWarning;
 
-    std::vector<Core::Flights::Aircraft> traffic;
-    std::vector<Core::Weather::Metar> wx;
-    Core::Flights::ViewModel vm, vmFr;  // the same board in English and French
-    double nextSnapshot = 0, nextTrack = 0, nextDemo = 0, nextSchedCheck = 0, nextWx = 0, nextPrune = 0, nextBuild = 0;
-    double feedStaleSec = 60;
+    std::vector<Core::Flights::Aircraft> Traffic;
+    std::vector<Core::Weather::Metar> Wx;
+    Core::Flights::ViewModel Vm, VmFr;  // the same board in English and French
+    double NextSnapshot = 0, NextTrack = 0, NextDemo = 0, NextSchedCheck = 0, NextWx = 0, NextPrune = 0, NextBuild = 0;
+    double FeedStaleSec = 60;
 
-    HWND hwnd = nullptr;
-    bool fullscreen = true;
-    bool resizePending = false;
-    bool running = true;
+    HWND Hwnd = nullptr;
+    bool Fullscreen = true;
+    bool ResizePending = false;
+    bool Running = true;
 };
 
-AppState* g_app = nullptr;
+AppState* g_App = nullptr;
 
 Options ParseArgs() {
     Options o;
@@ -98,20 +98,20 @@ Options ParseArgs() {
     for (int i = 1; i < argc; ++i) {
         std::wstring a = argv[i];
         auto next = [&]() -> std::wstring { return i + 1 < argc ? argv[++i] : L""; };
-        if (a == L"--demo") o.demo = true;
-        else if (a == L"--windowed") o.windowed = true;
-        else if (a == L"--software") o.software = true;
-        else if (a == L"--monitor") o.monitor = _wtoi(next().c_str());
-        else if (a == L"--config") o.configDir = next();
-        else if (a == L"--screenshot") o.screenshot = next();
-        else if (a == L"--size") o.sizeSet = swscanf_s(next().c_str(), L"%ux%u", &o.shotW, &o.shotH) == 2;
-        else if (a == L"--at") o.atMinutes = _wtof(next().c_str());
-        else if (a == L"--roads-file") o.roadsFile = next();
+        if (a == L"--demo") o.Demo = true;
+        else if (a == L"--windowed") o.Windowed = true;
+        else if (a == L"--software") o.Software = true;
+        else if (a == L"--monitor") o.Monitor = _wtoi(next().c_str());
+        else if (a == L"--config") o.ConfigDir = next();
+        else if (a == L"--screenshot") o.Screenshot = next();
+        else if (a == L"--size") o.SizeSet = swscanf_s(next().c_str(), L"%ux%u", &o.ShotW, &o.ShotH) == 2;
+        else if (a == L"--at") o.AtMinutes = _wtof(next().c_str());
+        else if (a == L"--roads-file") o.RoadsFile = next();
         else if (a == L"--demo-at") {
             int h = 0, m = 0;
-            if (swscanf_s(next().c_str(), L"%d:%d", &h, &m) == 2) o.demoAt = h * 60 + m;
+            if (swscanf_s(next().c_str(), L"%d:%d", &h, &m) == 2) o.DemoAt = h * 60 + m;
         }
-        else if (a == L"--aeroapi-file") o.aeroFile = next();
+        else if (a == L"--aeroapi-file") o.AeroFile = next();
     }
     LocalFree(argv);
     return o;
@@ -148,7 +148,7 @@ std::vector<std::string> CsvSplit(const std::string& line) {
 }
 
 void AppendFlightLog(const Core::Flights::FlightState& s) {
-    if (s.arrivalTimeUnknown) return;  // nothing reliable to record
+    if (s.ArrivalTimeUnknown) return;  // nothing reliable to record
     std::wstring dir = ExeDir() + L"logs";
     CreateDirectoryW(dir.c_str(), nullptr);
     std::wstring path = FlightLogPath();
@@ -160,15 +160,15 @@ void AppendFlightLog(const Core::Flights::FlightState& s) {
               "arrival_delay_min,result,source\n",
               f);
     char date[16];
-    sprintf_s(date, "%04d-%02d-%02d", s.date.year, s.date.month, s.date.day);
+    sprintf_s(date, "%04d-%02d-%02d", s.Date.Year, s.Date.Month, s.Date.Day);
     auto hm = [](double e) { return e > 0 ? Narrow(FormatHHMM(e)) : std::string(); };
-    bool cancelled = s.phase == Core::Flights::Phase::Cancelled;
-    std::string delay = cancelled ? "" : std::to_string((long long)std::llround((s.actualArr - s.schedArr) / 60.0));
-    std::string source = cancelled ? "schedule" : (s.arrivalEstimated ? "estimated" : "ads-b");
-    std::string row = std::string(date) + "," + CsvField(s.def.flight) + "," + s.def.from + "," + s.def.to + "," +
-                      CsvField(Narrow(s.def.aircraft)) + "," + CsvField(s.def.registration) + "," + hm(s.schedDep) +
-                      "," + (cancelled ? "" : hm(s.actualDep)) + "," + hm(s.schedArr) + "," +
-                      (cancelled ? "" : hm(s.actualArr)) + "," + delay + "," + (cancelled ? "CANCELLED" : "LANDED") +
+    bool cancelled = s.Phase == Core::Flights::Phase::Cancelled;
+    std::string delay = cancelled ? "" : std::to_string((long long)std::llround((s.ActualArr - s.SchedArr) / 60.0));
+    std::string source = cancelled ? "schedule" : (s.ArrivalEstimated ? "estimated" : "ads-b");
+    std::string row = std::string(date) + "," + CsvField(s.Def.Flight) + "," + s.Def.From + "," + s.Def.To + "," +
+                      CsvField(Narrow(s.Def.Aircraft)) + "," + CsvField(s.Def.Registration) + "," + hm(s.SchedDep) +
+                      "," + (cancelled ? "" : hm(s.ActualDep)) + "," + hm(s.SchedArr) + "," +
+                      (cancelled ? "" : hm(s.ActualArr)) + "," + delay + "," + (cancelled ? "CANCELLED" : "LANDED") +
                       "," + source + "\n";
     fputs(row.c_str(), f);
     fclose(f);
@@ -187,16 +187,16 @@ std::map<std::string, Core::Flights::RestoredFlight> ReadFlightLog(double now) {
         auto c = CsvSplit(line);
         if (c.size() < 12) continue;
         LocalDate d;
-        if (sscanf_s(c[0].c_str(), "%d-%d-%d", &d.year, &d.month, &d.day) != 3) continue;
+        if (sscanf_s(c[0].c_str(), "%d-%d-%d", &d.Year, &d.Month, &d.Day) != 3) continue;
         if (d.Key() != today.Key() && d.Key() != yesterday.Key()) continue;
         Core::Flights::RestoredFlight r;
-        r.cancelled = c[11] == "CANCELLED";
-        r.estimated = c.size() > 12 && c[12] == "estimated";
+        r.Cancelled = c[11] == "CANCELLED";
+        r.Estimated = c.size() > 12 && c[12] == "estimated";
         int dep = Core::Config::ParseClock(c[7]), arr = Core::Config::ParseClock(c[9]);
-        if (dep >= 0) r.actualDep = LocalEpoch(d, dep);
-        if (arr >= 0) r.actualArr = LocalEpoch(d, arr < dep ? arr + 1440 : arr);
+        if (dep >= 0) r.ActualDep = LocalEpoch(d, dep);
+        if (arr >= 0) r.ActualArr = LocalEpoch(d, arr < dep ? arr + 1440 : arr);
         char key[64];
-        sprintf_s(key, "|%04d%02d%02d", d.year, d.month, d.day);
+        sprintf_s(key, "|%04d%02d%02d", d.Year, d.Month, d.Day);
         out[c[1] + key] = r;
     }
     return out;
@@ -207,7 +207,7 @@ std::map<std::string, Core::Flights::RestoredFlight> ReadFlightLog(double now) {
 
 std::wstring TrackLogPath(const LocalDate& d) {
     wchar_t name[48];
-    swprintf_s(name, L"logs\\tracks-%04d-%02d-%02d.csv", d.year, d.month, d.day);
+    swprintf_s(name, L"logs\\tracks-%04d-%02d-%02d.csv", d.Year, d.Month, d.Day);
     return ExeDir() + name;
 }
 
@@ -217,7 +217,7 @@ void AppendTrackPoint(const std::string& key, const Core::Flights::TrackLog& log
     FILE* f = nullptr;
     if (_wfopen_s(&f, TrackLogPath(LocalDateOf(AppClock::Now())).c_str(), L"ab") != 0 || !f) return;
     char row[256];
-    sprintf_s(row, ",%s,%s,%.5f,%.5f\n", log.from.c_str(), log.to.c_str(), p.lat, p.lon);
+    sprintf_s(row, ",%s,%s,%.5f,%.5f\n", log.From.c_str(), log.To.c_str(), p.Lat, p.Lon);
     fputs((CsvField(key) + row).c_str(), f);
     fclose(f);
 }
@@ -234,9 +234,9 @@ std::map<std::string, Core::Flights::TrackLog> ReadTrackLog(const LocalDate& day
         auto c = CsvSplit(line);
         if (c.size() < 5) continue;
         Core::Flights::TrackLog& t = out[c[0]];
-        t.from = c[1];
-        t.to = c[2];
-        t.pts.push_back({atof(c[3].c_str()), atof(c[4].c_str())});
+        t.From = c[1];
+        t.To = c[2];
+        t.Pts.push_back({atof(c[3].c_str()), atof(c[4].c_str())});
     }
     return out;
 }
@@ -250,7 +250,7 @@ void PruneTrackLogs(double now) {
     int cutoff = LocalDateOf(now - 30 * 86400.0).Key();
     do {
         LocalDate d;
-        if (swscanf_s(fd.cFileName, L"tracks-%d-%d-%d.csv", &d.year, &d.month, &d.day) == 3 && d.Key() < cutoff)
+        if (swscanf_s(fd.cFileName, L"tracks-%d-%d-%d.csv", &d.Year, &d.Month, &d.Day) == 3 && d.Key() < cutoff)
             DeleteFileW((dir + fd.cFileName).c_str());
     } while (FindNextFileW(h, &fd));
     FindClose(h);
@@ -265,21 +265,21 @@ bool FileTime(const std::wstring& path, FILETIME& ft) {
 
 void ReloadScheduleIfChanged(AppState& app, bool force) {
     FILETIME ft{};
-    if (!FileTime(app.schedulePath, ft)) {
-        app.scheduleWarning = L"schedule.json not found in " + app.configDir;
+    if (!FileTime(app.SchedulePath, ft)) {
+        app.ScheduleWarning = L"schedule.json not found in " + app.ConfigDir;
         return;
     }
-    if (!force && CompareFileTime(&ft, &app.scheduleTime) == 0) return;
-    app.scheduleTime = ft;
+    if (!force && CompareFileTime(&ft, &app.ScheduleTime) == 0) return;
+    app.ScheduleTime = ft;
     Core::Config::Schedule s;
     std::wstring err;
-    if (Core::Config::LoadSchedule(app.schedulePath, s, err)) {
-        app.schedule = s;
-        app.tracker.SetSchedule(app.schedule);
-        app.scheduleWarning.clear();
-        Log(L"schedule loaded: %zu flights", s.flights.size());
+    if (Core::Config::LoadSchedule(app.SchedulePath, s, err)) {
+        app.Schedule = s;
+        app.Tracker.SetSchedule(app.Schedule);
+        app.ScheduleWarning.clear();
+        Log(L"schedule loaded: %zu flights", s.Flights.size());
     } else {
-        app.scheduleWarning = err + L" (still showing the last good schedule)";
+        app.ScheduleWarning = err + L" (still showing the last good schedule)";
         Log(L"schedule error: %s", err.c_str());
     }
 }
@@ -287,157 +287,157 @@ void ReloadScheduleIfChanged(AppState& app, bool force) {
 // Config\style.json is the live tuning file: save it and the TV restyles within a second.
 void ReloadStyleIfChanged(AppState& app, bool force) {
     FILETIME ft{};
-    if (!FileTime(app.stylePath, ft)) return;
-    if (!force && CompareFileTime(&ft, &app.styleTime) == 0) return;
-    app.styleTime = ft;
+    if (!FileTime(app.StylePath, ft)) return;
+    if (!force && CompareFileTime(&ft, &app.StyleTime) == 0) return;
+    app.StyleTime = ft;
     UI::Style::Style st;
     std::wstring err;
-    if (UI::Style::LoadStyle(app.stylePath, st, err)) {
-        app.style = st;
-        app.scene.SetStyle(st);
-        app.styleWarning.clear();
+    if (UI::Style::LoadStyle(app.StylePath, st, err)) {
+        app.Style = st;
+        app.Scene.SetStyle(st);
+        app.StyleWarning.clear();
         Log(L"style loaded");
     } else {
-        app.styleWarning = err + L" (keeping the previous style)";
+        app.StyleWarning = err + L" (keeping the previous style)";
     }
 }
 
 bool FeedHealthy(const AppState& app, double now) {
-    Core::Flights::FeedHealth h = app.store.Health();
-    if (h.demo) return true;
-    return h.lastOk > 0 && now - h.lastOk < app.feedStaleSec;
+    Core::Flights::FeedHealth h = app.Store.Health();
+    if (h.Demo) return true;
+    return h.LastOk > 0 && now - h.LastOk < app.FeedStaleSec;
 }
 
 void TrackerStep(AppState& app, double now, const std::vector<Core::Flights::Aircraft>& traffic) {
-    app.tracker.Update(now, traffic, FeedHealthy(app, now));
-    for (const auto& e : app.tracker.TakeEvents()) app.scene.PushToast(e.text, e.textFr, e.tone, e.kind, now);
+    app.Tracker.Update(now, traffic, FeedHealthy(app, now));
+    for (const auto& e : app.Tracker.TakeEvents()) app.Scene.PushToast(e.Text, e.TextFr, e.Tone, e.Kind, now);
 }
 
 // The board in both languages; the scene shows one and cross-fades when it switches.
 void BuildViews(AppState& app, double now) {
     {
         Lang::Scope en(Lang::Language::En);
-        app.tracker.Build(now, app.traffic, app.vm);
+        app.Tracker.Build(now, app.Traffic, app.Vm);
     }
     {
         Lang::Scope fr(Lang::Language::Fr);
-        app.tracker.Build(now, app.traffic, app.vmFr);
+        app.Tracker.Build(now, app.Traffic, app.VmFr);
     }
-    for (auto* vm : {&app.vm, &app.vmFr})
-        for (auto& o : vm->overhead) app.routes.Lookup(o.callsign, o.airline, o.route);
+    for (auto* vm : {&app.Vm, &app.VmFr})
+        for (auto& o : vm->Overhead) app.Routes.Lookup(o.Callsign, o.Airline, o.Route);
 }
 
 void Tick(AppState& app, double now) {
     std::vector<Core::Flights::ProviderFlight> flights;
-    if (app.aero.Take(app.aeroVersion, flights)) app.tracker.SetProviderFlights(std::move(flights));
-    if (now >= app.nextStyleCheck) {
+    if (app.Aero.Take(app.AeroVersion, flights)) app.Tracker.SetProviderFlights(std::move(flights));
+    if (now >= app.NextStyleCheck) {
         ReloadStyleIfChanged(app, false);
-        app.nextStyleCheck = now + 1;
+        app.NextStyleCheck = now + 1;
     }
-    if (app.opt.demo && now >= app.nextDemo) {
-        app.store.Ingest(app.demo.Sample(now), L"DEMO", now);
-        app.nextDemo = now + 2.0;
+    if (app.Opt.Demo && now >= app.NextDemo) {
+        app.Store.Ingest(app.Demo.Sample(now), L"DEMO", now);
+        app.NextDemo = now + 2.0;
     }
-    if (now >= app.nextPrune) {
-        app.store.Prune(now);
-        app.nextPrune = now + 30;
+    if (now >= app.NextPrune) {
+        app.Store.Prune(now);
+        app.NextPrune = now + 30;
     }
-    if (now >= app.nextSnapshot) {
-        app.traffic = app.store.Snapshot();
-        app.nextSnapshot = now + 0.5;
+    if (now >= app.NextSnapshot) {
+        app.Traffic = app.Store.Snapshot();
+        app.NextSnapshot = now + 0.5;
     }
-    if (now >= app.nextWx) {
-        app.wx = app.weather.Snapshot();
-        app.nextWx = now + 5;
+    if (now >= app.NextWx) {
+        app.Wx = app.Weather.Snapshot();
+        app.NextWx = now + 5;
     }
-    if (now >= app.nextSchedCheck) {
+    if (now >= app.NextSchedCheck) {
         ReloadScheduleIfChanged(app, false);
-        app.nextSchedCheck = now + 3;
+        app.NextSchedCheck = now + 3;
     }
-    if (now >= app.nextTrack) {
-        TrackerStep(app, now, app.traffic);
-        app.nextTrack = now + 1.0;
+    if (now >= app.NextTrack) {
+        TrackerStep(app, now, app.Traffic);
+        app.NextTrack = now + 1.0;
     }
-    if (now >= app.nextRoads) {
-        app.roadData = app.roads.Snapshot();
-        app.newsData = app.news.Snapshot();
-        app.nextRoads = now + 5;
+    if (now >= app.NextRoads) {
+        app.RoadData = app.Roads.Snapshot();
+        app.NewsData = app.News.Snapshot();
+        app.NextRoads = now + 5;
     }
-    if (now >= app.nextKp) {
-        app.kpBins = app.aurora.Snapshot();
-        app.nextKp = now + 60;
+    if (now >= app.NextKp) {
+        app.KpBins = app.Aurora.Snapshot();
+        app.NextKp = now + 60;
     }
-    if (now >= app.nextAlerts) {
-        app.alertList = app.alerts.Snapshot();
+    if (now >= app.NextAlerts) {
+        app.AlertList = app.Alerts.Snapshot();
         // A new alert covering the mine or a destination gets a notification (not the ones
         // already active when the app starts).
-        for (const auto& w : app.alertList) {
-            if (w.airports.empty() || app.alertIds.count(w.id)) continue;
-            app.alertIds.insert(w.id);
-            if (app.alertsPrimed)
-                app.scene.PushToast(L"New " + Lang::Lower(w.name) + L"  ·  " + w.area, w.nameFr + L"  ·  " + w.areaFr,
+        for (const auto& w : app.AlertList) {
+            if (w.Airports.empty() || app.AlertIds.count(w.Id)) continue;
+            app.AlertIds.insert(w.Id);
+            if (app.AlertsPrimed)
+                app.Scene.PushToast(L"New " + Lang::Lower(w.Name) + L"  ·  " + w.Area, w.NameFr + L"  ·  " + w.AreaFr,
                                     w.Severity() >= 3 ? Core::Flights::Tone::Bad : Core::Flights::Tone::Warn, Core::Flights::EventKind::Weather, now);
         }
-        if (!app.alertList.empty() || now > app.started + 90) app.alertsPrimed = true;
-        app.nextAlerts = now + 5;
+        if (!app.AlertList.empty() || now > app.Started + 90) app.AlertsPrimed = true;
+        app.NextAlerts = now + 5;
     }
     // Both language boards, 4x a second: nothing on them changes faster (planes move well under
     // a pixel in that time) and the scene animates between updates.
-    if (now >= app.nextBuild || now < app.nextBuild - 1.0) {
+    if (now >= app.NextBuild || now < app.NextBuild - 1.0) {
         BuildViews(app, now);
-        app.nextBuild = now + 0.25;
+        app.NextBuild = now + 0.25;
     }
 }
 
 HRESULT RenderFrame(AppState& app, double now) {
     View::Board::FrameInput in;
-    in.now = now;
-    in.vm = &app.vm;
-    in.vmFr = &app.vmFr;
-    in.traffic = &app.traffic;
-    in.weather = &app.wx;
-    in.alerts = &app.alertList;
-    in.health = app.store.Health();
-    in.feedConfigured = !app.settings.feeds.empty();
-    in.feedStaleSec = app.feedStaleSec;
-    Core::Flights::AeroApiHealth ah = app.aero.Health();
-    in.aeroEnabled = ah.enabled;
-    in.aeroLastOk = ah.lastOk;
-    in.aeroError = ah.error;
-    if (app.settings.aurora)
-        if (const Core::Config::Airport* home = app.settings.Home())
-            in.aurora = Core::Extras::AuroraFor(app.kpBins, now, home->ll(), app.settings.auroraMinKp);
-    in.roads = &app.roadData;
-    in.news = &app.newsData;
-    in.warning = !app.scheduleWarning.empty()   ? app.scheduleWarning
-                 : !app.settingsWarning.empty() ? app.settingsWarning
-                 : !app.styleWarning.empty()    ? app.styleWarning
-                                                : app.mapWarning;
-    return app.scene.Render(in);
+    in.Now = now;
+    in.Vm = &app.Vm;
+    in.VmFr = &app.VmFr;
+    in.Traffic = &app.Traffic;
+    in.Weather = &app.Wx;
+    in.Alerts = &app.AlertList;
+    in.Health = app.Store.Health();
+    in.FeedConfigured = !app.Settings.Feeds.empty();
+    in.FeedStaleSec = app.FeedStaleSec;
+    Core::Flights::AeroApiHealth ah = app.Aero.Health();
+    in.AeroEnabled = ah.Enabled;
+    in.AeroLastOk = ah.LastOk;
+    in.AeroError = ah.Error;
+    if (app.Settings.Aurora)
+        if (const Core::Config::Airport* home = app.Settings.Home())
+            in.Aurora = Core::Extras::AuroraFor(app.KpBins, now, home->Ll(), app.Settings.AuroraMinKp);
+    in.Roads = &app.RoadData;
+    in.News = &app.NewsData;
+    in.Warning = !app.ScheduleWarning.empty()   ? app.ScheduleWarning
+                 : !app.SettingsWarning.empty() ? app.SettingsWarning
+                 : !app.StyleWarning.empty()    ? app.StyleWarning
+                                                : app.MapWarning;
+    return app.Scene.Render(in);
 }
 
 // Fast-forward the simulated world so the demo opens mid-day with history. The last couple of
 // minutes run with notifications on, so whatever just happened shows up as a toast.
 void PrerollDemo(AppState& app, double now) {
     double quietUntil = now - 120;
-    double from = std::min(now - 175 * 60.0, app.demo.FirstTakeoff() - 600);
+    double from = std::min(now - 175 * 60.0, app.Demo.FirstTakeoff() - 600);
     for (double t = from; t < now; t += 10) {
-        app.store.Ingest(app.demo.Sample(t), L"DEMO", t);
+        app.Store.Ingest(app.Demo.Sample(t), L"DEMO", t);
         if (t < quietUntil) {
-            app.tracker.Update(t, app.store.Snapshot(), true);
-            app.tracker.TakeEvents();
+            app.Tracker.Update(t, app.Store.Snapshot(), true);
+            app.Tracker.TakeEvents();
         } else {
-            TrackerStep(app, t, app.store.Snapshot());
+            TrackerStep(app, t, app.Store.Snapshot());
         }
     }
-    app.nextDemo = 0;
+    app.NextDemo = 0;
 }
 
 // ---------------------------------------------------------------- window
 
 RECT MonitorRect(int index) {
     struct Ctx {
-        std::vector<RECT> rects;
+        std::vector<RECT> Rects;
     } ctx;
     EnumDisplayMonitors(
         nullptr, nullptr,
@@ -445,14 +445,14 @@ RECT MonitorRect(int index) {
             MONITORINFO mi{sizeof(mi)};
             GetMonitorInfoW(m, &mi);
             auto* c = reinterpret_cast<Ctx*>(p);
-            if (mi.dwFlags & MONITORINFOF_PRIMARY) c->rects.insert(c->rects.begin(), mi.rcMonitor);
-            else c->rects.push_back(mi.rcMonitor);
+            if (mi.dwFlags & MONITORINFOF_PRIMARY) c->Rects.insert(c->Rects.begin(), mi.rcMonitor);
+            else c->Rects.push_back(mi.rcMonitor);
             return TRUE;
         },
         reinterpret_cast<LPARAM>(&ctx));
-    if (ctx.rects.empty()) return {0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
-    if (index < 0 || index >= (int)ctx.rects.size()) index = 0;
-    return ctx.rects[index];
+    if (ctx.Rects.empty()) return {0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)};
+    if (index < 0 || index >= (int)ctx.Rects.size()) index = 0;
+    return ctx.Rects[index];
 }
 
 // Puts a window in front of everything once, even when it was started from a background
@@ -465,33 +465,33 @@ void BringToFront(HWND hwnd) {
 }
 
 void ApplyWindowMode(AppState& app) {
-    int monitor = app.opt.monitor >= 0 ? app.opt.monitor : app.settings.monitor;
+    int monitor = app.Opt.Monitor >= 0 ? app.Opt.Monitor : app.Settings.Monitor;
     RECT mr = MonitorRect(monitor);
-    if (app.fullscreen) {
-        SetWindowLongPtrW(app.hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
-        SetWindowPos(app.hwnd, HWND_TOP, mr.left, mr.top, mr.right - mr.left, mr.bottom - mr.top,
+    if (app.Fullscreen) {
+        SetWindowLongPtrW(app.Hwnd, GWL_STYLE, WS_POPUP | WS_VISIBLE);
+        SetWindowPos(app.Hwnd, HWND_TOP, mr.left, mr.top, mr.right - mr.left, mr.bottom - mr.top,
                      SWP_FRAMECHANGED | SWP_SHOWWINDOW);
     } else {
-        SetWindowLongPtrW(app.hwnd, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
+        SetWindowLongPtrW(app.Hwnd, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
         int w = std::min<int>(1600, (mr.right - mr.left) * 9 / 10);
         int h = w * 9 / 16;
-        if (app.opt.sizeSet) {  // --windowed --size 1920x1080: an exact canvas (testing a VM / VNC size)
-            w = (int)app.opt.shotW;
-            h = (int)app.opt.shotH;
+        if (app.Opt.SizeSet) {  // --windowed --size 1920x1080: an exact canvas (testing a VM / VNC size)
+            w = (int)app.Opt.ShotW;
+            h = (int)app.Opt.ShotH;
         }
         RECT rc{0, 0, w, h};
         AdjustWindowRectEx(&rc, WS_OVERLAPPEDWINDOW, FALSE, 0);
         int ww = rc.right - rc.left, wh = rc.bottom - rc.top;
-        SetWindowPos(app.hwnd, HWND_NOTOPMOST, mr.left + ((mr.right - mr.left) - ww) / 2,
+        SetWindowPos(app.Hwnd, HWND_NOTOPMOST, mr.left + ((mr.right - mr.left) - ww) / 2,
                      mr.top + ((mr.bottom - mr.top) - wh) / 2, ww, wh, SWP_FRAMECHANGED | SWP_SHOWWINDOW);
     }
 }
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    AppState* app = g_app;
+    AppState* app = g_App;
     switch (msg) {
         case WM_SIZE:
-            if (app) app->resizePending = true;
+            if (app) app->ResizePending = true;
             return 0;
         case WM_KEYDOWN:
             if (!app) break;
@@ -500,24 +500,24 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 return 0;
             }
             if (wp == VK_F11) {
-                app->fullscreen = !app->fullscreen;
+                app->Fullscreen = !app->Fullscreen;
                 ApplyWindowMode(*app);
                 return 0;
             }
             break;
         case WM_SETCURSOR:
-            if (app && app->fullscreen && app->settings.hideCursor && LOWORD(lp) == HTCLIENT) {
+            if (app && app->Fullscreen && app->Settings.HideCursor && LOWORD(lp) == HTCLIENT) {
                 SetCursor(nullptr);
                 return TRUE;
             }
             break;
         case WM_DISPLAYCHANGE:
-            if (app && app->fullscreen) ApplyWindowMode(*app);
+            if (app && app->Fullscreen) ApplyWindowMode(*app);
             return 0;
         case WM_ERASEBKGND:
             return 1;
         case WM_DESTROY:
-            if (app) app->running = false;
+            if (app) app->Running = false;
             PostQuitMessage(0);
             return 0;
     }
@@ -525,35 +525,35 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 int RunScreenshot(AppState& app) {
-    if (!app.renderer.CreateOffscreen(app.opt.shotW, app.opt.shotH)) return 3;
-    if (!app.scene.Init(&app.renderer, &app.settings, &app.map)) return 4;
+    if (!app.Renderer.CreateOffscreen(app.Opt.ShotW, app.Opt.ShotH)) return 3;
+    if (!app.Scene.Init(&app.Renderer, &app.Settings, &app.Map)) return 4;
     double now = AppClock::Now();
-    if (!app.opt.demo) {
-        for (const auto& f : app.settings.feeds) {
-            Core::Network::HttpResult r = Core::Network::HttpGet(f.url, f.headers);
+    if (!app.Opt.Demo) {
+        for (const auto& f : app.Settings.Feeds) {
+            Core::Network::HttpResult r = Core::Network::HttpGet(f.Url, f.Headers);
             std::vector<Core::Flights::Aircraft> list;
             std::string perr;
-            if (r.ok && Core::Flights::ParseAdsbJson(r.body, now, list, &perr)) app.store.Ingest(std::move(list), f.name, now);
-            else app.store.ReportError(f.name, r.ok ? Widen(perr) : r.error);
+            if (r.Ok && Core::Flights::ParseAdsbJson(r.Body, now, list, &perr)) app.Store.Ingest(std::move(list), f.Name, now);
+            else app.Store.ReportError(f.Name, r.Ok ? Widen(perr) : r.Error);
         }
     }
-    if (app.settings.weatherEnabled) app.weather.FetchOnce(app.settings);
-    if (app.settings.weatherAlerts) app.alerts.FetchOnce(app.settings);
-    if (app.settings.aurora) app.aurora.FetchOnce();
+    if (app.Settings.WeatherEnabled) app.Weather.FetchOnce(app.Settings);
+    if (app.Settings.WeatherAlerts) app.Alerts.FetchOnce(app.Settings);
+    if (app.Settings.Aurora) app.Aurora.FetchOnce();
     std::vector<Core::Flights::ProviderFlight> flights;
-    if (app.aero.Take(app.aeroVersion, flights)) app.tracker.SetProviderFlights(std::move(flights));
-    app.traffic = app.store.Snapshot();
-    app.wx = app.weather.Snapshot();
-    app.alertList = app.alerts.Snapshot();
-    app.kpBins = app.aurora.Snapshot();
-    if (app.settings.roadsEnabled) app.roads.FetchOnce(app.settings, true);  // live roads even in the demo
-    app.roadData = app.roads.Snapshot();
-    app.news.FetchOnce(app.settings);
-    app.newsData = app.news.Snapshot();
-    TrackerStep(app, now, app.traffic);
+    if (app.Aero.Take(app.AeroVersion, flights)) app.Tracker.SetProviderFlights(std::move(flights));
+    app.Traffic = app.Store.Snapshot();
+    app.Wx = app.Weather.Snapshot();
+    app.AlertList = app.Alerts.Snapshot();
+    app.KpBins = app.Aurora.Snapshot();
+    if (app.Settings.RoadsEnabled) app.Roads.FetchOnce(app.Settings, true);  // live roads even in the demo
+    app.RoadData = app.Roads.Snapshot();
+    app.News.FetchOnce(app.Settings);
+    app.NewsData = app.News.Snapshot();
+    TrackerStep(app, now, app.Traffic);
     BuildViews(app, now);
-    if (app.settings.overheadRoutes && app.settings.showOtherTraffic) {
-        for (auto& o : app.vm.overhead) app.routes.ResolveNow(o.callsign);
+    if (app.Settings.OverheadRoutes && app.Settings.ShowOtherTraffic) {
+        for (auto& o : app.Vm.Overhead) app.Routes.ResolveNow(o.Callsign);
         BuildViews(app, now);  // again, now that the airline names are in
     }
     // Render the last few seconds frame by frame so entrances, typing and glides play out
@@ -561,8 +561,8 @@ int RunScreenshot(AppState& app) {
     HRESULT hr = S_OK;
     for (int i = 0; i <= 50 && SUCCEEDED(hr); ++i) hr = RenderFrame(app, now - 5.0 + i * 0.1);
     if (FAILED(hr)) return 5;
-    if (!app.renderer.SavePng(app.opt.screenshot)) return 6;
-    Log(L"screenshot written: %s", app.opt.screenshot.c_str());
+    if (!app.Renderer.SavePng(app.Opt.Screenshot)) return 6;
+    Log(L"screenshot written: %s", app.Opt.Screenshot.c_str());
     return 0;
 }
 
@@ -574,16 +574,16 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     int rc = Run(inst);  // every COM object is released before COM shuts down
-    g_app = nullptr;
+    g_App = nullptr;
     CoUninitialize();
     return rc;
 }
 
 static int Run(HINSTANCE inst) {
     AppState app;
-    g_app = &app;
-    app.opt = ParseArgs();
-    bool shot = !app.opt.screenshot.empty();
+    g_App = &app;
+    app.Opt = ParseArgs();
+    bool shot = !app.Opt.Screenshot.empty();
 
     HANDLE single = nullptr;
     if (!shot) {
@@ -595,73 +595,73 @@ static int Run(HINSTANCE inst) {
         }
     }
 
-    if (app.opt.demo) {
+    if (app.Opt.Demo) {
         // The demo replays a recorded day: the clock runs on that day's timeline.
-        int start = app.opt.demoAt >= 0 ? app.opt.demoAt : Core::Flights::DemoWorld::DefaultStartMinutes();
+        int start = app.Opt.DemoAt >= 0 ? app.Opt.DemoAt : Core::Flights::DemoWorld::DefaultStartMinutes();
         AppClock::SetOffset(LocalEpoch(Core::Flights::DemoWorld::ReplayDay(), start) - AppClock::RealNow());
     }
-    if (app.opt.atMinutes != 0) AppClock::SetFixed(AppClock::RealNow() + app.opt.atMinutes * 60);
+    if (app.Opt.AtMinutes != 0) AppClock::SetFixed(AppClock::RealNow() + app.Opt.AtMinutes * 60);
     if (shot) AppClock::SetFixed(AppClock::Now());
 
-    app.configDir = app.opt.configDir.empty() ? ExeDir() + L"Config" : app.opt.configDir;
-    if (app.configDir.back() == L'\\' || app.configDir.back() == L'/') app.configDir.pop_back();
+    app.ConfigDir = app.Opt.ConfigDir.empty() ? ExeDir() + L"Config" : app.Opt.ConfigDir;
+    if (app.ConfigDir.back() == L'\\' || app.ConfigDir.back() == L'/') app.ConfigDir.pop_back();
     std::wstring err;
-    if (!Core::Config::LoadSettings(app.configDir + L"\\settings.json", app.settings, err)) {
-        app.settingsWarning = err;
+    if (!Core::Config::LoadSettings(app.ConfigDir + L"\\settings.json", app.Settings, err)) {
+        app.SettingsWarning = err;
         Log(L"%s", err.c_str());
     }
-    if (!app.map.Load(ExeDir() + L"Assets\\Map\\region.dlmmap", err)) {
-        app.mapWarning = err;
+    if (!app.Map.Load(ExeDir() + L"Assets\\Map\\region.dlmmap", err)) {
+        app.MapWarning = err;
         Log(L"%s", err.c_str());
     }
     double minInterval = 1e9;
-    for (const auto& f : app.settings.feeds) minInterval = std::min(minInterval, f.intervalSec);
-    app.feedStaleSec = std::max(60.0, (minInterval < 1e8 ? minInterval : 10) * 4);
-    app.fullscreen = app.settings.fullscreen && !app.opt.windowed;
-    if (!app.opt.roadsFile.empty()) app.settings.roadsTestDir = app.opt.roadsFile;
-    app.tracker.Configure(&app.settings);
-    app.stylePath = app.configDir + L"\\style.json";
+    for (const auto& f : app.Settings.Feeds) minInterval = std::min(minInterval, f.IntervalSec);
+    app.FeedStaleSec = std::max(60.0, (minInterval < 1e8 ? minInterval : 10) * 4);
+    app.Fullscreen = app.Settings.Fullscreen && !app.Opt.Windowed;
+    if (!app.Opt.RoadsFile.empty()) app.Settings.RoadsTestDir = app.Opt.RoadsFile;
+    app.Tracker.Configure(&app.Settings);
+    app.StylePath = app.ConfigDir + L"\\style.json";
     ReloadStyleIfChanged(app, true);
 
-    if (!app.opt.aeroFile.empty()) {
-        if (!app.aero.LoadFile(app.opt.aeroFile, err)) Log(L"aeroapi file: %s", err.c_str());
-    } else if (app.settings.aeroapi.enabled && !shot && !app.opt.demo) {
-        app.aero.Start(app.settings);  // screenshots never spend API credit
+    if (!app.Opt.AeroFile.empty()) {
+        if (!app.Aero.LoadFile(app.Opt.AeroFile, err)) Log(L"aeroapi file: %s", err.c_str());
+    } else if (app.Settings.Aeroapi.Enabled && !shot && !app.Opt.Demo) {
+        app.Aero.Start(app.Settings);  // screenshots never spend API credit
     }
 
     double now = AppClock::Now();
-    app.started = now;
-    if (app.settings.overheadRoutes && app.settings.showOtherTraffic && !shot) app.routes.Start();  // screenshots resolve inline
-    if (!shot) app.roads.Start(app.settings);  // real road data in the demo too: it isn't flight data
-    if (!shot) app.news.Start(app.settings);
-    if (app.opt.demo) {
-        app.demo.Build(app.settings);
-        app.store.SetDemo(true);
+    app.Started = now;
+    if (app.Settings.OverheadRoutes && app.Settings.ShowOtherTraffic && !shot) app.Routes.Start();  // screenshots resolve inline
+    if (!shot) app.Roads.Start(app.Settings);  // real road data in the demo too: it isn't flight data
+    if (!shot) app.News.Start(app.Settings);
+    if (app.Opt.Demo) {
+        app.Demo.Build(app.Settings);
+        app.Store.SetDemo(true);
     } else if (!shot) {
-        app.tracker.Restore(ReadFlightLog(now));
-        app.tracker.OnCompleted(AppendFlightLog);
+        app.Tracker.Restore(ReadFlightLog(now));
+        app.Tracker.OnCompleted(AppendFlightLog);
         PruneTrackLogs(now);
-        app.tracker.RestoreTracks(LocalDateOf(now).Key(), ReadTrackLog(LocalDateOf(now)));
-        app.tracker.OnTrackPoint(AppendTrackPoint);
+        app.Tracker.RestoreTracks(LocalDateOf(now).Key(), ReadTrackLog(LocalDateOf(now)));
+        app.Tracker.OnTrackPoint(AppendTrackPoint);
     }
     // The real schedule in both modes; in the demo it's the recorded day's own rotation.
-    app.schedulePath = app.configDir + L"\\schedule.json";
+    app.SchedulePath = app.ConfigDir + L"\\schedule.json";
     ReloadScheduleIfChanged(app, true);
-    if (!app.opt.demo && app.settings.feeds.empty()) Log(L"no ADS-B feeds configured in settings.json");
+    if (!app.Opt.Demo && app.Settings.Feeds.empty()) Log(L"no ADS-B feeds configured in settings.json");
     if (!shot) {
-        if (!app.opt.demo) app.poller.Start(app.settings.feeds, &app.store);
+        if (!app.Opt.Demo) app.Poller.Start(app.Settings.Feeds, &app.Store);
         // Weather, alerts and the northern lights are always live; only aircraft are simulated.
-        app.weather.Start(app.settings);
-        if (app.settings.weatherAlerts) app.alerts.Start(app.settings);
-        if (app.settings.aurora) app.aurora.Start();
+        app.Weather.Start(app.Settings);
+        if (app.Settings.WeatherAlerts) app.Alerts.Start(app.Settings);
+        if (app.Settings.Aurora) app.Aurora.Start();
     }
-    if (app.opt.demo) {
+    if (app.Opt.Demo) {
         PrerollDemo(app, now);
-        app.store.Ingest(app.demo.Sample(now), L"DEMO", now);
+        app.Store.Ingest(app.Demo.Sample(now), L"DEMO", now);
     }
 
-    app.renderer.ForceSoftware(app.opt.software);
-    if (!app.renderer.Init()) {
+    app.Renderer.ForceSoftware(app.Opt.Software);
+    if (!app.Renderer.Init()) {
         MessageBoxW(nullptr, L"Could not start Direct3D 11 / Direct2D.", L"DLM Flight Board", MB_ICONERROR);
         return 2;
     }
@@ -674,65 +674,65 @@ static int Run(HINSTANCE inst) {
     wc.hIcon = LoadIconW(inst, MAKEINTRESOURCEW(1));
     wc.lpszClassName = L"DLMFlightBoard";
     RegisterClassExW(&wc);
-    app.hwnd = CreateWindowExW(0, wc.lpszClassName, L"DLM Flight Board", WS_POPUP, 0, 0, 1280, 720, nullptr, nullptr,
+    app.Hwnd = CreateWindowExW(0, wc.lpszClassName, L"DLM Flight Board", WS_POPUP, 0, 0, 1280, 720, nullptr, nullptr,
                                inst, nullptr);
-    if (!app.hwnd) return 3;
+    if (!app.Hwnd) return 3;
     ApplyWindowMode(app);
-    BringToFront(app.hwnd);
-    if (!app.renderer.AttachWindow(app.hwnd) || !app.scene.Init(&app.renderer, &app.settings, &app.map)) {
-        MessageBoxW(app.hwnd, L"Could not create the display surface.", L"DLM Flight Board", MB_ICONERROR);
+    BringToFront(app.Hwnd);
+    if (!app.Renderer.AttachWindow(app.Hwnd) || !app.Scene.Init(&app.Renderer, &app.Settings, &app.Map)) {
+        MessageBoxW(app.Hwnd, L"Could not create the display surface.", L"DLM Flight Board", MB_ICONERROR);
         return 4;
     }
-    if (app.settings.keepAwake) SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
-    Log(L"started (%s, %ux%u)", app.opt.demo ? L"demo" : L"live", app.renderer.Width(), app.renderer.Height());
+    if (app.Settings.KeepAwake) SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
+    Log(L"started (%s, %ux%u)", app.Opt.Demo ? L"demo" : L"live", app.Renderer.Width(), app.Renderer.Height());
 
     MSG msg{};
-    while (app.running) {
+    while (app.Running) {
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-            if (msg.message == WM_QUIT) app.running = false;
+            if (msg.message == WM_QUIT) app.Running = false;
             TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
-        if (!app.running) break;
-        if (IsIconic(app.hwnd)) {
+        if (!app.Running) break;
+        if (IsIconic(app.Hwnd)) {
             Sleep(100);
             continue;
         }
-        if (app.resizePending) {
-            app.resizePending = false;
-            if (!app.renderer.Resize()) {
-                app.scene.ReleaseDeviceResources();
-                app.renderer.RecreateDevice();
+        if (app.ResizePending) {
+            app.ResizePending = false;
+            if (!app.Renderer.Resize()) {
+                app.Scene.ReleaseDeviceResources();
+                app.Renderer.RecreateDevice();
             }
         }
         now = AppClock::Now();
         Tick(app, now);
         HRESULT hr = RenderFrame(app, now);
         if (hr == D2DERR_RECREATE_TARGET) {
-            app.scene.ReleaseDeviceResources();
-            if (!app.renderer.RecreateDevice()) Sleep(1000);
+            app.Scene.ReleaseDeviceResources();
+            if (!app.Renderer.RecreateDevice()) Sleep(1000);
             continue;
         }
-        hr = app.renderer.Present((UINT)app.settings.syncInterval);
+        hr = app.Renderer.Present((UINT)app.Settings.SyncInterval);
         if (hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET) {
-            app.scene.ReleaseDeviceResources();
-            if (!app.renderer.RecreateDevice()) Sleep(1000);
+            app.Scene.ReleaseDeviceResources();
+            if (!app.Renderer.RecreateDevice()) Sleep(1000);
         } else if (hr == DXGI_STATUS_OCCLUDED) {
             Sleep(50);
-        } else if (app.scene.Idle()) {
+        } else if (app.Scene.Idle()) {
             Sleep(180);  // night screen: the clock only changes once a minute
         }
     }
 
     SetThreadExecutionState(ES_CONTINUOUS);
-    app.poller.Stop();
-    app.weather.Stop();
-    app.aero.Stop();
-    app.alerts.Stop();
-    app.aurora.Stop();
-    app.roads.Stop();
-    app.news.Stop();
-    app.routes.Stop();
+    app.Poller.Stop();
+    app.Weather.Stop();
+    app.Aero.Stop();
+    app.Alerts.Stop();
+    app.Aurora.Stop();
+    app.Roads.Stop();
+    app.News.Stop();
+    app.Routes.Stop();
     if (single) CloseHandle(single);
     return 0;
 }

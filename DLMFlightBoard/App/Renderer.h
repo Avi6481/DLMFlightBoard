@@ -23,15 +23,15 @@ public:
     bool Resize();                       // after WM_SIZE
     bool RecreateDevice();               // after device loss
 
-    ID2D1DeviceContext* Context() const { return ctx_.Get(); }
-    ID2D1Bitmap1* Target() const { return target_.Get(); }
-    IWICImagingFactory* Wic() const { return wic_.Get(); }
-    ID2D1Factory1* Factory() const { return d2dFactory_.Get(); }
-    IDWriteFactory* DWrite() const { return dwrite_.Get(); }
-    UINT Width() const { return width_; }
-    UINT Height() const { return height_; }
-    bool UsingWarp() const { return warp_; }
-    void ForceSoftware(bool on) { forceWarp_ = on; }  // --software: draw on the CPU, as in a VM with no GPU
+    ID2D1DeviceContext* Context() const { return m_Ctx.Get(); }
+    ID2D1Bitmap1* Target() const { return m_Target.Get(); }
+    IWICImagingFactory* Wic() const { return m_Wic.Get(); }
+    ID2D1Factory1* Factory() const { return m_D2dFactory.Get(); }
+    IDWriteFactory* DWrite() const { return m_Dwrite.Get(); }
+    UINT Width() const { return m_Width; }
+    UINT Height() const { return m_Height; }
+    bool UsingWarp() const { return m_Warp; }
+    void ForceSoftware(bool on) { m_ForceWarp = on; }  // --software: draw on the CPU, as in a VM with no GPU
 
     void BeginDraw(float dpi);
     HRESULT EndDraw();
@@ -43,19 +43,19 @@ private:
     bool CreateSwapChain();
     bool CreateTargetFromSwapChain();
 
-    ComPtr<ID3D11Device> d3d_;
-    ComPtr<ID3D11DeviceContext> d3dCtx_;
-    ComPtr<IDXGISwapChain1> swap_;
-    ComPtr<ID2D1Factory1> d2dFactory_;
-    ComPtr<ID2D1Device> d2dDevice_;
-    ComPtr<ID2D1DeviceContext> ctx_;
-    ComPtr<ID2D1Bitmap1> target_;
-    ComPtr<IDWriteFactory> dwrite_;
-    ComPtr<IWICImagingFactory> wic_;
-    HWND hwnd_ = nullptr;
-    UINT width_ = 0, height_ = 0;
-    bool offscreen_ = false;
-    bool warp_ = false;
-    bool forceWarp_ = false;
+    ComPtr<ID3D11Device> m_D3d;
+    ComPtr<ID3D11DeviceContext> m_D3dCtx;
+    ComPtr<IDXGISwapChain1> m_Swap;
+    ComPtr<ID2D1Factory1> m_D2dFactory;
+    ComPtr<ID2D1Device> m_D2dDevice;
+    ComPtr<ID2D1DeviceContext> m_Ctx;
+    ComPtr<ID2D1Bitmap1> m_Target;
+    ComPtr<IDWriteFactory> m_Dwrite;
+    ComPtr<IWICImagingFactory> m_Wic;
+    HWND m_Hwnd = nullptr;
+    UINT m_Width = 0, m_Height = 0;
+    bool m_Offscreen = false;
+    bool m_Warp = false;
+    bool m_ForceWarp = false;
 };
 }

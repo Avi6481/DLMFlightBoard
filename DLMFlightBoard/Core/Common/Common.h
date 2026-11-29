@@ -43,8 +43,8 @@ bool IsFixed();
 
 // Local-time helpers.
 struct LocalDate {
-    int year = 0, month = 0, day = 0, wday = 0;  // wday: 0 = Sunday
-    int Key() const { return year * 10000 + month * 100 + day; }
+    int Year = 0, Month = 0, Day = 0, Wday = 0;  // wday: 0 = Sunday
+    int Key() const { return Year * 10000 + Month * 100 + Day; }
 };
 LocalDate LocalDateOf(double epoch);
 // Epoch for local wall-clock time `minutes` after midnight on `date` (minutes may exceed 1440).

@@ -7,10 +7,10 @@ namespace Core::Network
 {
 
 struct HttpResult {
-    bool ok = false;
-    unsigned long status = 0;
-    std::string body;
-    std::wstring error;
+    bool Ok = false;
+    unsigned long Status = 0;
+    std::string Body;
+    std::wstring Error;
 };
 
 // Blocking HTTPS/HTTP GET using WinHTTP (gzip/deflate handled automatically).

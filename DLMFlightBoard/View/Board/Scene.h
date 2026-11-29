@@ -19,22 +19,22 @@ namespace View::Board
 {
 
 struct FrameInput {
-    double now = 0;
-    const Core::Flights::ViewModel* vm = nullptr;    // English board
-    const Core::Flights::ViewModel* vmFr = nullptr;  // the same board in French
-    const std::vector<Core::Flights::Aircraft>* traffic = nullptr;
-    const std::vector<Core::Weather::Metar>* weather = nullptr;
-    const std::vector<Core::Extras::WeatherAlert>* alerts = nullptr;
-    Core::Flights::FeedHealth health;
-    bool feedConfigured = false;
-    double feedStaleSec = 60;
-    bool aeroEnabled = false;
-    double aeroLastOk = 0;
-    std::wstring aeroError;
-    std::wstring warning;  // schedule / config problems shown on screen
-    Core::Extras::AuroraOutlook aurora;  // northern lights at the mine tonight
-    const Core::Roads::RoadSnapshot* roads = nullptr;
-    const Core::News::NewsSnapshot* news = nullptr;
+    double Now = 0;
+    const Core::Flights::ViewModel* Vm = nullptr;    // English board
+    const Core::Flights::ViewModel* VmFr = nullptr;  // the same board in French
+    const std::vector<Core::Flights::Aircraft>* Traffic = nullptr;
+    const std::vector<Core::Weather::Metar>* Weather = nullptr;
+    const std::vector<Core::Extras::WeatherAlert>* Alerts = nullptr;
+    Core::Flights::FeedHealth Health;
+    bool FeedConfigured = false;
+    double FeedStaleSec = 60;
+    bool AeroEnabled = false;
+    double AeroLastOk = 0;
+    std::wstring AeroError;
+    std::wstring Warning;  // schedule / config problems shown on screen
+    Core::Extras::AuroraOutlook Aurora;  // northern lights at the mine tonight
+    const Core::Roads::RoadSnapshot* Roads = nullptr;
+    const Core::News::NewsSnapshot* News = nullptr;
 };
 
 // Draws the whole TV layout with Direct2D: header, vector map with live aircraft, flight board,
@@ -47,75 +47,75 @@ public:
     void ReleaseDeviceResources();
     HRESULT Render(const FrameInput& in);
     // True while the night screen is fully up: the app can draw far fewer frames.
-    bool Idle() const { return modeInit_ && night_ && fadeAlpha_ <= 0.f; }
+    bool Idle() const { return m_ModeInit && m_Night && m_FadeAlpha <= 0.f; }
 
 private:
     enum Font {
-        F_TITLE, F_SUBTITLE, F_CLOCK, F_DATE, F_WX_PLACE, F_WX_TEMP, F_WX_TEXT,
-        F_SECTION, F_COLHEAD, F_FLIGHT, F_SUB, F_PLACE, F_PLACESUB, F_TIME, F_DELTA, F_PILL,
-        F_MAP_PLACE, F_MAP_WATER, F_MAP_REGION, F_AIRPORT, F_AIRPORT_HOME, F_AIRPORT_CODE,
-        F_PLANE, F_PLANE_SMALL, F_LEGEND, F_FOOT, F_NOTICE, F_EMPTY, F_TOAST, F_BADGE, F_PLACE_SMALL,
-        F_HERO_LABEL, F_HERO_DEST, F_HERO_DEST_SMALL, F_HERO_TIME, F_HERO_TEXT, F_HERO_COUNT, F_OVER_TITLE,
-        F_OVER_TEXT, F_ALERT_TITLE, F_NIGHT_CLOCK, F_NIGHT_DATE, F_COUNT
+        FTitle, FSubtitle, FClock, FDate, FWxPlace, FWxTemp, FWxText,
+        FSection, FColhead, FFlight, FSub, FPlace, FPlacesub, FTime, FDelta, FPill,
+        FMapPlace, FMapWater, FMapRegion, FAirport, FAirportHome, FAirportCode,
+        FPlane, FPlaneSmall, FLegend, FFoot, FNotice, FEmpty, FToast, FBadge, FPlaceSmall,
+        FHeroLabel, FHeroDest, FHeroDestSmall, FHeroTime, FHeroText, FHeroCount, FOverTitle,
+        FOverText, FAlertTitle, FNightClock, FNightDate, FCount
     };
     enum class Align { Left, Center, Right };
     struct TextEntry {
-        ComPtr<IDWriteTextLayout> layout;
-        float width = 0, height = 0, baseline = 0;
-        uint64_t frame = 0;
+        ComPtr<IDWriteTextLayout> Layout;
+        float Width = 0, Height = 0, Baseline = 0;
+        uint64_t Frame = 0;
     };
 
     // Typewriter text that keeps the part that didn't change.
     struct Typed {
-        std::wstring text;
-        int keep = 0;
-        double start = 0;
+        std::wstring Text;
+        int Keep = 0;
+        double Start = 0;
         void Set(const std::wstring& t, double now, float cps, bool instant);
         int Count(double now, float cps) const;
-        std::wstring Visible(double now, float cps) const { return text.substr(0, (size_t)Count(now, cps)); }
-        double DoneAt(float cps) const { return start + (text.size() - keep) / cps; }
+        std::wstring Visible(double now, float cps) const { return Text.substr(0, (size_t)Count(now, cps)); }
+        double DoneAt(float cps) const { return Start + (Text.size() - Keep) / cps; }
     };
     struct RowAnim {
-        Core::Flights::BoardRow row;
-        int section = 0;
-        float y = 0, targetY = 0, alpha = 0, rise = 0;
-        bool alive = false, init = false;
-        D2D1_COLOR_F statusCol{}, estCol{};
-        std::wstring prevStatus, prevEst;
-        float statusMix = 1, estMix = 1;
-        Typed delta;
-        float progress = -1;
-        float phase = 0;  // per-row idle phase so nothing breathes in sync
+        Core::Flights::BoardRow Row;
+        int Section = 0;
+        float Y = 0, TargetY = 0, Alpha = 0, Rise = 0;
+        bool Alive = false, Init = false;
+        D2D1_COLOR_F StatusCol{}, EstCol{};
+        std::wstring PrevStatus, PrevEst;
+        float StatusMix = 1, EstMix = 1;
+        Typed Delta;
+        float Progress = -1;
+        float Phase = 0;  // per-row idle phase so nothing breathes in sync
     };
     struct Highlight {
-        float y = 0, alpha = 0;
-        int section = -1;
-        bool init = false;
+        float Y = 0, Alpha = 0;
+        int Section = -1;
+        bool Init = false;
     };
     struct Toast {
-        std::wstring text, textFr;
-        Core::Flights::EventKind kind = Core::Flights::EventKind::Info;
-        const std::wstring& Shown() const { return Lang::Fr() && !textFr.empty() ? textFr : text; }
-        Core::Flights::Tone tone = Core::Flights::Tone::Info;
-        int count = 1;
-        Typed typed;
-        double holdFrom = 0;  // reading time starts once typing is done (or on a repeat)
-        float y = 0, alpha = 0;
-        bool init = false, dying = false, shown = false;
+        std::wstring Text, TextFr;
+        Core::Flights::EventKind Kind = Core::Flights::EventKind::Info;
+        const std::wstring& DisplayText() const { return Lang::Fr() && !TextFr.empty() ? TextFr : Text; }
+        Core::Flights::Tone Tone = Core::Flights::Tone::Info;
+        int Count = 1;
+        Typed Typed;
+        double HoldFrom = 0;  // reading time starts once typing is done (or on a repeat)
+        float Y = 0, Alpha = 0;
+        bool Init = false, Dying = false, Shown = false;
     };
     struct PlaneAnim {
-        Core::Flights::MapPlane plane;
-        D2D1_POINT_2F at{};
-        float angle = 0, alpha = 0;
-        bool alive = false, init = false;
-        D2D1_COLOR_F color{};
-        D2D1_RECT_F label{};
-        int labelPick = -1;
-        float labelAlpha = 0;
-        bool labelInit = false;
+        Core::Flights::MapPlane Plane;
+        D2D1_POINT_2F At{};
+        float Angle = 0, Alpha = 0;
+        bool Alive = false, Init = false;
+        D2D1_COLOR_F Color{};
+        D2D1_RECT_F Label{};
+        int LabelPick = -1;
+        float LabelAlpha = 0;
+        bool LabelInit = false;
         // motion smoothing for live aircraft
-        double offLat = 0, offLon = 0, lastTargetLat = 0, lastTargetLon = 0, lastFixTime = 0;
-        bool smoothInit = false;
+        double OffLat = 0, OffLon = 0, LastTargetLat = 0, LastTargetLon = 0, LastFixTime = 0;
+        bool SmoothInit = false;
     };
 
     // resources
@@ -124,9 +124,9 @@ private:
     ComPtr<ID2D1PathGeometry> PlaneGeometry();
 
     // layout + projection
-    void Layout(float W, float H);
+    void Layout(float w, float h);
     D2D1_POINT_2F P(double lat, double lon) const;
-    D2D1_POINT_2F P(Geo::LL ll) const { return P(ll.lat, ll.lon); }
+    D2D1_POINT_2F P(Geo::LL ll) const { return P(ll.Lat, ll.Lon); }
     float ScreenAngle(Geo::LL at, double bearingDeg) const;
     float Snap(float v) const;
     void HLine(float x0, float x1, float y, D2D1_COLOR_F c);
@@ -191,133 +191,133 @@ private:
     ID2D1SolidColorBrush* Br(D2D1_COLOR_F c);
     D2D1_COLOR_F ToneColor(Core::Flights::Tone t) const;
 
-    App::Renderer* renderer_ = nullptr;
-    ID2D1DeviceContext* ctx_ = nullptr;
-    const Core::Config::Settings* settings_ = nullptr;
-    const Core::Map::MapData* map_ = nullptr;
-    UI::Style::Style style_;
-    const UI::Style::Theme& theme_ = style_.theme;
+    App::Renderer* m_Renderer = nullptr;
+    ID2D1DeviceContext* m_Ctx = nullptr;
+    const Core::Config::Settings* m_Settings = nullptr;
+    const Core::Map::MapData* m_Map = nullptr;
+    UI::Style::Style m_Style;
+    const UI::Style::Theme& m_Theme = m_Style.Theme;
 
-    ComPtr<IDWriteTextFormat> fonts_[F_COUNT];
-    ComPtr<IDWriteInlineObject> ellipsis_[F_COUNT];
-    std::unordered_map<std::wstring, TextEntry> textCache_;
-    uint64_t frame_ = 0;
+    ComPtr<IDWriteTextFormat> m_Fonts[FCount];
+    ComPtr<IDWriteInlineObject> m_Ellipsis[FCount];
+    std::unordered_map<std::wstring, TextEntry> m_TextCache;
+    uint64_t m_Frame = 0;
 
-    ComPtr<ID2D1SolidColorBrush> brush_;
-    ComPtr<ID2D1LinearGradientBrush> shadowBrush_;
-    ComPtr<ID2D1StrokeStyle1> dashStroke_, dotStroke_, roundStroke_, fixedStroke_, fixedDashStroke_;
-    ComPtr<ID2D1PathGeometry> plane_;
-    ComPtr<ID2D1Bitmap1> basemap_;
-    bool deviceReady_ = false;
+    ComPtr<ID2D1SolidColorBrush> m_Brush;
+    ComPtr<ID2D1LinearGradientBrush> m_ShadowBrush;
+    ComPtr<ID2D1StrokeStyle1> m_DashStroke, m_DotStroke, m_RoundStroke, m_FixedStroke, m_FixedDashStroke;
+    ComPtr<ID2D1PathGeometry> m_Plane;
+    ComPtr<ID2D1Bitmap1> m_Basemap;
+    bool m_DeviceReady = false;
 
-    float width_ = 0, height_ = 0, dpi_ = 96, layoutW_ = 0, layoutH_ = 0;
-    D2D1_RECT_F mapRect_{}, boardRect_{}, legendRect_{};
-    float headerH_ = 92;
-    Geo::LCC proj_;
-    double projScale_ = 1, projCx_ = 0, projCy_ = 0;
-    float innerCx_ = 0, innerCy_ = 0;
-    std::vector<D2D1_RECT_F> airportLabelRects_;
-    std::vector<D2D1_RECT_F> mapLabelRects_;  // town / lake / region labels baked into the basemap
-    double lastFrameTime_ = 0;
+    float m_Width = 0, m_Height = 0, m_Dpi = 96, m_LayoutW = 0, m_LayoutH = 0;
+    D2D1_RECT_F m_MapRect{}, m_BoardRect{}, m_LegendRect{};
+    float m_HeaderH = 92;
+    Geo::LCC m_Proj;
+    double m_ProjScale = 1, m_ProjCx = 0, m_ProjCy = 0;
+    float m_InnerCx = 0, m_InnerCy = 0;
+    std::vector<D2D1_RECT_F> m_AirportLabelRects;
+    std::vector<D2D1_RECT_F> m_MapLabelRects;  // town / lake / region labels baked into the basemap
+    double m_LastFrameTime = 0;
 
     // animation state
-    std::unordered_map<std::string, RowAnim> rows_;
-    bool boardPrimed_ = false;
+    std::unordered_map<std::string, RowAnim> m_Rows;
+    bool m_BoardPrimed = false;
 
     // Main card (the flight on its way in): content cross-fades when the flight changes.
     struct InboundAnim {
-        Core::Flights::InboundInfo shown;
-        bool has = false, init = false;
-        std::string key;
-        float alpha = 0, rise = 0;
-        D2D1_COLOR_F statusCol{}, timeCol{};
-        std::wstring status, prevStatus;
-        float statusMix = 1;
-        Typed countdown;
-        float progress = -1;
-    } inbound_;
+        Core::Flights::InboundInfo Shown;
+        bool Has = false, Init = false;
+        std::string Key;
+        float Alpha = 0, Rise = 0;
+        D2D1_COLOR_F StatusCol{}, TimeCol{};
+        std::wstring Status, PrevStatus;
+        float StatusMix = 1;
+        Typed Countdown;
+        float Progress = -1;
+    } m_Inbound;
     struct OverAnim {
-        Core::Flights::OverheadItem item;
-        float y = 0, alpha = 0;
-        bool alive = false, init = false;
+        Core::Flights::OverheadItem Item;
+        float Y = 0, Alpha = 0;
+        bool Alive = false, Init = false;
     };
-    std::unordered_map<std::string, OverAnim> overhead_;
-    bool overheadPrimed_ = false;
-    float laterTop_ = 0, overTop_ = 0, alertH_ = 0, alertAlpha_ = 0, heroH_ = 312;
-    std::vector<Core::Extras::WeatherAlert> alertShown_;
-    std::unordered_map<std::string, ComPtr<ID2D1PathGeometry>> alertGeo_;
-    std::unordered_map<std::wstring, ComPtr<ID2D1PathGeometry>> accentGeo_;
-    float secDY_ = 0;          // departures section top (eased, so it never jumps)
-    float rowsTop_[2] = {0, 0};
-    Highlight highlight_;
-    std::vector<Toast> toasts_;
-    std::unordered_map<std::string, PlaneAnim> planes_;
-    bool mapPrimed_ = false;
-    Typed notice_;
+    std::unordered_map<std::string, OverAnim> m_Overhead;
+    bool m_OverheadPrimed = false;
+    float m_LaterTop = 0, m_OverTop = 0, m_AlertH = 0, m_AlertAlpha = 0, m_HeroH = 312;
+    std::vector<Core::Extras::WeatherAlert> m_AlertShown;
+    std::unordered_map<std::string, ComPtr<ID2D1PathGeometry>> m_AlertGeo;
+    std::unordered_map<std::wstring, ComPtr<ID2D1PathGeometry>> m_AccentGeo;
+    float m_SecDy = 0;          // departures section top (eased, so it never jumps)
+    float m_RowsTop[2] = {0, 0};
+    Highlight m_Highlight;
+    std::vector<Toast> m_Toasts;
+    std::unordered_map<std::string, PlaneAnim> m_Planes;
+    bool m_MapPrimed = false;
+    Typed m_Notice;
 
     // GPU-tessellated aircraft icon (Direct2D geometry realizations).
-    ComPtr<ID2D1DeviceContext1> ctx1_;
-    ComPtr<ID2D1GeometryRealization> planeFill_, planeOutline_;
-    float realizedDpi_ = 0;
+    ComPtr<ID2D1DeviceContext1> m_Ctx1;
+    ComPtr<ID2D1GeometryRealization> m_PlaneFill, m_PlaneOutline;
+    float m_RealizedDpi = 0;
     struct RouteCache {
-        ComPtr<ID2D1PathGeometry> path;
-        double built = 0;
+        ComPtr<ID2D1PathGeometry> Path;
+        double Built = 0;
     };
-    std::unordered_map<std::string, RouteCache> routes_;
+    std::unordered_map<std::string, RouteCache> m_Routes;
     // Today's flown paths: geometry rebuilt only when a track gains a point.
     struct TrackGeo {
-        ComPtr<ID2D1PathGeometry> seen, gap;
-        size_t sig = 0;
-        float alpha = 0;
-        bool alive = false, init = false;
+        ComPtr<ID2D1PathGeometry> Seen, Gap;
+        size_t Sig = 0;
+        float Alpha = 0;
+        bool Alive = false, Init = false;
     };
-    std::unordered_map<std::string, TrackGeo> trackGeo_;
-    bool tracksPrimed_ = false;
+    std::unordered_map<std::string, TrackGeo> m_TrackGeo;
+    bool m_TracksPrimed = false;
 
     // Whole-screen modes. A change is never a cut: the last frame of the old picture is kept
     // and faded out over the new one.
-    bool modeInit_ = false, night_ = false;
-    Lang::Language lang_ = Lang::Language::En;
-    bool langSwitched_ = false;  // first frame in a new language: retype nothing, cross-fade nothing
+    bool m_ModeInit = false, m_Night = false;
+    Lang::Language m_Lang = Lang::Language::En;
+    bool m_LangSwitched = false;  // first frame in a new language: retype nothing, cross-fade nothing
     Lang::Language WantLang(double now) const;
-    const std::wstring& Cond(const Core::Weather::Metar& m) const { return Lang::Fr() && !m.conditionFr.empty() ? m.conditionFr : m.condition; }
-    float fadeAlpha_ = 0;
-    ComPtr<ID2D1Bitmap1> snap_;
-    UI::Icons::IconSet icons_;
+    const std::wstring& Cond(const Core::Weather::Metar& m) const { return Lang::Fr() && !m.ConditionFr.empty() ? m.ConditionFr : m.Condition; }
+    float m_FadeAlpha = 0;
+    ComPtr<ID2D1Bitmap1> m_Snap;
+    UI::Icons::IconSet m_Icons;
     // Icons tessellated once per size on the GPU (re-tessellating curves every frame was costly).
     struct IconMesh {
-        ComPtr<ID2D1GeometryRealization> stroke, fill;
+        ComPtr<ID2D1GeometryRealization> Stroke, Fill;
     };
-    std::unordered_map<uint32_t, IconMesh> iconMesh_;
-    D2D1_RECT_F auroraRect_{}, roadsRect_{};
+    std::unordered_map<uint32_t, IconMesh> m_IconMesh;
+    D2D1_RECT_F m_AuroraRect{}, m_RoadsRect{};
     // Highway cameras: decoded once per new snapshot; the card cross-fades between them.
     struct CamBitmap {
-        double fetched = 0;
-        UINT w = 0, h = 0;          // scaled once to the tile's pixel size (sharp and cheap to draw)
-        ComPtr<ID2D1Bitmap> bmp;
-        uint64_t used = 0;
+        double Fetched = 0;
+        UINT W = 0, H = 0;          // scaled once to the tile's pixel size (sharp and cheap to draw)
+        ComPtr<ID2D1Bitmap> Bmp;
+        uint64_t Used = 0;
     };
-    std::unordered_map<int, CamBitmap> camBitmaps_;
+    std::unordered_map<int, CamBitmap> m_CamBitmaps;
     // Roads panel: one camera cycling through the stretches; a highlight glides to its line.
-    int camShown_ = -1, camPrev_ = -1;
-    float camMix_ = 1, roadHlY_ = 0, roadHlA_ = 0;
-    bool roadHlInit_ = false;
+    int m_CamShown = -1, m_CamPrev = -1;
+    float m_CamMix = 1, m_RoadHlY = 0, m_RoadHlA = 0;
+    bool m_RoadHlInit = false;
     // Ticker: segments are laid out once, in the language of the moment they enter, then crawl.
     struct TickSeg {
-        std::wstring tag, text;
-        uint32_t color = 0;
-        float x = 0, w = 0, tagW = 0;
+        std::wstring Tag, Text;
+        uint32_t Color = 0;
+        float X = 0, W = 0, TagW = 0;
     };
-    std::vector<TickSeg> ticker_;
+    std::vector<TickSeg> m_Ticker;
     // When it gets dark along each stretch today (civil dusk), worked out once a day.
     struct DarkCache {
-        int day = 0;
-        std::vector<double> dusk, dawn;
-    } dark_;
-    double tickOffset_ = 0;
-    size_t tickNext_ = 0;
-    bool tickPrimed_ = false;
-    D2D1_RECT_F tickerRect_{};
-    ComPtr<ID2D1LinearGradientBrush> tickFade_;
+        int Day = 0;
+        std::vector<double> Dusk, Dawn;
+    } m_Dark;
+    double m_TickOffset = 0;
+    size_t m_TickNext = 0;
+    bool m_TickPrimed = false;
+    D2D1_RECT_F m_TickerRect{};
+    ComPtr<ID2D1LinearGradientBrush> m_TickFade;
 };
 }

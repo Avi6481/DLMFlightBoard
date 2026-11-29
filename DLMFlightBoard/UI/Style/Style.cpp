@@ -23,12 +23,12 @@ bool ParseHex(const std::string& s, uint32_t& out) {
 }
 
 struct ColorField {
-    const char* name;
-    uint32_t Theme::*member;
+    const char* Name;
+    uint32_t Theme::*Member;
 };
 struct FloatField {
-    const char* name;
-    float* ptr;
+    const char* Name;
+    float* Ptr;
 };
 
 }  // namespace
@@ -44,85 +44,85 @@ bool LoadStyle(const std::wstring& path, Style& s, std::wstring& err) {
     }
 
     const ColorField colors[] = {
-        {"background", &Theme::background}, {"header", &Theme::header}, {"panel", &Theme::panel},
-        {"panelLight", &Theme::panelLight}, {"border", &Theme::border}, {"shadow", &Theme::shadow},
-        {"text", &Theme::text}, {"textSoft", &Theme::textSoft}, {"textDisabled", &Theme::textDisabled},
-        {"accent", &Theme::accent}, {"good", &Theme::good}, {"warn", &Theme::warn}, {"orange", &Theme::orange},
-        {"bad", &Theme::bad},
-        {"early", &Theme::early}, {"info", &Theme::info}, {"lifr", &Theme::lifr}, {"water", &Theme::water},
-        {"land", &Theme::land}, {"landEdge", &Theme::landEdge}, {"lakeEdge", &Theme::lakeEdge},
-        {"river", &Theme::river}, {"roadMajor", &Theme::roadMajor}, {"roadMinor", &Theme::roadMinor},
-        {"mapBorder", &Theme::mapBorder}, {"placeDot", &Theme::placeDot}, {"placeLabel", &Theme::placeLabel},
-        {"waterLabel", &Theme::waterLabel}, {"regionLabel", &Theme::regionLabel}, {"ring", &Theme::ring},
-        {"route", &Theme::route}, {"track", &Theme::track}, {"aurora", &Theme::aurora},
+        {"background", &Theme::Background}, {"header", &Theme::Header}, {"panel", &Theme::Panel},
+        {"panelLight", &Theme::PanelLight}, {"border", &Theme::Border}, {"shadow", &Theme::Shadow},
+        {"text", &Theme::Text}, {"textSoft", &Theme::TextSoft}, {"textDisabled", &Theme::TextDisabled},
+        {"accent", &Theme::Accent}, {"good", &Theme::Good}, {"warn", &Theme::Warn}, {"orange", &Theme::Orange},
+        {"bad", &Theme::Bad},
+        {"early", &Theme::Early}, {"info", &Theme::Info}, {"lifr", &Theme::Lifr}, {"water", &Theme::Water},
+        {"land", &Theme::Land}, {"landEdge", &Theme::LandEdge}, {"lakeEdge", &Theme::LakeEdge},
+        {"river", &Theme::River}, {"roadMajor", &Theme::RoadMajor}, {"roadMinor", &Theme::RoadMinor},
+        {"mapBorder", &Theme::MapBorder}, {"placeDot", &Theme::PlaceDot}, {"placeLabel", &Theme::PlaceLabel},
+        {"waterLabel", &Theme::WaterLabel}, {"regionLabel", &Theme::RegionLabel}, {"ring", &Theme::Ring},
+        {"route", &Theme::Route}, {"track", &Theme::Track}, {"aurora", &Theme::Aurora},
     };
     const auto& th = root["theme"];
     for (const auto& c : colors) {
         uint32_t v = 0;
-        if (th.has(c.name) && ParseHex(th[c.name].str(), v)) s.theme.*(c.member) = v;
+        if (th.Has(c.Name) && ParseHex(th[c.Name].Str(), v)) s.Theme.*(c.Member) = v;
     }
 
-    MotionStyle& m = s.motion;
+    MotionStyle& m = s.Motion;
     const FloatField motion[] = {
-        {"rowGlide", &m.rowGlide}, {"rowFade", &m.rowFade}, {"entranceRise", &m.entranceRise},
-        {"highlightGlide", &m.highlightGlide}, {"progress", &m.progress}, {"toneFade", &m.toneFade},
-        {"textFade", &m.textFade}, {"oldTextMaxAlpha", &m.oldTextMaxAlpha}, {"labelGlide", &m.labelGlide},
-        {"planeFade", &m.planeFade}, {"typeCharsPerSec", &m.typeCharsPerSec}, {"breatheAlpha", &m.breatheAlpha},
-        {"breathePeriod", &m.breathePeriod}, {"pillPulseAlpha", &m.pillPulseAlpha}, {"screenFade", &m.screenFade},
+        {"rowGlide", &m.RowGlide}, {"rowFade", &m.RowFade}, {"entranceRise", &m.EntranceRise},
+        {"highlightGlide", &m.HighlightGlide}, {"progress", &m.Progress}, {"toneFade", &m.ToneFade},
+        {"textFade", &m.TextFade}, {"oldTextMaxAlpha", &m.OldTextMaxAlpha}, {"labelGlide", &m.LabelGlide},
+        {"planeFade", &m.PlaneFade}, {"typeCharsPerSec", &m.TypeCharsPerSec}, {"breatheAlpha", &m.BreatheAlpha},
+        {"breathePeriod", &m.BreathePeriod}, {"pillPulseAlpha", &m.PillPulseAlpha}, {"screenFade", &m.ScreenFade},
     };
-    BoardStyle& b = s.board;
+    BoardStyle& b = s.Board;
     const FloatField board[] = {
-        {"heroHeight", &b.heroHeight}, {"overheadRow", &b.overheadRow}, {"rowHeight", &b.rowHeight}, {"sectionHeight", &b.sectionHeight}, {"columnHeight", &b.columnHeight},
-        {"sideInset", &b.sideInset}, {"highlightFill", &b.highlightFill}, {"highlightBorder", &b.highlightBorder},
-        {"accentBar", &b.accentBar}, {"corner", &b.corner}, {"accentBorderAlpha", &b.accentBorderAlpha},
-        {"roadsPanel", &b.roadsPanel},
+        {"heroHeight", &b.HeroHeight}, {"overheadRow", &b.OverheadRow}, {"rowHeight", &b.RowHeight}, {"sectionHeight", &b.SectionHeight}, {"columnHeight", &b.ColumnHeight},
+        {"sideInset", &b.SideInset}, {"highlightFill", &b.HighlightFill}, {"highlightBorder", &b.HighlightBorder},
+        {"accentBar", &b.AccentBar}, {"corner", &b.Corner}, {"accentBorderAlpha", &b.AccentBorderAlpha},
+        {"roadsPanel", &b.RoadsPanel},
     };
-    std::string ca = root["board"]["cardAccent"].str();
-    if (ca == "bar") b.cardAccent = 0;
-    else if (ca == "border") b.cardAccent = 1;
-    else if (ca == "top") b.cardAccent = 2;
-    else if (ca == "none") b.cardAccent = 3;
-    ToastStyle& t = s.toast;
+    std::string ca = root["board"]["cardAccent"].Str();
+    if (ca == "bar") b.CardAccent = 0;
+    else if (ca == "border") b.CardAccent = 1;
+    else if (ca == "top") b.CardAccent = 2;
+    else if (ca == "none") b.CardAccent = 3;
+    ToastStyle& t = s.Toast;
     const FloatField toast[] = {
-        {"width", &t.width}, {"gap", &t.gap}, {"edge", &t.edge}, {"holdSec", &t.holdSec},
+        {"width", &t.Width}, {"gap", &t.Gap}, {"edge", &t.Edge}, {"holdSec", &t.HoldSec},
     };
-    MapStyle& mp = s.map;
+    MapStyle& mp = s.Map;
     const FloatField map[] = {
-        {"trackAlpha", &mp.trackAlpha}, {"trackWidth", &mp.trackWidth}, {"trackGapShare", &mp.trackGapShare},
+        {"trackAlpha", &mp.TrackAlpha}, {"trackWidth", &mp.TrackWidth}, {"trackGapShare", &mp.TrackGapShare},
     };
-    NightStyle& n = s.night;
+    NightStyle& n = s.Night;
     const FloatField night[] = {
-        {"brightness", &n.brightness}, {"drift", &n.drift}, {"driftPeriod", &n.driftPeriod},
+        {"brightness", &n.Brightness}, {"drift", &n.Drift}, {"driftPeriod", &n.DriftPeriod},
     };
-    TickerStyle& tk = s.ticker;
-    const FloatField ticker[] = {{"height", &tk.height}, {"speed", &tk.speed}, {"gap", &tk.gap}};
+    TickerStyle& tk = s.Ticker;
+    const FloatField ticker[] = {{"height", &tk.Height}, {"speed", &tk.Speed}, {"gap", &tk.Gap}};
     for (const auto& f : ticker)
-        if (root["ticker"].has(f.name)) *f.ptr = (float)root["ticker"][f.name].num(*f.ptr);
-    tk.height = std::clamp(tk.height, 28.f, 80.f);
-    tk.speed = std::clamp(tk.speed, 10.f, 400.f);
+        if (root["ticker"].Has(f.Name)) *f.Ptr = (float)root["ticker"][f.Name].Num(*f.Ptr);
+    tk.Height = std::clamp(tk.Height, 28.f, 80.f);
+    tk.Speed = std::clamp(tk.Speed, 10.f, 400.f);
     for (const auto& f : map)
-        if (root["map"].has(f.name)) *f.ptr = (float)root["map"][f.name].num(*f.ptr);
+        if (root["map"].Has(f.Name)) *f.Ptr = (float)root["map"][f.Name].Num(*f.Ptr);
     for (const auto& f : night)
-        if (root["night"].has(f.name)) *f.ptr = (float)root["night"][f.name].num(*f.ptr);
+        if (root["night"].Has(f.Name)) *f.Ptr = (float)root["night"][f.Name].Num(*f.Ptr);
     for (const auto& f : motion)
-        if (root["motion"].has(f.name)) *f.ptr = (float)root["motion"][f.name].num(*f.ptr);
+        if (root["motion"].Has(f.Name)) *f.Ptr = (float)root["motion"][f.Name].Num(*f.Ptr);
     for (const auto& f : board)
-        if (root["board"].has(f.name)) *f.ptr = (float)root["board"][f.name].num(*f.ptr);
+        if (root["board"].Has(f.Name)) *f.Ptr = (float)root["board"][f.Name].Num(*f.Ptr);
     for (const auto& f : toast)
-        if (root["toast"].has(f.name)) *f.ptr = (float)root["toast"][f.name].num(*f.ptr);
-    if (root["toast"].has("maxVisible")) t.maxVisible = (int)root["toast"]["maxVisible"].num(t.maxVisible);
+        if (root["toast"].Has(f.Name)) *f.Ptr = (float)root["toast"][f.Name].Num(*f.Ptr);
+    if (root["toast"].Has("maxVisible")) t.MaxVisible = (int)root["toast"]["maxVisible"].Num(t.MaxVisible);
 
     // Keep values sane: a typo must never break the screen.
-    b.rowHeight = std::clamp(b.rowHeight, 48.f, 140.f);
-    b.sectionHeight = std::clamp(b.sectionHeight, 30.f, 100.f);
-    b.columnHeight = std::clamp(b.columnHeight, 16.f, 60.f);
-    t.maxVisible = std::clamp(t.maxVisible, 0, 8);
-    m.typeCharsPerSec = std::max(1.f, m.typeCharsPerSec);
-    m.breathePeriod = std::max(0.5f, m.breathePeriod);
-    m.screenFade = std::max(0.5f, m.screenFade);
-    mp.trackAlpha = std::clamp(mp.trackAlpha, 0.f, 1.f);
-    n.brightness = std::clamp(n.brightness, 0.15f, 1.f);
-    n.driftPeriod = std::max(30.f, n.driftPeriod);
+    b.RowHeight = std::clamp(b.RowHeight, 48.f, 140.f);
+    b.SectionHeight = std::clamp(b.SectionHeight, 30.f, 100.f);
+    b.ColumnHeight = std::clamp(b.ColumnHeight, 16.f, 60.f);
+    t.MaxVisible = std::clamp(t.MaxVisible, 0, 8);
+    m.TypeCharsPerSec = std::max(1.f, m.TypeCharsPerSec);
+    m.BreathePeriod = std::max(0.5f, m.BreathePeriod);
+    m.ScreenFade = std::max(0.5f, m.ScreenFade);
+    mp.TrackAlpha = std::clamp(mp.TrackAlpha, 0.f, 1.f);
+    n.Brightness = std::clamp(n.Brightness, 0.15f, 1.f);
+    n.DriftPeriod = std::max(30.f, n.DriftPeriod);
     return true;
 }
 }

@@ -13,9 +13,9 @@ namespace Core::Extras
 // ====================================================================== weather alerts
 
 int WeatherAlert::Severity() const {
-    if (colour == "red" || type == "warning") return 3;
-    if (colour == "orange" || type == "watch") return 2;
-    if (colour == "yellow" || type == "advisory") return 1;
+    if (Colour == "red" || Type == "warning") return 3;
+    if (Colour == "orange" || Type == "watch") return 2;
+    if (Colour == "yellow" || Type == "advisory") return 1;
     return 0;
 }
 
@@ -25,7 +25,7 @@ bool InRing(const std::vector<Geo::LL>& ring, Geo::LL p) {
     bool in = false;
     for (size_t i = 0, j = ring.size() - 1; i < ring.size(); j = i++) {
         const Geo::LL &a = ring[i], &b = ring[j];
-        if ((a.lat > p.lat) != (b.lat > p.lat) && p.lon < (b.lon - a.lon) * (p.lat - a.lat) / (b.lat - a.lat) + a.lon)
+        if ((a.Lat > p.Lat) != (b.Lat > p.Lat) && p.Lon < (b.Lon - a.Lon) * (p.Lat - a.Lat) / (b.Lat - a.Lat) + a.Lon)
             in = !in;
     }
     return in;
@@ -33,10 +33,10 @@ bool InRing(const std::vector<Geo::LL>& ring, Geo::LL p) {
 
 void ReadRings(const Json::Value& coords, std::vector<std::vector<Geo::LL>>& out) {
     // Polygon: [ring][point][lon,lat]
-    for (const auto& ring : coords.arr) {
+    for (const auto& ring : coords.Arr) {
         std::vector<Geo::LL> r;
-        for (const auto& pt : ring.arr)
-            if (pt.size() >= 2) r.push_back({pt[(size_t)1].num(), pt[(size_t)0].num()});
+        for (const auto& pt : ring.Arr)
+            if (pt.Size() >= 2) r.push_back({pt[(size_t)1].Num(), pt[(size_t)0].Num()});
         if (r.size() >= 3) out.push_back(std::move(r));
     }
 }
@@ -50,98 +50,98 @@ std::wstring Sentence(std::string s) {
 
 void AlertService::Start(const Config::Settings& s) {
     Stop();
-    cfg_ = s;
+    m_Cfg = s;
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = false;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = false;
     }
-    thread_ = std::thread(&AlertService::Run, this);
+    m_Thread = std::thread(&AlertService::Run, this);
 }
 
 void AlertService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = true;
     }
-    cv_.notify_all();
-    if (thread_.joinable()) thread_.join();
+    m_Cv.notify_all();
+    if (m_Thread.joinable()) m_Thread.join();
 }
 
 void AlertService::SetStatic(const std::vector<WeatherAlert>& a) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    data_ = a;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Data = a;
 }
 
 std::vector<WeatherAlert> AlertService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return data_;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    return m_Data;
 }
 
 bool AlertService::FetchOnce(const Config::Settings& s) {
     wchar_t bbox[160];
-    swprintf_s(bbox, L"%.2f,%.2f,%.2f,%.2f", s.mapMinLon - 2, s.mapMinLat - 1, s.mapMaxLon + 2, s.mapMaxLat + 1);
+    swprintf_s(bbox, L"%.2f,%.2f,%.2f,%.2f", s.MapMinLon - 2, s.MapMinLat - 1, s.MapMaxLon + 2, s.MapMaxLat + 1);
     std::wstring url = L"https://api.weather.gc.ca/collections/weather-alerts/items?f=json&limit=300&bbox=" + std::wstring(bbox);
     Network::HttpResult r = Network::HttpGet(url, {}, 30000);
-    if (!r.ok) {
-        Log(L"weather alerts: %s", r.error.c_str());
+    if (!r.Ok) {
+        Log(L"weather alerts: %s", r.Error.c_str());
         return false;
     }
     Json::Value root;
     std::string err;
-    if (!Json::Parse(r.body, root, &err)) {
+    if (!Json::Parse(r.Body, root, &err)) {
         Log(L"weather alerts: bad data");
         return false;
     }
     double now = AppClock::Now();
     std::map<std::string, WeatherAlert> byId;
-    for (const auto& f : root["features"].arr) {
+    for (const auto& f : root["features"].Arr) {
         const auto& p = f["properties"];
-        if (p["status_en"].str() == "ended") continue;
-        double expires = Flights::ParseIsoUtc(p["expiration_datetime"].str());
+        if (p["status_en"].Str() == "ended") continue;
+        double expires = Flights::ParseIsoUtc(p["expiration_datetime"].Str());
         if (expires > 0 && expires < now) continue;
         WeatherAlert a;
-        a.name = Sentence(p["alert_name_en"].str());
-        a.area = Widen(p["feature_name_en"].str());
-        a.nameFr = Sentence(p["alert_name_fr"].str());
-        a.areaFr = Widen(p["feature_name_fr"].str());
-        if (a.nameFr.empty()) a.nameFr = a.name;
-        if (a.areaFr.empty()) a.areaFr = a.area;
-        a.type = p["alert_type"].str();
-        a.colour = p["risk_colour_en"].str();
-        a.ends = Flights::ParseIsoUtc(p["event_end_datetime"].str());
-        a.id = p["alert_name_en"].str() + "|" + p["feature_name_en"].str();
+        a.Name = Sentence(p["alert_name_en"].Str());
+        a.Area = Widen(p["feature_name_en"].Str());
+        a.NameFr = Sentence(p["alert_name_fr"].Str());
+        a.AreaFr = Widen(p["feature_name_fr"].Str());
+        if (a.NameFr.empty()) a.NameFr = a.Name;
+        if (a.AreaFr.empty()) a.AreaFr = a.Area;
+        a.Type = p["alert_type"].Str();
+        a.Colour = p["risk_colour_en"].Str();
+        a.Ends = Flights::ParseIsoUtc(p["event_end_datetime"].Str());
+        a.Id = p["alert_name_en"].Str() + "|" + p["feature_name_en"].Str();
         const auto& g = f["geometry"];
-        if (g["type"].str() == "Polygon") ReadRings(g["coordinates"], a.rings);
-        else if (g["type"].str() == "MultiPolygon")
-            for (const auto& poly : g["coordinates"].arr) ReadRings(poly, a.rings);
-        WeatherAlert& slot = byId[a.id];
-        if (slot.id.empty()) slot = a;
-        else slot.rings.insert(slot.rings.end(), a.rings.begin(), a.rings.end());
+        if (g["type"].Str() == "Polygon") ReadRings(g["coordinates"], a.Rings);
+        else if (g["type"].Str() == "MultiPolygon")
+            for (const auto& poly : g["coordinates"].Arr) ReadRings(poly, a.Rings);
+        WeatherAlert& slot = byId[a.Id];
+        if (slot.Id.empty()) slot = a;
+        else slot.Rings.insert(slot.Rings.end(), a.Rings.begin(), a.Rings.end());
     }
     std::vector<WeatherAlert> list;
     for (auto& kv : byId) {
         WeatherAlert& a = kv.second;
-        for (const auto& ap : s.airports) {
-            if (!ap.hasCoords) continue;
-            for (const auto& ring : a.rings)
-                if (InRing(ring, ap.ll())) {
-                    a.airports.push_back(ap.code);
+        for (const auto& ap : s.Airports) {
+            if (!ap.HasCoords) continue;
+            for (const auto& ring : a.Rings)
+                if (InRing(ring, ap.Ll())) {
+                    a.Airports.push_back(ap.Code);
                     break;
                 }
         }
         list.push_back(std::move(a));
     }
     std::sort(list.begin(), list.end(), [](const WeatherAlert& x, const WeatherAlert& y) { return x.Severity() > y.Severity(); });
-    std::lock_guard<std::mutex> lock(mutex_);
-    data_ = std::move(list);
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Data = std::move(list);
     return true;
 }
 
 void AlertService::Run() {
     for (;;) {
-        bool ok = FetchOnce(cfg_);
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (cv_.wait_for(lock, std::chrono::minutes(ok ? 10 : 3), [this] { return stop_; })) return;
+        bool ok = FetchOnce(m_Cfg);
+        std::unique_lock<std::mutex> lock(m_Mutex);
+        if (m_Cv.wait_for(lock, std::chrono::minutes(ok ? 10 : 3), [this] { return m_Stop; })) return;
     }
 }
 
@@ -157,87 +157,87 @@ bool IsAirlineCallsign(const std::string& cs) {
 void RouteService::Start() {
     Stop();
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = false;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = false;
     }
-    thread_ = std::thread(&RouteService::Run, this);
+    m_Thread = std::thread(&RouteService::Run, this);
 }
 
 void RouteService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = true;
     }
-    cv_.notify_all();
-    if (thread_.joinable()) thread_.join();
+    m_Cv.notify_all();
+    if (m_Thread.joinable()) m_Thread.join();
 }
 
 void RouteService::Seed(const std::string& cs, const std::wstring& airline, const std::wstring& route) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    cache_[cs] = {true, true, airline, route};
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Cache[cs] = {true, true, airline, route};
 }
 
 bool RouteService::Lookup(const std::string& cs, std::wstring& airline, std::wstring& route) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = cache_.find(cs);
-    if (it == cache_.end()) {
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    auto it = m_Cache.find(cs);
+    if (it == m_Cache.end()) {
         if (!IsAirlineCallsign(cs)) return false;
-        cache_[cs] = Entry();
-        if (queue_.size() < 50) queue_.push_back(cs);
-        cv_.notify_all();
+        m_Cache[cs] = Entry();
+        if (m_Queue.size() < 50) m_Queue.push_back(cs);
+        m_Cv.notify_all();
         return false;
     }
-    if (!it->second.done || !it->second.found) return false;
-    airline = it->second.airline;
-    route = it->second.route;
+    if (!it->second.Done || !it->second.Found) return false;
+    airline = it->second.Airline;
+    route = it->second.Route;
     return true;
 }
 
 void RouteService::ResolveNow(const std::string& cs) {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (cache_.count(cs) && cache_[cs].done) return;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        if (m_Cache.count(cs) && m_Cache[cs].Done) return;
     }
     if (IsAirlineCallsign(cs)) Fetch(cs);
 }
 
 void RouteService::Fetch(const std::string& cs) {
     Entry e;
-    e.done = true;
+    e.Done = true;
     Network::HttpResult r = Network::HttpGet(L"https://api.adsbdb.com/v0/callsign/" + Widen(cs), {}, 15000);
-    if (r.ok) {
+    if (r.Ok) {
         Json::Value root;
         std::string err;
-        if (Json::Parse(r.body, root, &err)) {
+        if (Json::Parse(r.Body, root, &err)) {
             const auto& fr = root["response"]["flightroute"];
-            if (fr.isObject()) {
-                std::string o = fr["origin"]["municipality"].str(), d = fr["destination"]["municipality"].str();
+            if (fr.IsObject()) {
+                std::string o = fr["origin"]["municipality"].Str(), d = fr["destination"]["municipality"].Str();
                 if (!o.empty() && !d.empty()) {
-                    e.found = true;
-                    e.airline = Widen(fr["airline"]["name"].str());
-                    e.route = Widen(o) + L" → " + Widen(d);
+                    e.Found = true;
+                    e.Airline = Widen(fr["airline"]["name"].Str());
+                    e.Route = Widen(o) + L" → " + Widen(d);
                 }
             }
         }
     }
-    std::lock_guard<std::mutex> lock(mutex_);
-    cache_[cs] = e;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Cache[cs] = e;
 }
 
 void RouteService::Run() {
     for (;;) {
         std::string cs;
         {
-            std::unique_lock<std::mutex> lock(mutex_);
-            cv_.wait(lock, [this] { return stop_ || !queue_.empty(); });
-            if (stop_) return;
-            cs = queue_.front();
-            queue_.pop_front();
+            std::unique_lock<std::mutex> lock(m_Mutex);
+            m_Cv.wait(lock, [this] { return m_Stop || !m_Queue.empty(); });
+            if (m_Stop) return;
+            cs = m_Queue.front();
+            m_Queue.pop_front();
         }
         Fetch(cs);
         // Be gentle with a free community API.
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (cv_.wait_for(lock, std::chrono::milliseconds(1500), [this] { return stop_; })) return;
+        std::unique_lock<std::mutex> lock(m_Mutex);
+        if (m_Cv.wait_for(lock, std::chrono::milliseconds(1500), [this] { return m_Stop; })) return;
     }
 }
 
@@ -246,70 +246,70 @@ void RouteService::Run() {
 void AuroraService::Start() {
     Stop();
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = false;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = false;
     }
-    thread_ = std::thread(&AuroraService::Run, this);
+    m_Thread = std::thread(&AuroraService::Run, this);
 }
 
 void AuroraService::Stop() {
     {
-        std::lock_guard<std::mutex> lock(mutex_);
-        stop_ = true;
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        m_Stop = true;
     }
-    cv_.notify_all();
-    if (thread_.joinable()) thread_.join();
+    m_Cv.notify_all();
+    if (m_Thread.joinable()) m_Thread.join();
 }
 
 void AuroraService::SetStatic(const std::vector<KpBin>& b) {
-    std::lock_guard<std::mutex> lock(mutex_);
-    data_ = b;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Data = b;
 }
 
 std::vector<KpBin> AuroraService::Snapshot() const {
-    std::lock_guard<std::mutex> lock(mutex_);
-    return data_;
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    return m_Data;
 }
 
 bool AuroraService::FetchOnce() {
     Network::HttpResult r = Network::HttpGet(L"https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json", {}, 30000);
-    if (!r.ok) {
-        Log(L"aurora forecast: %s", r.error.c_str());
+    if (!r.Ok) {
+        Log(L"aurora forecast: %s", r.Error.c_str());
         return false;
     }
     Json::Value root;
-    if (!Json::Parse(r.body, root, nullptr) || !root.isArray()) {
+    if (!Json::Parse(r.Body, root, nullptr) || !root.IsArray()) {
         Log(L"aurora forecast: bad data");
         return false;
     }
     std::vector<KpBin> bins;
-    for (const auto& row : root.arr) {
+    for (const auto& row : root.Arr) {
         KpBin b;
         std::string tag, kind;
-        if (row.isObject()) {  // current format: {"time_tag", "kp", "observed", ...}
-            tag = row["time_tag"].str();
-            b.kp = row["kp"].isNumber() ? row["kp"].n : atof(row["kp"].str().c_str());
-            kind = row["observed"].str();
-        } else if (row.isArray() && row.arr.size() >= 3) {  // older format: header row + arrays
-            tag = row.arr[0].str();
-            b.kp = atof(row.arr[1].str().c_str());
-            kind = row.arr[2].str();
+        if (row.IsObject()) {  // current format: {"time_tag", "kp", "observed", ...}
+            tag = row["time_tag"].Str();
+            b.Kp = row["kp"].IsNumber() ? row["kp"].N : atof(row["kp"].Str().c_str());
+            kind = row["observed"].Str();
+        } else if (row.IsArray() && row.Arr.size() >= 3) {  // older format: header row + arrays
+            tag = row.Arr[0].Str();
+            b.Kp = atof(row.Arr[1].Str().c_str());
+            kind = row.Arr[2].Str();
         }
-        b.t = Flights::ParseIsoUtc(tag);
-        b.predicted = kind == "predicted";
-        if (b.t > 0) bins.push_back(b);
+        b.T = Flights::ParseIsoUtc(tag);
+        b.Predicted = kind == "predicted";
+        if (b.T > 0) bins.push_back(b);
     }
     if (bins.empty()) return false;
-    std::lock_guard<std::mutex> lock(mutex_);
-    data_ = std::move(bins);
+    std::lock_guard<std::mutex> lock(m_Mutex);
+    m_Data = std::move(bins);
     return true;
 }
 
 void AuroraService::Run() {
     for (;;) {
         bool ok = FetchOnce();
-        std::unique_lock<std::mutex> lock(mutex_);
-        if (cv_.wait_for(lock, std::chrono::minutes(ok ? 30 : 5), [this] { return stop_; })) return;
+        std::unique_lock<std::mutex> lock(m_Mutex);
+        if (m_Cv.wait_for(lock, std::chrono::minutes(ok ? 30 : 5), [this] { return m_Stop; })) return;
     }
 }
 
@@ -329,15 +329,15 @@ AuroraOutlook AuroraFor(const std::vector<KpBin>& bins, double now, Geo::LL wher
     if (start <= 0 || start - now > 12 * 3600) return o;
     for (end = start; end < start + 18 * 3600 && dark(end); end += step) {}
     for (const auto& b : bins) {
-        if (b.t + 3 * 3600 <= start || b.t >= end) continue;  // bin outside the dark hours
-        if (b.kp > o.kp) {
-            o.kp = b.kp;
-            o.best = std::max(b.t, start);
+        if (b.T + 3 * 3600 <= start || b.T >= end) continue;  // bin outside the dark hours
+        if (b.Kp > o.Kp) {
+            o.Kp = b.Kp;
+            o.Best = std::max(b.T, start);
         }
-        if (b.t <= now && now < b.t + 3 * 3600 && dark(now) && b.kp >= minKp) o.now = true;
+        if (b.T <= now && now < b.T + 3 * 3600 && dark(now) && b.Kp >= minKp) o.Now = true;
     }
-    o.level = o.kp >= 5 ? 3 : o.kp >= 4 ? 2 : o.kp >= minKp ? 1 : 0;
-    o.showBest = !o.now && o.level > 0 && o.best > start + 1800;
+    o.Level = o.Kp >= 5 ? 3 : o.Kp >= 4 ? 2 : o.Kp >= minKp ? 1 : 0;
+    o.ShowBest = !o.Now && o.Level > 0 && o.Best > start + 1800;
     return o;
 }
 }

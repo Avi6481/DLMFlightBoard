@@ -6,92 +6,92 @@
 namespace Json {
 
 static const Value& NullValue() {
-    static const Value v;
-    return v;
+    static const Value s_V;
+    return s_V;
 }
 
 const Value& Value::operator[](const char* key) const {
-    if (type != Type::Object) return NullValue();
-    for (const auto& m : obj)
-        if (m.key == key) return m.value;
+    if (Type != Type::Object) return NullValue();
+    for (const auto& m : Obj)
+        if (m.Key == key) return m.Value;
     return NullValue();
 }
 
 const Value& Value::operator[](size_t i) const {
-    if (type != Type::Array || i >= arr.size()) return NullValue();
-    return arr[i];
+    if (Type != Type::Array || i >= Arr.size()) return NullValue();
+    return Arr[i];
 }
 
-size_t Value::size() const {
-    if (type == Type::Array) return arr.size();
-    if (type == Type::Object) return obj.size();
+size_t Value::Size() const {
+    if (Type == Type::Array) return Arr.size();
+    if (Type == Type::Object) return Obj.size();
     return 0;
 }
 
-bool Value::has(const char* key) const {
-    if (type != Type::Object) return false;
-    for (const auto& m : obj)
-        if (m.key == key) return true;
+bool Value::Has(const char* key) const {
+    if (Type != Type::Object) return false;
+    for (const auto& m : Obj)
+        if (m.Key == key) return true;
     return false;
 }
 
-double Value::num(double def) const {
-    if (type == Type::Number) return n;
-    if (type == Type::String && !s.empty()) {
+double Value::Num(double def) const {
+    if (Type == Type::Number) return N;
+    if (Type == Type::String && !S.empty()) {
         double v = 0;
-        auto r = std::from_chars(s.data(), s.data() + s.size(), v);
+        auto r = std::from_chars(S.data(), S.data() + S.size(), v);
         if (r.ec == std::errc()) return v;
     }
     return def;
 }
 
-std::string Value::str(const std::string& def) const {
-    if (type == Type::String) return s;
-    if (type == Type::Number) {
+std::string Value::Str(const std::string& def) const {
+    if (Type == Type::String) return S;
+    if (Type == Type::Number) {
         char buf[64];
-        auto r = std::to_chars(buf, buf + sizeof(buf), n);
+        auto r = std::to_chars(buf, buf + sizeof(buf), N);
         return std::string(buf, r.ptr);
     }
     return def;
 }
 
-bool Value::boolean(bool def) const {
-    if (type == Type::Bool) return b;
-    if (type == Type::Number) return n != 0;
+bool Value::Boolean(bool def) const {
+    if (Type == Type::Bool) return B;
+    if (Type == Type::Number) return N != 0;
     return def;
 }
 
 namespace {
 
 struct Parser {
-    const char* p;
-    const char* end;
-    const char* begin;
-    std::string error;
+    const char* P;
+    const char* End;
+    const char* Begin;
+    std::string Error;
 
     int Line(const char* at) const {
         int line = 1;
-        for (const char* c = begin; c < at && c < end; ++c)
+        for (const char* c = Begin; c < at && c < End; ++c)
             if (*c == '\n') ++line;
         return line;
     }
 
     bool Fail(const char* msg) {
-        if (error.empty()) error = "line " + std::to_string(Line(p)) + ": " + msg;
+        if (Error.empty()) Error = "line " + std::to_string(Line(P)) + ": " + msg;
         return false;
     }
 
     void SkipWs() {
         for (;;) {
-            while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) ++p;
-            if (p + 1 < end && p[0] == '/' && p[1] == '/') {
-                while (p < end && *p != '\n') ++p;
+            while (P < End && (*P == ' ' || *P == '\t' || *P == '\r' || *P == '\n')) ++P;
+            if (P + 1 < End && P[0] == '/' && P[1] == '/') {
+                while (P < End && *P != '\n') ++P;
                 continue;
             }
-            if (p + 1 < end && p[0] == '/' && p[1] == '*') {
-                p += 2;
-                while (p + 1 < end && !(p[0] == '*' && p[1] == '/')) ++p;
-                p = (p + 1 < end) ? p + 2 : end;
+            if (P + 1 < End && P[0] == '/' && P[1] == '*') {
+                P += 2;
+                while (P + 1 < End && !(P[0] == '*' && P[1] == '/')) ++P;
+                P = (P + 1 < End) ? P + 2 : End;
                 continue;
             }
             break;
@@ -117,10 +117,10 @@ struct Parser {
     }
 
     bool Hex4(unsigned& v) {
-        if (end - p < 4) return Fail("bad \\u escape");
+        if (End - P < 4) return Fail("bad \\u escape");
         v = 0;
         for (int i = 0; i < 4; ++i) {
-            char c = *p++;
+            char c = *P++;
             v <<= 4;
             if (c >= '0' && c <= '9') v |= c - '0';
             else if (c >= 'a' && c <= 'f') v |= c - 'a' + 10;
@@ -131,17 +131,17 @@ struct Parser {
     }
 
     bool ParseString(std::string& out) {
-        ++p;  // opening quote
+        ++P;  // opening quote
         out.clear();
-        while (p < end) {
-            char c = *p++;
+        while (P < End) {
+            char c = *P++;
             if (c == '"') return true;
             if (c != '\\') {
                 out += c;
                 continue;
             }
-            if (p >= end) break;
-            char e = *p++;
+            if (P >= End) break;
+            char e = *P++;
             switch (e) {
                 case '"': out += '"'; break;
                 case '\\': out += '\\'; break;
@@ -154,8 +154,8 @@ struct Parser {
                 case 'u': {
                     unsigned cp;
                     if (!Hex4(cp)) return false;
-                    if (cp >= 0xD800 && cp <= 0xDBFF && end - p >= 6 && p[0] == '\\' && p[1] == 'u') {
-                        p += 2;
+                    if (cp >= 0xD800 && cp <= 0xDBFF && End - P >= 6 && P[0] == '\\' && P[1] == 'u') {
+                        P += 2;
                         unsigned lo;
                         if (!Hex4(lo)) return false;
                         cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
@@ -172,58 +172,58 @@ struct Parser {
     bool ParseValue(Value& v, int depth) {
         if (depth > 200) return Fail("nesting too deep");
         SkipWs();
-        if (p >= end) return Fail("unexpected end of file");
-        char c = *p;
+        if (P >= End) return Fail("unexpected end of file");
+        char c = *P;
         if (c == '{') {
-            v.type = Type::Object;
-            ++p;
+            v.Type = Type::Object;
+            ++P;
             for (;;) {
                 SkipWs();
-                if (p < end && *p == '}') { ++p; return true; }
-                if (p >= end || *p != '"') return Fail("expected \"key\"");
+                if (P < End && *P == '}') { ++P; return true; }
+                if (P >= End || *P != '"') return Fail("expected \"key\"");
                 Member m;
-                if (!ParseString(m.key)) return false;
+                if (!ParseString(m.Key)) return false;
                 SkipWs();
-                if (p >= end || *p != ':') return Fail("expected ':'");
-                ++p;
-                if (!ParseValue(m.value, depth + 1)) return false;
-                v.obj.push_back(std::move(m));
+                if (P >= End || *P != ':') return Fail("expected ':'");
+                ++P;
+                if (!ParseValue(m.Value, depth + 1)) return false;
+                v.Obj.push_back(std::move(m));
                 SkipWs();
-                if (p < end && *p == ',') { ++p; continue; }
-                if (p < end && *p == '}') { ++p; return true; }
+                if (P < End && *P == ',') { ++P; continue; }
+                if (P < End && *P == '}') { ++P; return true; }
                 return Fail("expected ',' or '}'");
             }
         }
         if (c == '[') {
-            v.type = Type::Array;
-            ++p;
+            v.Type = Type::Array;
+            ++P;
             for (;;) {
                 SkipWs();
-                if (p < end && *p == ']') { ++p; return true; }
+                if (P < End && *P == ']') { ++P; return true; }
                 Value item;
                 if (!ParseValue(item, depth + 1)) return false;
-                v.arr.push_back(std::move(item));
+                v.Arr.push_back(std::move(item));
                 SkipWs();
-                if (p < end && *p == ',') { ++p; continue; }
-                if (p < end && *p == ']') { ++p; return true; }
+                if (P < End && *P == ',') { ++P; continue; }
+                if (P < End && *P == ']') { ++P; return true; }
                 return Fail("expected ',' or ']'");
             }
         }
         if (c == '"') {
-            v.type = Type::String;
-            return ParseString(v.s);
+            v.Type = Type::String;
+            return ParseString(v.S);
         }
-        if (end - p >= 4 && strncmp(p, "true", 4) == 0) { v.type = Type::Bool; v.b = true; p += 4; return true; }
-        if (end - p >= 5 && strncmp(p, "false", 5) == 0) { v.type = Type::Bool; v.b = false; p += 5; return true; }
-        if (end - p >= 4 && strncmp(p, "null", 4) == 0) { v.type = Type::Null; p += 4; return true; }
+        if (End - P >= 4 && strncmp(P, "true", 4) == 0) { v.Type = Type::Bool; v.B = true; P += 4; return true; }
+        if (End - P >= 5 && strncmp(P, "false", 5) == 0) { v.Type = Type::Bool; v.B = false; P += 5; return true; }
+        if (End - P >= 4 && strncmp(P, "null", 4) == 0) { v.Type = Type::Null; P += 4; return true; }
         if (c == '-' || c == '+' || (c >= '0' && c <= '9')) {
-            const char* start = (c == '+') ? p + 1 : p;
+            const char* start = (c == '+') ? P + 1 : P;
             double d = 0;
-            auto r = std::from_chars(start, end, d);
+            auto r = std::from_chars(start, End, d);
             if (r.ec != std::errc()) return Fail("bad number");
-            v.type = Type::Number;
-            v.n = d;
-            p = r.ptr;
+            v.Type = Type::Number;
+            v.N = d;
+            P = r.ptr;
             return true;
         }
         return Fail("unexpected character");
@@ -234,20 +234,20 @@ struct Parser {
 
 bool Parse(const std::string& text, Value& out, std::string* err) {
     Parser ps;
-    ps.begin = text.data();
-    ps.p = text.data();
-    ps.end = text.data() + text.size();
+    ps.Begin = text.data();
+    ps.P = text.data();
+    ps.End = text.data() + text.size();
     // Skip a UTF-8 BOM (Notepad likes to add one).
     if (text.size() >= 3 && (unsigned char)text[0] == 0xEF && (unsigned char)text[1] == 0xBB &&
         (unsigned char)text[2] == 0xBF)
-        ps.p += 3;
+        ps.P += 3;
     out = Value();
     bool ok = ps.ParseValue(out, 0);
     if (ok) {
         ps.SkipWs();
-        if (ps.p != ps.end) ok = ps.Fail("extra text after the end");
+        if (ps.P != ps.End) ok = ps.Fail("extra text after the end");
     }
-    if (!ok && err) *err = ps.error;
+    if (!ok && err) *err = ps.Error;
     return ok;
 }
 

@@ -14,23 +14,23 @@ namespace Core::Flights
 {
 
 struct TrailPoint {
-    double lat, lon, t, alt;
+    double Lat, Lon, T, Alt;
 };
 
 // One aircraft as reported by an ADS-B source (readsb / ADSBx v2 JSON format).
 struct Aircraft {
-    std::string hex;       // ICAO 24-bit address, lower case
-    std::string callsign;  // trimmed, upper case, e.g. "PAG734"
-    std::string reg;       // e.g. "C-GJVW"
-    std::string type;      // ICAO type, e.g. "DH8C"
-    double lat = 0, lon = 0, altFt = 0, gs = 0, track = 0, vsFpm = 0;
-    bool hasPos = false, hasAlt = false, hasTrack = false, hasGs = false, onGround = false;
-    double posTime = 0;   // epoch of the last position fix
-    double lastSeen = 0;  // epoch of the last message of any kind
-    std::vector<TrailPoint> trail;
+    std::string Hex;       // ICAO 24-bit address, lower case
+    std::string Callsign;  // trimmed, upper case, e.g. "PAG734"
+    std::string Reg;       // e.g. "C-GJVW"
+    std::string Type;      // ICAO type, e.g. "DH8C"
+    double Lat = 0, Lon = 0, AltFt = 0, Gs = 0, Track = 0, VsFpm = 0;
+    bool HasPos = false, HasAlt = false, HasTrack = false, HasGs = false, OnGround = false;
+    double PosTime = 0;   // epoch of the last position fix
+    double LastSeen = 0;  // epoch of the last message of any kind
+    std::vector<TrailPoint> Trail;
 
-    Geo::LL ll() const { return {lat, lon}; }
-    bool Airborne() const { return !onGround; }
+    Geo::LL Ll() const { return {Lat, Lon}; }
+    bool Airborne() const { return !OnGround; }
 };
 
 // Dead-reckons the last fix forward along its track (capped at maxSec).
@@ -39,11 +39,11 @@ Geo::LL PredictPosition(const Aircraft& a, double now, double maxSec = 90);
 std::string NormalizeReg(const std::string& r);  // "C-GJVW" -> "CGJVW"
 
 struct FeedHealth {
-    double lastOk = 0;        // epoch of last good update (0 = never)
-    std::wstring source;      // name of the feed that last succeeded
-    std::wstring error;       // last error (cleared on success)
-    int count = 0;            // aircraft in last response
-    bool demo = false;
+    double LastOk = 0;        // epoch of last good update (0 = never)
+    std::wstring Source;      // name of the feed that last succeeded
+    std::wstring Error;       // last error (cleared on success)
+    int Count = 0;            // aircraft in last response
+    bool Demo = false;
 };
 
 class TrafficStore {
@@ -56,9 +56,9 @@ public:
     void Prune(double now, double maxAgeSec = 900);
 
 private:
-    mutable std::mutex mutex_;
-    std::unordered_map<std::string, Aircraft> map_;
-    FeedHealth health_;
+    mutable std::mutex m_Mutex;
+    std::unordered_map<std::string, Aircraft> m_Map;
+    FeedHealth m_Health;
 };
 
 bool ParseAdsbJson(const std::string& body, double now, std::vector<Aircraft>& out, std::string* err);
@@ -71,10 +71,10 @@ public:
 
 private:
     void Run(Config::FeedConfig cfg);
-    TrafficStore* store_ = nullptr;
-    std::vector<std::thread> threads_;
-    std::mutex mutex_;
-    std::condition_variable cv_;
-    bool stop_ = false;
+    TrafficStore* m_Store = nullptr;
+    std::vector<std::thread> m_Threads;
+    std::mutex m_Mutex;
+    std::condition_variable m_Cv;
+    bool m_Stop = false;
 };
 }

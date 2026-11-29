@@ -8,8 +8,8 @@ namespace Core::Config
 
 const Airport* Settings::FindAirport(const std::string& code) const {
     std::string c = ToUpperAscii(code);
-    for (const auto& a : airports)
-        if (a.code == c) return &a;
+    for (const auto& a : Airports)
+        if (a.Code == c) return &a;
     return nullptr;
 }
 
@@ -18,14 +18,14 @@ void ApplyDefaultAirports(Settings& s) {
                    double rwy) {
         if (s.FindAirport(code)) return;
         Airport a;
-        a.code = code;
-        a.name = name;
-        a.city = city;
-        a.lat = lat;
-        a.lon = lon;
-        a.elevFt = elev;
-        a.runwayTrueDeg = rwy;
-        s.airports.push_back(a);
+        a.Code = code;
+        a.Name = name;
+        a.City = city;
+        a.Lat = lat;
+        a.Lon = lon;
+        a.ElevFt = elev;
+        a.RunwayTrueDeg = rwy;
+        s.Airports.push_back(a);
     };
     add("CDT9", L"Detour Lake", L"DETOUR LAKE", 50.0439, -79.7462, 953, 91);
     add("CYTS", L"Timmins Victor M. Power", L"TIMMINS", 48.5697, -81.3767, 967, -1);
@@ -59,12 +59,12 @@ int ParseClock(const std::string& raw) {
 
 static std::vector<std::string> StringList(const Json::Value& v) {
     std::vector<std::string> out;
-    if (v.isArray()) {
-        for (const auto& e : v.arr)
-            if (e.isString()) out.push_back(e.s);
-    } else if (v.isString()) {
+    if (v.IsArray()) {
+        for (const auto& e : v.Arr)
+            if (e.IsString()) out.push_back(e.S);
+    } else if (v.IsString()) {
         std::string cur;
-        for (char c : v.s) {
+        for (char c : v.S) {
             if (c == ',' || c == ' ') {
                 if (!cur.empty()) out.push_back(cur);
                 cur.clear();
@@ -92,140 +92,140 @@ bool LoadSettings(const std::wstring& path, Settings& s, std::wstring& err) {
         return false;
     }
 
-    if (root.has("title")) s.title = Widen(root["title"].str());
-    if (root.has("subtitle")) s.subtitle = Widen(root["subtitle"].str());
-    if (root.has("subtitleFr")) s.subtitleFr = Widen(root["subtitleFr"].str());
-    if (root.has("home")) s.home = ToUpperAscii(root["home"].str());
+    if (root.Has("title")) s.Title = Widen(root["title"].Str());
+    if (root.Has("subtitle")) s.Subtitle = Widen(root["subtitle"].Str());
+    if (root.Has("subtitleFr")) s.SubtitleFr = Widen(root["subtitleFr"].Str());
+    if (root.Has("home")) s.HomeCode = ToUpperAscii(root["home"].Str());
 
-    for (const auto& a : root["airports"].arr) {
+    for (const auto& a : root["airports"].Arr) {
         Airport ap;
-        ap.code = ToUpperAscii(a["code"].str());
-        if (ap.code.empty()) continue;
-        ap.name = Widen(a["name"].str(ap.code));
-        ap.city = Widen(ToUpperAscii(a["city"].str(Narrow(ap.name))));
-        ap.lat = a["lat"].num();
-        ap.lon = a["lon"].num();
-        ap.elevFt = a["elevFt"].num();
-        ap.runwayTrueDeg = a["runwayTrueDeg"].num(-1);
-        ap.showOnMap = a["showOnMap"].boolean(true);
-        ap.route = a["route"].boolean(true);
-        s.airports.push_back(ap);
+        ap.Code = ToUpperAscii(a["code"].Str());
+        if (ap.Code.empty()) continue;
+        ap.Name = Widen(a["name"].Str(ap.Code));
+        ap.City = Widen(ToUpperAscii(a["city"].Str(Narrow(ap.Name))));
+        ap.Lat = a["lat"].Num();
+        ap.Lon = a["lon"].Num();
+        ap.ElevFt = a["elevFt"].Num();
+        ap.RunwayTrueDeg = a["runwayTrueDeg"].Num(-1);
+        ap.ShowOnMap = a["showOnMap"].Boolean(true);
+        ap.Route = a["route"].Boolean(true);
+        s.Airports.push_back(ap);
     }
     ApplyDefaultAirports(s);
 
-    for (const auto& f : root["feeds"].arr) {
-        if (f.has("enabled") && !f["enabled"].boolean(true)) continue;
+    for (const auto& f : root["feeds"].Arr) {
+        if (f.Has("enabled") && !f["enabled"].Boolean(true)) continue;
         FeedConfig fc;
-        fc.name = Widen(f["name"].str("ADS-B"));
-        fc.url = Widen(f["url"].str());
-        fc.intervalSec = std::max(1.0, f["intervalSec"].num(10));
-        for (const auto& h : f["headers"].obj) fc.headers.push_back({Widen(h.key), Widen(h.value.str())});
-        if (!fc.url.empty()) s.feeds.push_back(fc);
+        fc.Name = Widen(f["name"].Str("ADS-B"));
+        fc.Url = Widen(f["url"].Str());
+        fc.IntervalSec = std::max(1.0, f["intervalSec"].Num(10));
+        for (const auto& h : f["headers"].Obj) fc.Headers.push_back({Widen(h.Key), Widen(h.Value.Str())});
+        if (!fc.Url.empty()) s.Feeds.push_back(fc);
     }
 
     const auto& wx = root["weather"];
-    if (wx.isObject()) {
-        s.weatherEnabled = wx["enabled"].boolean(true);
+    if (wx.IsObject()) {
+        s.WeatherEnabled = wx["enabled"].Boolean(true);
         auto st = StringList(wx["stations"]);
         if (!st.empty()) {
-            s.weatherStations.clear();
-            for (auto& x : st) s.weatherStations.push_back(ToUpperAscii(x));
+            s.WeatherStations.clear();
+            for (auto& x : st) s.WeatherStations.push_back(ToUpperAscii(x));
         }
-        s.weatherIntervalMin = std::max(2.0, wx["intervalMin"].num(10));
+        s.WeatherIntervalMin = std::max(2.0, wx["intervalMin"].Num(10));
     }
 
     const auto& d = root["display"];
-    if (d.isObject()) {
-        s.monitor = (int)d["monitor"].num(s.monitor);
-        s.fullscreen = d["fullscreen"].boolean(s.fullscreen);
-        s.hideCursor = d["hideCursor"].boolean(s.hideCursor);
-        s.keepAwake = d["keepAwake"].boolean(s.keepAwake);
-        s.pixelShift = d["pixelShift"].boolean(s.pixelShift);
-        s.syncInterval = std::clamp((int)d["syncInterval"].num(s.syncInterval), 1, 4);
-        s.otherTrafficNm = d["otherTrafficNm"].num(s.otherTrafficNm);
-        s.showOtherTraffic = d["otherTraffic"].boolean(s.showOtherTraffic);
-        s.landedHoldMin = d["landedHoldMin"].num(s.landedHoldMin);
-        s.departedHoldMin = d["departedHoldMin"].num(s.departedHoldMin);
-        s.onTimeToleranceMin = d["onTimeToleranceMin"].num(s.onTimeToleranceMin);
-        if (d.has("language")) {
-            std::string l = ToLowerAscii(d["language"].str());
-            if (l == "en" || l == "fr" || l == "alternate") s.language = l;
+    if (d.IsObject()) {
+        s.Monitor = (int)d["monitor"].Num(s.Monitor);
+        s.Fullscreen = d["fullscreen"].Boolean(s.Fullscreen);
+        s.HideCursor = d["hideCursor"].Boolean(s.HideCursor);
+        s.KeepAwake = d["keepAwake"].Boolean(s.KeepAwake);
+        s.PixelShift = d["pixelShift"].Boolean(s.PixelShift);
+        s.SyncInterval = std::clamp((int)d["syncInterval"].Num(s.SyncInterval), 1, 4);
+        s.OtherTrafficNm = d["otherTrafficNm"].Num(s.OtherTrafficNm);
+        s.ShowOtherTraffic = d["otherTraffic"].Boolean(s.ShowOtherTraffic);
+        s.LandedHoldMin = d["landedHoldMin"].Num(s.LandedHoldMin);
+        s.DepartedHoldMin = d["departedHoldMin"].Num(s.DepartedHoldMin);
+        s.OnTimeToleranceMin = d["onTimeToleranceMin"].Num(s.OnTimeToleranceMin);
+        if (d.Has("language")) {
+            std::string l = ToLowerAscii(d["language"].Str());
+            if (l == "en" || l == "fr" || l == "alternate") s.Language = l;
         }
-        s.languageSeconds = std::clamp(d["languageSeconds"].num(s.languageSeconds), 5.0, 600.0);
+        s.LanguageSeconds = std::clamp(d["languageSeconds"].Num(s.LanguageSeconds), 5.0, 600.0);
         const auto& n = d["night"];
-        if (n.isObject()) {
-            s.nightEnabled = n["enabled"].boolean(s.nightEnabled);
-            s.nightWakeBeforeMin = std::max(15.0, n["wakeBeforeMin"].num(s.nightWakeBeforeMin));
-            s.nightAfterLastMin = std::max(0.0, n["afterLastFlightMin"].num(s.nightAfterLastMin));
-            int f = ParseClock(n["from"].str()), t = ParseClock(n["to"].str());
-            if (f >= 0) s.nightFromMin = f;
-            if (t >= 0) s.nightToMin = t;
+        if (n.IsObject()) {
+            s.NightEnabled = n["enabled"].Boolean(s.NightEnabled);
+            s.NightWakeBeforeMin = std::max(15.0, n["wakeBeforeMin"].Num(s.NightWakeBeforeMin));
+            s.NightAfterLastMin = std::max(0.0, n["afterLastFlightMin"].Num(s.NightAfterLastMin));
+            int f = ParseClock(n["from"].Str()), t = ParseClock(n["to"].Str());
+            if (f >= 0) s.NightFromMin = f;
+            if (t >= 0) s.NightToMin = t;
         }
     }
 
     const auto& e = root["eta"];
-    if (e.isObject()) {
-        s.approachPadMin = e["approachPadMin"].num(s.approachPadMin);
-        s.defaultCruiseKt = e["defaultCruiseKt"].num(s.defaultCruiseKt);
-        s.taxiOutMin = e["taxiOutMin"].num(s.taxiOutMin);
-        s.turnaroundMin = e["turnaroundMin"].num(s.turnaroundMin);
-        s.departureGraceMin = e["departureGraceMin"].num(s.departureGraceMin);
-        s.lostSignalLandedNm = e["lostSignalLandedNm"].num(s.lostSignalLandedNm);
+    if (e.IsObject()) {
+        s.ApproachPadMin = e["approachPadMin"].Num(s.ApproachPadMin);
+        s.DefaultCruiseKt = e["defaultCruiseKt"].Num(s.DefaultCruiseKt);
+        s.TaxiOutMin = e["taxiOutMin"].Num(s.TaxiOutMin);
+        s.TurnaroundMin = e["turnaroundMin"].Num(s.TurnaroundMin);
+        s.DepartureGraceMin = e["departureGraceMin"].Num(s.DepartureGraceMin);
+        s.LostSignalLandedNm = e["lostSignalLandedNm"].Num(s.LostSignalLandedNm);
     }
 
     const auto& ad = root["autoDetect"];
-    if (ad.isObject()) {
-        s.autoDetect = ad["enabled"].boolean(s.autoDetect);
-        s.autoDetectNm = ad["radiusNm"].num(s.autoDetectNm);
-        s.autoDetectMaxAltFt = ad["maxAltFt"].num(s.autoDetectMaxAltFt);
-        s.autoMatch = ad["matchUnidentifiedFlights"].boolean(s.autoMatch);
-        s.autoMatchWithinNm = ad["matchWithinNm"].num(s.autoMatchWithinNm);
-        if (ad.has("callsignPrefixes")) {
-            s.callsignPrefixes.clear();
-            for (auto& p : StringList(ad["callsignPrefixes"])) s.callsignPrefixes.push_back(ToUpperAscii(Trim(p)));
+    if (ad.IsObject()) {
+        s.AutoDetect = ad["enabled"].Boolean(s.AutoDetect);
+        s.AutoDetectNm = ad["radiusNm"].Num(s.AutoDetectNm);
+        s.AutoDetectMaxAltFt = ad["maxAltFt"].Num(s.AutoDetectMaxAltFt);
+        s.AutoMatch = ad["matchUnidentifiedFlights"].Boolean(s.AutoMatch);
+        s.AutoMatchWithinNm = ad["matchWithinNm"].Num(s.AutoMatchWithinNm);
+        if (ad.Has("callsignPrefixes")) {
+            s.CallsignPrefixes.clear();
+            for (auto& p : StringList(ad["callsignPrefixes"])) s.CallsignPrefixes.push_back(ToUpperAscii(Trim(p)));
         }
     }
 
     const auto& ex = root["extras"];
-    if (ex.isObject()) {
-        s.weatherAlerts = ex["weatherAlerts"].boolean(s.weatherAlerts);
-        s.overheadRoutes = ex["overheadRoutes"].boolean(s.overheadRoutes);
-        s.overheadNm = ex["overheadNm"].num(s.overheadNm);
-        s.aurora = ex["aurora"].boolean(s.aurora);
-        s.auroraMinKp = std::clamp(ex["auroraMinKp"].num(s.auroraMinKp), 1.0, 9.0);
+    if (ex.IsObject()) {
+        s.WeatherAlerts = ex["weatherAlerts"].Boolean(s.WeatherAlerts);
+        s.OverheadRoutes = ex["overheadRoutes"].Boolean(s.OverheadRoutes);
+        s.OverheadNm = ex["overheadNm"].Num(s.OverheadNm);
+        s.Aurora = ex["aurora"].Boolean(s.Aurora);
+        s.AuroraMinKp = std::clamp(ex["auroraMinKp"].Num(s.AuroraMinKp), 1.0, 9.0);
     }
 
     const auto& tk = root["ticker"];
-    if (tk.isObject()) {
-        s.tickerEnabled = tk["enabled"].boolean(s.tickerEnabled);
-        s.tickerNews = tk["news"].boolean(s.tickerNews);
-        if (tk.has("newsEn")) s.newsUrl[0] = Widen(tk["newsEn"].str());
-        if (tk.has("newsFr")) s.newsUrl[1] = Widen(tk["newsFr"].str());
-        if (tk.has("sourceEn")) s.newsSource[0] = Widen(tk["sourceEn"].str());
-        if (tk.has("sourceFr")) s.newsSource[1] = Widen(tk["sourceFr"].str());
+    if (tk.IsObject()) {
+        s.TickerEnabled = tk["enabled"].Boolean(s.TickerEnabled);
+        s.TickerNews = tk["news"].Boolean(s.TickerNews);
+        if (tk.Has("newsEn")) s.NewsUrl[0] = Widen(tk["newsEn"].Str());
+        if (tk.Has("newsFr")) s.NewsUrl[1] = Widen(tk["newsFr"].Str());
+        if (tk.Has("sourceEn")) s.NewsSource[0] = Widen(tk["sourceEn"].Str());
+        if (tk.Has("sourceFr")) s.NewsSource[1] = Widen(tk["sourceFr"].Str());
     }
 
     const auto& rd = root["roads"];
-    if (rd.isObject()) {
-        s.roadsEnabled = rd["enabled"].boolean(s.roadsEnabled);
-        s.roadsKey = Trim(rd["key"].str());
-        s.roadCameras = rd["cameras"].boolean(s.roadCameras);
-        if (rd["routes"].isArray()) {
-            s.roadRoutes.clear();
-            for (const auto& r : rd["routes"].arr) {
+    if (rd.IsObject()) {
+        s.RoadsEnabled = rd["enabled"].Boolean(s.RoadsEnabled);
+        s.RoadsKey = Trim(rd["key"].Str());
+        s.RoadCameras = rd["cameras"].Boolean(s.RoadCameras);
+        if (rd["routes"].IsArray()) {
+            s.RoadRoutes.clear();
+            for (const auto& r : rd["routes"].Arr) {
                 RoadRoute rt;
-                rt.name = Widen(r["name"].str());
-                for (auto& h : StringList(r["highways"])) rt.highways.push_back(ToUpperAscii(Trim(h)));
+                rt.Name = Widen(r["name"].Str());
+                for (auto& h : StringList(r["highways"])) rt.Highways.push_back(ToUpperAscii(Trim(h)));
                 const auto& b = r["box"];
-                if (rt.name.empty() || rt.highways.empty() || b.size() != 4) continue;
-                for (int i = 0; i < 4; ++i) rt.box[i] = b[(size_t)i].num();
-                s.roadRoutes.push_back(rt);
+                if (rt.Name.empty() || rt.Highways.empty() || b.Size() != 4) continue;
+                for (int i = 0; i < 4; ++i) rt.Box[i] = b[(size_t)i].Num();
+                s.RoadRoutes.push_back(rt);
             }
         }
     }
-    if (s.roadRoutes.empty()) {
+    if (s.RoadRoutes.empty()) {
         // The drives home from the airports the mine flies to.
-        s.roadRoutes = {
+        s.RoadRoutes = {
             {L"Cochrane – Timmins", {"11", "655"}, {48.45, -81.45, 49.13, -80.95}},
             {L"Timmins – Sudbury", {"144"}, {46.40, -81.90, 48.50, -81.15}},
             {L"Sudbury – Barrie", {"69", "400"}, {44.39, -81.00, 46.45, -79.60}},
@@ -235,35 +235,35 @@ bool LoadSettings(const std::wstring& path, Settings& s, std::wstring& err) {
     }
 
     const auto& fa = root["aeroapi"];
-    if (fa.isObject()) {
-        s.aeroapi.enabled = fa["enabled"].boolean(false);
-        s.aeroapi.apiKey = Widen(Trim(fa["apiKey"].str()));
-        s.aeroapi.maxCallsPerDay = std::clamp((int)fa["maxCallsPerDay"].num(s.aeroapi.maxCallsPerDay), 1, 2000);
-        std::string hours = fa["activeHours"].str();
+    if (fa.IsObject()) {
+        s.Aeroapi.Enabled = fa["enabled"].Boolean(false);
+        s.Aeroapi.ApiKey = Widen(Trim(fa["apiKey"].Str()));
+        s.Aeroapi.MaxCallsPerDay = std::clamp((int)fa["maxCallsPerDay"].Num(s.Aeroapi.MaxCallsPerDay), 1, 2000);
+        std::string hours = fa["activeHours"].Str();
         size_t dash = hours.find('-');
         if (dash != std::string::npos) {
             int a = ParseClock(hours.substr(0, dash)), b = ParseClock(hours.substr(dash + 1));
             if (a >= 0 && b > a) {
-                s.aeroapi.activeStartMin = a;
-                s.aeroapi.activeEndMin = b;
+                s.Aeroapi.ActiveStartMin = a;
+                s.Aeroapi.ActiveEndMin = b;
             }
         }
-        if (s.aeroapi.apiKey.empty() || s.aeroapi.apiKey == L"YOUR-KEY") s.aeroapi.enabled = false;
+        if (s.Aeroapi.ApiKey.empty() || s.Aeroapi.ApiKey == L"YOUR-KEY") s.Aeroapi.Enabled = false;
     }
 
     const auto& m = root["map"];
-    if (m.isObject()) {
-        s.mapMinLat = m["minLat"].num(s.mapMinLat);
-        s.mapMaxLat = m["maxLat"].num(s.mapMaxLat);
-        s.mapMinLon = m["minLon"].num(s.mapMinLon);
-        s.mapMaxLon = m["maxLon"].num(s.mapMaxLon);
-        if (m["places"].isArray()) {
-            s.mapPlaces.clear();
-            for (auto& p : StringList(m["places"])) s.mapPlaces.push_back(Widen(p));
+    if (m.IsObject()) {
+        s.MapMinLat = m["minLat"].Num(s.MapMinLat);
+        s.MapMaxLat = m["maxLat"].Num(s.MapMaxLat);
+        s.MapMinLon = m["minLon"].Num(s.MapMinLon);
+        s.MapMaxLon = m["maxLon"].Num(s.MapMaxLon);
+        if (m["places"].IsArray()) {
+            s.MapPlaces.clear();
+            for (auto& p : StringList(m["places"])) s.MapPlaces.push_back(Widen(p));
         }
         const auto& rr = m["rangeRingsNm"];
-        if (rr.isArray()) {
-            for (int i = 0; i < 3; ++i) s.mapRangeRingsNm[i] = rr[(size_t)i].num(0);
+        if (rr.IsArray()) {
+            for (int i = 0; i < 3; ++i) s.MapRangeRingsNm[i] = rr[(size_t)i].Num(0);
         }
     }
 
@@ -273,11 +273,11 @@ bool LoadSettings(const std::wstring& path, Settings& s, std::wstring& err) {
     std::wstring secretsPath = (slash == std::wstring::npos ? L"" : path.substr(0, slash + 1)) + L"secrets.json";
     std::string secretsText;
     Json::Value sec;
-    if (ReadFileUtf8(secretsPath, secretsText) && Json::Parse(secretsText, sec, nullptr) && sec.isObject()) {
-        std::string k = Trim(sec["roadsKey"].str());
-        if (!k.empty() && s.roadsKey.empty()) s.roadsKey = k;
-        std::string a = Trim(sec["aeroapiKey"].str());
-        if (!a.empty() && s.aeroapi.apiKey.empty()) s.aeroapi.apiKey = Widen(a);
+    if (ReadFileUtf8(secretsPath, secretsText) && Json::Parse(secretsText, sec, nullptr) && sec.IsObject()) {
+        std::string k = Trim(sec["roadsKey"].Str());
+        if (!k.empty() && s.RoadsKey.empty()) s.RoadsKey = k;
+        std::string a = Trim(sec["aeroapiKey"].Str());
+        if (!a.empty() && s.Aeroapi.ApiKey.empty()) s.Aeroapi.ApiKey = Widen(a);
     }
     return true;
 }
@@ -290,44 +290,44 @@ bool ParseSchedule(const std::string& text, Schedule& s, std::wstring& err) {
         return false;
     }
     Schedule out;
-    out.notice = Widen(root["notice"].str());
-    static const char* dayNames[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
+    out.Notice = Widen(root["notice"].Str());
+    static const char* s_DayNames[] = {"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"};
     int index = 0;
-    for (const auto& f : root["flights"].arr) {
+    for (const auto& f : root["flights"].Arr) {
         ++index;
         ScheduledFlight sf;
-        sf.flight = Trim(f["flight"].str());
-        sf.from = ToUpperAscii(Trim(f["from"].str()));
-        sf.to = ToUpperAscii(Trim(f["to"].str()));
-        sf.depMin = ParseClock(f["dep"].str());
-        sf.arrMin = ParseClock(f["arr"].str());
-        if (sf.flight.empty() || sf.from.empty() || sf.to.empty() || sf.depMin < 0 || sf.arrMin < 0) {
+        sf.Flight = Trim(f["flight"].Str());
+        sf.From = ToUpperAscii(Trim(f["from"].Str()));
+        sf.To = ToUpperAscii(Trim(f["to"].Str()));
+        sf.DepMin = ParseClock(f["dep"].Str());
+        sf.ArrMin = ParseClock(f["arr"].Str());
+        if (sf.Flight.empty() || sf.From.empty() || sf.To.empty() || sf.DepMin < 0 || sf.ArrMin < 0) {
             err = L"schedule.json: flight #" + std::to_wstring(index) +
                   L" needs \"flight\", \"from\", \"to\", \"dep\" and \"arr\" (HH:MM)";
             return false;
         }
-        if (sf.arrMin < sf.depMin) sf.arrMin += 1440;
+        if (sf.ArrMin < sf.DepMin) sf.ArrMin += 1440;
         for (auto& d : StringList(f["days"])) {
             std::string u = ToUpperAscii(d).substr(0, 3);
             for (int i = 0; i < 7; ++i)
-                if (u == dayNames[i]) sf.days.push_back(i);
+                if (u == s_DayNames[i]) sf.Days.push_back(i);
         }
-        sf.date = Trim(f["date"].str());
-        sf.callsign = ToUpperAscii(Trim(f["callsign"].str()));
-        sf.registration = ToUpperAscii(Trim(f["registration"].str()));
-        sf.hex = Trim(f["hex"].str());
-        for (auto& c : sf.hex) c = (char)tolower((unsigned char)c);
-        sf.aircraft = Widen(f["aircraft"].str());
-        sf.op = Widen(f["operator"].str());
-        sf.remark = Widen(f["remark"].str());
-        sf.route = Widen(f["route"].str());
-        sf.status = ToUpperAscii(Trim(f["status"].str()));
-        sf.estDepMin = ParseClock(f["estDep"].str());
-        sf.estArrMin = ParseClock(f["estArr"].str());
-        if (sf.estDepMin >= 0 && sf.estDepMin < sf.depMin - 720) sf.estDepMin += 1440;
-        if (sf.estArrMin >= 0 && sf.estArrMin < sf.depMin) sf.estArrMin += 1440;
-        sf.inbound = Trim(f["inbound"].str());
-        out.flights.push_back(std::move(sf));
+        sf.Date = Trim(f["date"].Str());
+        sf.Callsign = ToUpperAscii(Trim(f["callsign"].Str()));
+        sf.Registration = ToUpperAscii(Trim(f["registration"].Str()));
+        sf.Hex = Trim(f["hex"].Str());
+        for (auto& c : sf.Hex) c = (char)tolower((unsigned char)c);
+        sf.Aircraft = Widen(f["aircraft"].Str());
+        sf.Op = Widen(f["operator"].Str());
+        sf.Remark = Widen(f["remark"].Str());
+        sf.Route = Widen(f["route"].Str());
+        sf.Status = ToUpperAscii(Trim(f["status"].Str()));
+        sf.EstDepMin = ParseClock(f["estDep"].Str());
+        sf.EstArrMin = ParseClock(f["estArr"].Str());
+        if (sf.EstDepMin >= 0 && sf.EstDepMin < sf.DepMin - 720) sf.EstDepMin += 1440;
+        if (sf.EstArrMin >= 0 && sf.EstArrMin < sf.DepMin) sf.EstArrMin += 1440;
+        sf.Inbound = Trim(f["inbound"].Str());
+        out.Flights.push_back(std::move(sf));
     }
     s = std::move(out);
     return true;

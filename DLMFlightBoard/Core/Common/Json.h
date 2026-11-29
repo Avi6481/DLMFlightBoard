@@ -12,32 +12,32 @@ struct Member;
 
 class Value {
 public:
-    Type type = Type::Null;
-    bool b = false;
-    double n = 0;
-    std::string s;
-    std::vector<Value> arr;
-    std::vector<Member> obj;
+    Type Type = Type::Null;
+    bool B = false;
+    double N = 0;
+    std::string S;
+    std::vector<Value> Arr;
+    std::vector<Member> Obj;
 
-    bool isNull() const { return type == Type::Null; }
-    bool isNumber() const { return type == Type::Number; }
-    bool isString() const { return type == Type::String; }
-    bool isArray() const { return type == Type::Array; }
-    bool isObject() const { return type == Type::Object; }
+    bool IsNull() const { return Type == Type::Null; }
+    bool IsNumber() const { return Type == Type::Number; }
+    bool IsString() const { return Type == Type::String; }
+    bool IsArray() const { return Type == Type::Array; }
+    bool IsObject() const { return Type == Type::Object; }
 
     const Value& operator[](const char* key) const;
     const Value& operator[](size_t i) const;
-    size_t size() const;
-    bool has(const char* key) const;
+    size_t Size() const;
+    bool Has(const char* key) const;
 
-    double num(double def = 0) const;
-    std::string str(const std::string& def = std::string()) const;
-    bool boolean(bool def = false) const;
+    double Num(double def = 0) const;
+    std::string Str(const std::string& def = std::string()) const;
+    bool Boolean(bool def = false) const;
 };
 
 struct Member {
-    std::string key;
-    Value value;
+    std::string Key;
+    Value Value;
 };
 
 // Returns false and fills *err ("line N: message") on malformed input.

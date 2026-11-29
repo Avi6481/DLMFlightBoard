@@ -23,12 +23,12 @@ public:
     bool Init(ID2D1Factory1* f);
     void Reset();
     // Strokes, and the closed shapes that are filled (only the wind arrow).
-    ID2D1PathGeometry* Stroke(Icon i) const { return stroke_[(int)i].Get(); }
-    ID2D1PathGeometry* Fill(Icon i) const { return fill_[(int)i].Get(); }
+    ID2D1PathGeometry* Stroke(Icon i) const { return m_Stroke[(int)i].Get(); }
+    ID2D1PathGeometry* Fill(Icon i) const { return m_Fill[(int)i].Get(); }
 
 private:
-    ComPtr<ID2D1PathGeometry> stroke_[(int)Icon::Count];
-    ComPtr<ID2D1PathGeometry> fill_[(int)Icon::Count];
+    ComPtr<ID2D1PathGeometry> m_Stroke[(int)Icon::Count];
+    ComPtr<ID2D1PathGeometry> m_Fill[(int)Icon::Count];
 };
 
 // Weather icon for a METAR: first weather group, else cloud cover; day or night by the sun.

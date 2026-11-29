@@ -20,182 +20,182 @@ enum class Phase { Scheduled, Airborne, Approach, Landed, Cancelled };
 enum class Tone { Neutral, Good, Early, Warn, Bad, Info, Muted, Accent };
 
 struct FlightState {
-    std::string key;  // "<flight>|yyyymmdd", "fa|<id>" or "auto|<callsign>|yyyymmdd|in/out"
-    Config::ScheduledFlight def;
-    LocalDate date;
-    const Config::Airport* from = nullptr;
-    const Config::Airport* to = nullptr;
-    double schedDep = 0, schedArr = 0;
-    bool isAuto = false;       // picked up from ADS-B, not on the schedule
-    bool hasProv = false;      // FlightAware data attached
-    ProviderFlight prov;
+    std::string Key;  // "<flight>|yyyymmdd", "fa|<id>" or "auto|<callsign>|yyyymmdd|in/out"
+    Config::ScheduledFlight Def;
+    LocalDate Date;
+    const Config::Airport* From = nullptr;
+    const Config::Airport* To = nullptr;
+    double SchedDep = 0, SchedArr = 0;
+    bool IsAuto = false;       // picked up from ADS-B, not on the schedule
+    bool HasProv = false;      // FlightAware data attached
+    ProviderFlight Prov;
 
-    Phase phase = Phase::Scheduled;
-    std::string hex;           // matched aircraft
-    bool autoMatched = false;  // matched by route/time rather than by ID
-    double actualDep = 0, actualArr = 0;
-    bool arrivalEstimated = false;   // landing inferred after losing the signal
-    bool arrivalTimeUnknown = false; // found already parked at the destination
-    bool noUpdate = false;           // trackable but never seen, long after departure time
+    Phase Phase = Phase::Scheduled;
+    std::string Hex;           // matched aircraft
+    bool AutoMatched = false;  // matched by route/time rather than by ID
+    double ActualDep = 0, ActualArr = 0;
+    bool ArrivalEstimated = false;   // landing inferred after losing the signal
+    bool ArrivalTimeUnknown = false; // found already parked at the destination
+    bool NoUpdate = false;           // trackable but never seen, long after departure time
 
-    double eta = 0;  // smoothed live ETA, 0 = none yet
-    double lastEtaUpdate = 0;
-    double estDep = 0, estArr = 0;
+    double Eta = 0;  // smoothed live ETA, 0 = none yet
+    double LastEtaUpdate = 0;
+    double EstDep = 0, EstArr = 0;
 
-    bool hasFix = false;
-    Geo::LL lastPos;
-    double lastPosTime = 0, lastAlt = 0, lastGs = 0, lastTrack = 0;
-    bool signalLost = false;
-    double progress = -1;
+    bool HasFix = false;
+    Geo::LL LastPos;
+    double LastPosTime = 0, LastAlt = 0, LastGs = 0, LastTrack = 0;
+    bool SignalLost = false;
+    double Progress = -1;
 
-    int announcedDelay = 0;          // last delay a notification went out for
+    int AnnouncedDelay = 0;          // last delay a notification went out for
 
-    bool HasIds() const { return !def.callsign.empty() || !def.registration.empty() || !def.hex.empty(); }
-    double BlockSec() const { return schedArr - schedDep; }
-    bool Geo() const { return from && to && from->hasCoords && to->hasCoords; }
+    bool HasIds() const { return !Def.Callsign.empty() || !Def.Registration.empty() || !Def.Hex.empty(); }
+    double BlockSec() const { return SchedArr - SchedDep; }
+    bool Geo() const { return From && To && From->HasCoords && To->HasCoords; }
 };
 
 struct BoardRow {
-    std::string key;  // stable identity, used by the renderer to animate the row
-    std::wstring flight, sub, place, placeSub, sched, est, delta, status;
-    Tone statusTone = Tone::Neutral, estTone = Tone::Neutral, deltaTone = Tone::Muted;
-    Tone placeSubTone = Tone::Muted;  // the line under the city (e.g. where the aircraft is)
-    double progress = -1;  // 0..1 when airborne
-    bool live = false;     // currently seen on ADS-B
-    bool unscheduled = false;
-    bool pulse = false;    // gently breathes (arriving)
-    bool done = false;     // landed, departed or cancelled - not the "next" flight
-    double sortKey = 0;
+    std::string Key;  // stable identity, used by the renderer to animate the row
+    std::wstring Flight, Sub, Place, PlaceSub, Sched, Est, Delta, Status;
+    Tone StatusTone = Tone::Neutral, EstTone = Tone::Neutral, DeltaTone = Tone::Muted;
+    Tone PlaceSubTone = Tone::Muted;  // the line under the city (e.g. where the aircraft is)
+    double Progress = -1;  // 0..1 when airborne
+    bool Live = false;     // currently seen on ADS-B
+    bool Unscheduled = false;
+    bool Pulse = false;    // gently breathes (arriving)
+    bool Done = false;     // landed, departed or cancelled - not the "next" flight
+    double SortKey = 0;
 };
 
 struct MapPlane {
-    std::string hex;          // live aircraft (renderer smooths its motion); empty for estimated positions
-    std::string key;          // stable identity for fades
-    Geo::LL pos;
-    double track = 0;
-    bool estimated = false;   // dead-reckoned position (signal lost or not tracked)
-    bool tracked = false;     // one of our flights (scheduled or auto-detected)
-    bool onGround = false;
-    std::wstring label, line2, line3;
-    Tone tone = Tone::Neutral;
-    bool hasDest = false;
-    Geo::LL dest;
+    std::string Hex;          // live aircraft (renderer smooths its motion); empty for estimated positions
+    std::string Key;          // stable identity for fades
+    Geo::LL Pos;
+    double Track = 0;
+    bool Estimated = false;   // dead-reckoned position (signal lost or not tracked)
+    bool Tracked = false;     // one of our flights (scheduled or auto-detected)
+    bool OnGround = false;
+    std::wstring Label, Line2, Line3;
+    Tone Tone = Tone::Neutral;
+    bool HasDest = false;
+    Geo::LL Dest;
 };
 
 // The next departure, with everything someone in the lounge wants to know about it.
 struct NextFlight {
-    bool valid = false;
-    bool laterDay = false;           // nothing left today: this is the next operating day
-    std::string key;
-    std::wstring flight, aircraft, destCity, dayLabel;
-    std::string destCode;
-    double schedDep = 0, estDep = 0, estArr = 0;
-    std::wstring status;
-    Tone statusTone = Tone::Neutral, timeTone = Tone::Neutral;
-    bool pulse = false;
-    std::wstring countdown;          // "IN 23 MIN", "20 MIN LATE  ·  IN 43 MIN"
-    Tone countdownTone = Tone::Muted;
+    bool Valid = false;
+    bool LaterDay = false;           // nothing left today: this is the next operating day
+    std::string Key;
+    std::wstring Flight, Aircraft, DestCity, DayLabel;
+    std::string DestCode;
+    double SchedDep = 0, EstDep = 0, EstArr = 0;
+    std::wstring Status;
+    Tone StatusTone = Tone::Neutral, TimeTone = Tone::Neutral;
+    bool Pulse = false;
+    std::wstring Countdown;          // "IN 23 MIN", "20 MIN LATE  ·  IN 43 MIN"
+    Tone CountdownTone = Tone::Muted;
     // the aircraft coming to pick them up
-    int aircraftPhase = 0;           // 0 unknown, 1 not left yet, 2 on its way, 3 here, 4 cancelled
-    std::wstring aircraftText;
-    std::wstring aircraftFrom;       // origin city, for the progress bar
-    double aircraftProgress = -1;
-    std::string aircraftKey;
+    int AircraftPhase = 0;           // 0 unknown, 1 not left yet, 2 on its way, 3 here, 4 cancelled
+    std::wstring AircraftText;
+    std::wstring AircraftFrom;       // origin city, for the progress bar
+    double AircraftProgress = -1;
+    std::string AircraftKey;
 };
 
 // A flight on its way to the mine, for the main card. All of it comes from live tracking.
 struct InboundInfo {
-    std::string key;
-    std::wstring flight, aircraft, fromCity;
-    std::string fromCode;
-    double eta = 0;          // touchdown (estimated while flying, then the arrival time)
-    double left = 0;         // when it left (or was first seen leaving)
-    double lastSeen = 0;     // last ADS-B position
-    double distNm = -1, altFt = 0, gsKt = 0;
-    double progress = -1;
-    bool estimated = false;  // below radar coverage: worked out from its last position
-    int stage = 0;           // 0 en route, 1 on approach, 2 below radar coverage, 3 arrived
+    std::string Key;
+    std::wstring Flight, Aircraft, FromCity;
+    std::string FromCode;
+    double Eta = 0;          // touchdown (estimated while flying, then the arrival time)
+    double Left = 0;         // when it left (or was first seen leaving)
+    double LastSeen = 0;     // last ADS-B position
+    double DistNm = -1, AltFt = 0, GsKt = 0;
+    double Progress = -1;
+    bool Estimated = false;  // below radar coverage: worked out from its last position
+    int Stage = 0;           // 0 en route, 1 on approach, 2 below radar coverage, 3 arrived
 };
 
 // Something that arrived at or left the mine today.
 struct TodayItem {
-    bool arrival = true;
-    std::wstring flight, place;   // place: where it came from / went
-    double time = 0;
-    bool estimated = false;       // arrival called at the estimate, or departure first seen in flight
+    bool Arrival = true;
+    std::wstring Flight, Place;   // place: where it came from / went
+    double Time = 0;
+    bool Estimated = false;       // arrival called at the estimate, or departure first seen in flight
 };
 
 // One flight's path today, for the faint "today's flights" layer on the map.
 struct DayTrack {
-    std::string key;
-    std::vector<Geo::LL> pts;               // where ADS-B saw it, oldest first
-    bool hasStart = false, hasEnd = false;  // stretches below radar coverage, to / from the airport
-    Geo::LL start, end;
+    std::string Key;
+    std::vector<Geo::LL> Pts;               // where ADS-B saw it, oldest first
+    bool HasStart = false, HasEnd = false;  // stretches below radar coverage, to / from the airport
+    Geo::LL Start, End;
 };
 
 // What the tracker remembers of a flight's path (also written to logs\tracks-<date>.csv).
 struct TrackLog {
-    std::string from, to;
-    std::vector<Geo::LL> pts;
+    std::string From, To;
+    std::vector<Geo::LL> Pts;
 };
 
 // Aircraft passing overhead (shown when the board is quiet).
 struct OverheadItem {
-    std::string hex, callsign;
-    std::wstring type, dir, airline, route;
-    double altFt = 0, distNm = 0;
+    std::string Hex, Callsign;
+    std::wstring Type, Dir, Airline, Route;
+    double AltFt = 0, DistNm = 0;
 };
 
 // Picks the notification's icon.
 enum class EventKind { Info, PickedUp, Departed, Approach, Landed, Cancelled, Delayed, OnTime, Weather };
 
 struct FlightEvent {
-    std::wstring text, textFr;  // the same notification in English and French
-    Tone tone = Tone::Info;
-    EventKind kind = EventKind::Info;
+    std::wstring Text, TextFr;  // the same notification in English and French
+    Tone Tone = Tone::Info;
+    EventKind Kind = EventKind::Info;
 };
 
 struct ViewModel {
-    std::vector<BoardRow> arrivals, departures;
-    std::vector<MapPlane> planes;
-    std::wstring notice;
-    std::wstring scheduleError;
-    std::wstring nextArrival, nextDeparture;  // shown when a section is empty
-    NextFlight next;
-    std::vector<OverheadItem> overhead;
+    std::vector<BoardRow> Arrivals, Departures;
+    std::vector<MapPlane> Planes;
+    std::wstring Notice;
+    std::wstring ScheduleError;
+    std::wstring NextArrival, NextDeparture;  // shown when a section is empty
+    NextFlight Next;
+    std::vector<OverheadItem> Overhead;
     struct Upcoming {
-        std::wstring day, flight, dest;
-        double dep = 0;
+        std::wstring Day, Flight, Dest;
+        double Dep = 0;
     };
-    std::vector<Upcoming> upcoming;  // next departures on the coming days
-    std::vector<DayTrack> tracks;    // every flight in or out of home today
-    bool night = false;              // quiet: nothing flying, nothing leaving soon
-    std::vector<InboundInfo> inbound;  // on its way to the mine now (or just arrived)
-    std::vector<TodayItem> today;      // arrivals and departures seen today, newest first
-    bool hasSchedule = false;          // schedule.json lists flights (optional)
+    std::vector<Upcoming> Upcoming;  // next departures on the coming days
+    std::vector<DayTrack> Tracks;    // every flight in or out of home today
+    bool Night = false;              // quiet: nothing flying, nothing leaving soon
+    std::vector<InboundInfo> Inbound;  // on its way to the mine now (or just arrived)
+    std::vector<TodayItem> Today;      // arrivals and departures seen today, newest first
+    bool HasSchedule = false;          // schedule.json lists flights (optional)
 };
 
 // A flight already finished earlier today (read back from the delay log after a restart).
 struct RestoredFlight {
-    double actualDep = 0, actualArr = 0;
-    bool cancelled = false, estimated = false;
+    double ActualDep = 0, ActualArr = 0;
+    bool Cancelled = false, Estimated = false;
 };
 
 class Tracker {
 public:
-    void Configure(const Config::Settings* s) { settings_ = s; }
-    void Restore(std::map<std::string, RestoredFlight> done) { restored_ = std::move(done); }
+    void Configure(const Config::Settings* s) { m_Settings = s; }
+    void Restore(std::map<std::string, RestoredFlight> done) { m_Restored = std::move(done); }
     // Called once when a flight lands (or is cancelled) - used for the delay log.
-    void OnCompleted(std::function<void(const FlightState&)> fn) { onCompleted_ = std::move(fn); }
+    void OnCompleted(std::function<void(const FlightState&)> fn) { m_OnCompleted = std::move(fn); }
     // Today's flown paths: read back after a restart, and each new point handed out to be saved.
     void RestoreTracks(int dayKey, std::map<std::string, TrackLog> logs) {
-        trackDay_ = dayKey;
-        dayTracks_ = std::move(logs);
+        m_TrackDay = dayKey;
+        m_DayTracks = std::move(logs);
     }
     using TrackPointFn = std::function<void(const std::string& key, const TrackLog& log, Geo::LL p)>;
-    void OnTrackPoint(TrackPointFn fn) { onTrackPoint_ = std::move(fn); }
+    void OnTrackPoint(TrackPointFn fn) { m_OnTrackPoint = std::move(fn); }
     void SetSchedule(const Config::Schedule& sched);
-    const Config::Schedule& GetSchedule() const { return sched_; }
+    const Config::Schedule& GetSchedule() const { return m_Sched; }
     void SetProviderFlights(std::vector<ProviderFlight> flights);
     void Update(double now, const std::vector<Aircraft>& traffic, bool feedHealthy);
     void Build(double now, const std::vector<Aircraft>& traffic, ViewModel& vm) const;
@@ -221,21 +221,21 @@ private:
     std::wstring DeltaText(double delayMin) const;
     void Emit(const std::function<std::wstring()>& make, Tone tone, EventKind kind);  // built once per language
 
-    const Config::Settings* settings_ = nullptr;
-    Config::Schedule sched_;
-    std::vector<ProviderFlight> prov_;
-    std::map<std::string, FlightState> states_;
-    std::deque<Config::Airport> extraAirports_;  // airports only known from flight data (stable addresses)
-    int instantiatedDay_ = 0;
-    bool dirty_ = true;
-    bool feedHealthy_ = false;
-    bool eventsArmed_ = false;
-    std::vector<FlightEvent> events_;
-    std::function<void(const FlightState&)> onCompleted_;
-    std::map<std::string, RestoredFlight> restored_;
-    std::map<std::string, TrackLog> dayTracks_;
-    int trackDay_ = 0;
-    TrackPointFn onTrackPoint_;
+    const Config::Settings* m_Settings = nullptr;
+    Config::Schedule m_Sched;
+    std::vector<ProviderFlight> m_Prov;
+    std::map<std::string, FlightState> m_States;
+    std::deque<Config::Airport> m_ExtraAirports;  // airports only known from flight data (stable addresses)
+    int m_InstantiatedDay = 0;
+    bool m_Dirty = true;
+    bool m_FeedHealthy = false;
+    bool m_EventsArmed = false;
+    std::vector<FlightEvent> m_Events;
+    std::function<void(const FlightState&)> m_OnCompleted;
+    std::map<std::string, RestoredFlight> m_Restored;
+    std::map<std::string, TrackLog> m_DayTracks;
+    int m_TrackDay = 0;
+    TrackPointFn m_OnTrackPoint;
 };
 
 std::wstring FormatAltitude(double ft);

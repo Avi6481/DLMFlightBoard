@@ -18,28 +18,28 @@ enum class MapLayerId : uint8_t
 };
 
 struct MapPoint {
-    float lon, lat;
+    float Lon, Lat;
 };
 
 struct MapFeature {
-    uint8_t klass = 0;   // scalerank / road class / border level
-    std::wstring name;
-    uint32_t value = 0;  // population for places
-    std::vector<std::vector<MapPoint>> parts;
+    uint8_t Klass = 0;   // scalerank / road class / border level
+    std::wstring Name;
+    uint32_t Value = 0;  // population for places
+    std::vector<std::vector<MapPoint>> Parts;
 };
 
 struct MapLayer {
-    uint8_t id = 0, geom = 0;  // geom: 1 polygon, 2 line, 3 point
-    std::vector<MapFeature> features;
+    uint8_t Id = 0, Geom = 0;  // geom: 1 polygon, 2 line, 3 point
+    std::vector<MapFeature> Features;
 };
 
 class MapData {
 public:
     bool Load(const std::wstring& path, std::wstring& err);
     const MapLayer* Layer(MapLayerId id) const;
-    bool Empty() const { return layers_.empty(); }
+    bool Empty() const { return m_Layers.empty(); }
 
 private:
-    std::vector<MapLayer> layers_;
+    std::vector<MapLayer> m_Layers;
 };
 }
