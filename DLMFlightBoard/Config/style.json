@@ -34,7 +34,6 @@
     "labelGlide": 12,        // map labels moving to a new spot
     "planeFade": 8,
     "typeCharsPerSec": 40,   // typewriter speed for delay lines, notices, notifications
-    "breatheAlpha": 0.04,    // idle breathing of the highlight
     "breathePeriod": 3.2,    // seconds per breath
     "pillPulseAlpha": 0.18,  // ARRIVING pills
     "screenFade": 6          // whole-screen cross-fade for a language switch or night mode (~0.5 s)
@@ -60,8 +59,6 @@
 
   "board": {
     "rowHeight": 76,
-    "sectionHeight": 52,
-    "columnHeight": 28,
     "sideInset": 30,
     "highlightFill": 0.086,  // 22/255
     "highlightBorder": 0.149,// 38/255

@@ -1,9 +1,10 @@
-#include "App/Renderer.h"
-
-#include <vector>
+#include "Common.hpp"
+#include "Renderer.h"
 
 namespace App
 {
+    Renderer g_Renderer;
+
     bool Renderer::Init()
     {
         D2D1_FACTORY_OPTIONS opts{};
@@ -223,5 +224,18 @@ namespace App
         if (FAILED(frame->WritePixels(size.height, size.width * 4, (UINT)pixels.size(), pixels.data())))
             return false;
         return SUCCEEDED(frame->Commit()) && SUCCEEDED(enc->Commit());
+    }
+
+    void Renderer::Shutdown()
+    {
+        m_Target.Reset();
+        m_Ctx.Reset();
+        m_D2dDevice.Reset();
+        m_Swap.Reset();
+        m_D3dCtx.Reset();
+        m_D3d.Reset();
+        m_D2dFactory.Reset();
+        m_Dwrite.Reset();
+        m_Wic.Reset();
     }
 }

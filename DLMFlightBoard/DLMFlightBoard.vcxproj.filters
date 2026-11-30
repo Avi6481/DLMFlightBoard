@@ -2,182 +2,826 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="App">
-      <UniqueIdentifier>{54167308-F877-53BB-948D-1FF55AF16D46}</UniqueIdentifier>
+      <UniqueIdentifier>{A621BC0F-A26B-5962-BCBC-BB3D8C7372EA}</UniqueIdentifier>
     </Filter>
     <Filter Include="Assets">
-      <UniqueIdentifier>{F3BEE34B-D364-54FD-A20F-9BF19515D636}</UniqueIdentifier>
+      <UniqueIdentifier>{029D24C0-736C-5D58-91E2-AA7199D04F54}</UniqueIdentifier>
     </Filter>
     <Filter Include="Assets\Map">
-      <UniqueIdentifier>{05E1E0FD-B99D-5853-BAB0-1A81079DDBB0}</UniqueIdentifier>
+      <UniqueIdentifier>{736D7F03-D19D-5921-8B7D-8DE2B83FB326}</UniqueIdentifier>
     </Filter>
     <Filter Include="Config">
-      <UniqueIdentifier>{CCE103D1-EAB4-5772-932F-8C4D763D71C8}</UniqueIdentifier>
+      <UniqueIdentifier>{8570EE5D-2E62-5669-B96E-F645355D436A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core">
-      <UniqueIdentifier>{F171C2CF-7BD5-555F-8AB1-0679EDFD0107}</UniqueIdentifier>
+    <Filter Include="FileManager">
+      <UniqueIdentifier>{0E5803B7-5819-5BED-BA38-6F410E0631AD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Common">
-      <UniqueIdentifier>{B3E8BA77-58CD-5516-BCB0-EA5D966CCD7A}</UniqueIdentifier>
+    <Filter Include="Functions">
+      <UniqueIdentifier>{5DE54B0B-F23C-5095-8703-85E4FC2194DD}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Config">
-      <UniqueIdentifier>{9DAD7D1D-2B3C-52A0-86DA-41828E351862}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures">
+      <UniqueIdentifier>{13EBA267-A687-5CCB-ABD3-4ECAF1E34083}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Extras">
-      <UniqueIdentifier>{C56E6120-E442-52A4-8CA9-FF072C1D366E}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Board">
+      <UniqueIdentifier>{4949F156-E47B-53FF-8265-A1CBB1DC215A}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Flights">
-      <UniqueIdentifier>{97CCA991-AF51-5B8B-AED1-1B71E6990640}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Demo">
+      <UniqueIdentifier>{F224DF03-0F63-5810-A987-937B72790309}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Map">
-      <UniqueIdentifier>{0B01DD7F-8B25-548F-8C51-64239C3D50B8}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Logs">
+      <UniqueIdentifier>{D13A96C9-5AA9-54F9-82A6-6863FE1F2046}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Network">
-      <UniqueIdentifier>{0C8D05DB-39DC-574A-9D04-CF6E7EC45DC5}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Overhead">
+      <UniqueIdentifier>{1DC0BF3A-42E5-54E6-A4FF-A527AE8C0405}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\News">
-      <UniqueIdentifier>{394356AB-63E8-5CCB-B151-C4669DCA7076}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Provider">
+      <UniqueIdentifier>{1B922B3D-88C7-583E-BE50-26D1366CCE32}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Roads">
-      <UniqueIdentifier>{2AC0C32F-E6E5-5F01-AA83-A61647B8EDD5}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Schedule">
+      <UniqueIdentifier>{A7FC1B93-F0EB-5CC8-AC9D-CDF505F6E043}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Core\Weather">
-      <UniqueIdentifier>{9E6AC8AC-4BE8-570B-9AD6-222330C022A3}</UniqueIdentifier>
+    <Filter Include="Functions\FlightFeatures\Tracker">
+      <UniqueIdentifier>{24F15480-F88C-51FA-879C-D2F3655B479A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\FlightFeatures\Traffic">
+      <UniqueIdentifier>{1947B573-0F73-5886-936E-6AEA9F30F3C8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\Globals">
+      <UniqueIdentifier>{D3BCB594-3F7E-5E79-8744-1B7816F13AAA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\MapFeatures">
+      <UniqueIdentifier>{C2289C77-3143-5642-95AB-E64FDD1F7A30}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\MapFeatures\Region">
+      <UniqueIdentifier>{04AFB7D9-2C1C-5FC9-B55F-0166A4134A3A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\NewsFeatures">
+      <UniqueIdentifier>{38A01819-D134-5CE2-9580-357FC6602416}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\NewsFeatures\Headlines">
+      <UniqueIdentifier>{F1F8B8A0-2963-5A42-BDD4-8A47D3243743}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\NewsFeatures\Ticker">
+      <UniqueIdentifier>{F6697CE6-1398-5007-BC60-F5DA140E717A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\RoadFeatures">
+      <UniqueIdentifier>{1F48E94C-E1AA-5A09-AE29-F9C2838778D3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\RoadFeatures\Conditions">
+      <UniqueIdentifier>{EE073C87-F8C3-5459-AD1A-C9B552CB54DD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\RoadFeatures\Daylight">
+      <UniqueIdentifier>{4E722592-FD22-577B-A677-AEE51457F30D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\RoadFeatures\Summary">
+      <UniqueIdentifier>{2E2FE574-A654-565C-8B2F-E382793D0876}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\WeatherFeatures">
+      <UniqueIdentifier>{FCF1FD70-7296-50B9-98EF-CA3C5BFD583B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\WeatherFeatures\Alerts">
+      <UniqueIdentifier>{62ADCC3A-B316-5A5F-9355-02F5171D2F3D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\WeatherFeatures\Aurora">
+      <UniqueIdentifier>{D5922FD4-7D5B-51CB-9D33-1025C25B404A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Functions\WeatherFeatures\Metars">
+      <UniqueIdentifier>{0721A515-7F5A-5244-BB72-3E6EB8F32CBA}</UniqueIdentifier>
     </Filter>
     <Filter Include="Main">
-      <UniqueIdentifier>{8F7B2841-9DB9-507D-940B-15965121074A}</UniqueIdentifier>
+      <UniqueIdentifier>{AE53D878-9BE8-51D7-87D2-BED84A6018A5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Network">
+      <UniqueIdentifier>{49CFC99D-C1A3-5810-A450-7D273024DC3F}</UniqueIdentifier>
     </Filter>
     <Filter Include="UI">
-      <UniqueIdentifier>{7D932302-A8C8-5145-8E90-7DC740CA7E48}</UniqueIdentifier>
+      <UniqueIdentifier>{DF1AB755-120D-539B-8363-72E744D39955}</UniqueIdentifier>
     </Filter>
-    <Filter Include="UI\Icons">
-      <UniqueIdentifier>{3B89EEEC-598F-5C86-9F9E-76DE45748437}</UniqueIdentifier>
+    <Filter Include="UI\Core">
+      <UniqueIdentifier>{48C9C6B7-FF12-56A6-AD6A-ABEA8E181CE7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\FontManager">
+      <UniqueIdentifier>{B702595C-C6B6-5191-9F09-60AEC05EA56F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Map">
+      <UniqueIdentifier>{A667A559-B80B-5E5F-B75E-90D3B43A08CD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Panels">
+      <UniqueIdentifier>{473016B2-109F-5C20-BACF-AFD57D0E5F67}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Panels\Background">
+      <UniqueIdentifier>{3265C71C-0B20-5496-827C-B40115AC12A0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Panels\Header">
+      <UniqueIdentifier>{3BE7F5A8-FDD7-56CB-A12F-26DEEEC32DC1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Panels\Notification">
+      <UniqueIdentifier>{8A5BEA6B-DBD7-5512-9564-B9DEE9E1CB08}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Panels\Ticker">
+      <UniqueIdentifier>{3C7023FB-7AD6-5883-959C-FCA584E47B5C}</UniqueIdentifier>
     </Filter>
     <Filter Include="UI\Style">
-      <UniqueIdentifier>{852368C5-31A2-5F33-A241-D4A1D3AAF893}</UniqueIdentifier>
+      <UniqueIdentifier>{5637F4DC-F1BD-59F2-A5AD-47847FB8EE92}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets">
+      <UniqueIdentifier>{3AC2DFB4-D7F8-55F8-90E7-86BB0D23BE0E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Animation">
+      <UniqueIdentifier>{FCE4ACBC-E0A6-5072-93C2-909A795A7C21}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Badge">
+      <UniqueIdentifier>{C25CE90D-F244-5FE2-8087-C615DA87EC1F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Break">
+      <UniqueIdentifier>{A4BA9C32-ADC3-5D24-8302-3032FBF5FAAB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Card">
+      <UniqueIdentifier>{58319939-6D35-59CF-B962-21E35C1DDB95}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Core">
+      <UniqueIdentifier>{9E72AE96-686D-5220-A391-8F7294B7303D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\FlightRow">
+      <UniqueIdentifier>{41E41D0D-DF7D-5400-9919-DF2C71F152ED}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Highlight">
+      <UniqueIdentifier>{54840322-AF0E-5754-82DF-DAF05F0C32F7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Icon">
+      <UniqueIdentifier>{2EAC4BE9-2D31-5E44-9D1B-B672445336DD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Pill">
+      <UniqueIdentifier>{A7BB041C-71F1-5826-B2D8-2E7CF91BBD78}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Plane">
+      <UniqueIdentifier>{BC396AB1-4BFD-5303-9C6C-71328424796C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="UI\Widgets\Progress">
+      <UniqueIdentifier>{332B0E17-007C-5B91-9A45-3AA6AA5C99B6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Utils">
+      <UniqueIdentifier>{1E5B75AB-3169-5A4A-828C-07E58229F20E}</UniqueIdentifier>
     </Filter>
     <Filter Include="View">
-      <UniqueIdentifier>{F2BC4FF6-077C-5AB8-8162-15E1949FE305}</UniqueIdentifier>
+      <UniqueIdentifier>{799514A4-D456-5982-B7DA-123BBB90CAEB}</UniqueIdentifier>
     </Filter>
-    <Filter Include="View\Board">
-      <UniqueIdentifier>{E6FEE6D1-9E4A-5E6F-8543-DCD5018CBCAD}</UniqueIdentifier>
+    <Filter Include="View\BoardView">
+      <UniqueIdentifier>{F3A9648D-09A4-5578-AEB3-3950604CC195}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View\MapView">
+      <UniqueIdentifier>{CFBB2D78-406C-52EF-B291-4864AD302BD7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View\NightView">
+      <UniqueIdentifier>{8FF543AF-38DD-57F8-AD1E-81BAD4C90213}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View\RoadsView">
+      <UniqueIdentifier>{A60782EF-A395-533D-B94C-226BA274D182}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="App\Renderer.cpp">
       <Filter>App</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Common\Common.cpp">
-      <Filter>Core\Common</Filter>
+    <ClCompile Include="Common.cpp" />
+    <ClCompile Include="FileManager\Schedule.cpp">
+      <Filter>FileManager</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Common\Json.cpp">
-      <Filter>Core\Common</Filter>
+    <ClCompile Include="FileManager\Settings.cpp">
+      <Filter>FileManager</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Common\Lang.cpp">
-      <Filter>Core\Common</Filter>
+    <ClCompile Include="Functions\Features.cpp">
+      <Filter>Functions</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Config\Config.cpp">
-      <Filter>Core\Config</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Board\BoardData.cpp">
+      <Filter>Functions\FlightFeatures\Board</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Extras\Extras.cpp">
-      <Filter>Core\Extras</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Board\FeedStatus.cpp">
+      <Filter>Functions\FlightFeatures\Board</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Flights\AeroApi.cpp">
-      <Filter>Core\Flights</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Board\Inbound.cpp">
+      <Filter>Functions\FlightFeatures\Board</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Flights\Demo.cpp">
-      <Filter>Core\Flights</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Demo\Demo.cpp">
+      <Filter>Functions\FlightFeatures\Demo</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Flights\Tracker.cpp">
-      <Filter>Core\Flights</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Logs\FlightLog.cpp">
+      <Filter>Functions\FlightFeatures\Logs</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Flights\Traffic.cpp">
-      <Filter>Core\Flights</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Logs\TrackLog.cpp">
+      <Filter>Functions\FlightFeatures\Logs</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Map\MapData.cpp">
-      <Filter>Core\Map</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Overhead\Routes.cpp">
+      <Filter>Functions\FlightFeatures\Overhead</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Network\Http.cpp">
-      <Filter>Core\Network</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Provider\AeroApi.cpp">
+      <Filter>Functions\FlightFeatures\Provider</Filter>
     </ClCompile>
-    <ClCompile Include="Core\News\News.cpp">
-      <Filter>Core\News</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Provider\AeroApiJson.cpp">
+      <Filter>Functions\FlightFeatures\Provider</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Roads\Roads.cpp">
-      <Filter>Core\Roads</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Schedule\ScheduleFile.cpp">
+      <Filter>Functions\FlightFeatures\Schedule</Filter>
     </ClCompile>
-    <ClCompile Include="Core\Weather\Weather.cpp">
-      <Filter>Core\Weather</Filter>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\FlightText.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\Tracker.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerAutoPickup.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerBoard.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerEstimate.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerEvents.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerMatching.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerNext.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerRows.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerSchedule.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerTracks.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Traffic\AdsbJson.cpp">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Traffic\Aircraft.cpp">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Traffic\FeedPoller.cpp">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Traffic\Traffic.cpp">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\Globals\Warnings.cpp">
+      <Filter>Functions\Globals</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\MapFeatures\Region\MapData.cpp">
+      <Filter>Functions\MapFeatures\Region</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\NewsFeatures\Headlines\Headlines.cpp">
+      <Filter>Functions\NewsFeatures\Headlines</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\NewsFeatures\Headlines\Rss.cpp">
+      <Filter>Functions\NewsFeatures\Headlines</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\NewsFeatures\Ticker\TickerItems.cpp">
+      <Filter>Functions\NewsFeatures\Ticker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\RoadFeatures\Conditions\Conditions.cpp">
+      <Filter>Functions\RoadFeatures\Conditions</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\RoadFeatures\Conditions\RoadCameras.cpp">
+      <Filter>Functions\RoadFeatures\Conditions</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\RoadFeatures\Conditions\RoadReports.cpp">
+      <Filter>Functions\RoadFeatures\Conditions</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\RoadFeatures\Daylight\Daylight.cpp">
+      <Filter>Functions\RoadFeatures\Daylight</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\RoadFeatures\Summary\RoadSummary.cpp">
+      <Filter>Functions\RoadFeatures\Summary</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Alerts\Alerts.cpp">
+      <Filter>Functions\WeatherFeatures\Alerts</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Aurora\Aurora.cpp">
+      <Filter>Functions\WeatherFeatures\Aurora</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Metars\DescribeWeather.cpp">
+      <Filter>Functions\WeatherFeatures\Metars</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Metars\Metars.cpp">
+      <Filter>Functions\WeatherFeatures\Metars</Filter>
     </ClCompile>
     <ClCompile Include="Main\Main.cpp">
       <Filter>Main</Filter>
     </ClCompile>
-    <ClCompile Include="UI\Icons\Icons.cpp">
-      <Filter>UI\Icons</Filter>
+    <ClCompile Include="Main\Options.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
+    <ClCompile Include="Main\Window.cpp">
+      <Filter>Main</Filter>
+    </ClCompile>
+    <ClCompile Include="Network\Http.cpp">
+      <Filter>Network</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Core\Draw.cpp">
+      <Filter>UI\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Core\Image.cpp">
+      <Filter>UI\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Core\Status.cpp">
+      <Filter>UI\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Core\Strokes.cpp">
+      <Filter>UI\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Core\Text.cpp">
+      <Filter>UI\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Core\Units.cpp">
+      <Filter>UI\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\FontManager\FontManager.cpp">
+      <Filter>UI\FontManager</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Initialization.cpp">
+      <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Map\Basemap.cpp">
+      <Filter>UI\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Map\MapPaths.cpp">
+      <Filter>UI\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Map\MapStyle.cpp">
+      <Filter>UI\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Map\Projection.cpp">
+      <Filter>UI\Map</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Background\Background.cpp">
+      <Filter>UI\Panels\Background</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Background\BackgroundStyle.cpp">
+      <Filter>UI\Panels\Background</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Header\Header.cpp">
+      <Filter>UI\Panels\Header</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Header\HeaderStyle.cpp">
+      <Filter>UI\Panels\Header</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Notification\Notification.cpp">
+      <Filter>UI\Panels\Notification</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Notification\NotificationStyle.cpp">
+      <Filter>UI\Panels\Notification</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Ticker\Ticker.cpp">
+      <Filter>UI\Panels\Ticker</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Panels\Ticker\TickerStyle.cpp">
+      <Filter>UI\Panels\Ticker</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Render.cpp">
+      <Filter>UI</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Style\Layout.cpp">
+      <Filter>UI\Style</Filter>
     </ClCompile>
     <ClCompile Include="UI\Style\Style.cpp">
       <Filter>UI\Style</Filter>
     </ClCompile>
-    <ClCompile Include="View\Board\Scene.cpp">
-      <Filter>View\Board</Filter>
+    <ClCompile Include="UI\Style\StyleFile.cpp">
+      <Filter>UI\Style</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Style\Tones.cpp">
+      <Filter>UI\Style</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Animation\Animation.cpp">
+      <Filter>UI\Widgets\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Animation\AnimationStyle.cpp">
+      <Filter>UI\Widgets\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Badge\Badge.cpp">
+      <Filter>UI\Widgets\Badge</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Badge\BadgeStyle.cpp">
+      <Filter>UI\Widgets\Badge</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Break\Break.cpp">
+      <Filter>UI\Widgets\Break</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Break\BreakStyle.cpp">
+      <Filter>UI\Widgets\Break</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Card\Card.cpp">
+      <Filter>UI\Widgets\Card</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Card\CardStyle.cpp">
+      <Filter>UI\Widgets\Card</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Core\Widget.cpp">
+      <Filter>UI\Widgets\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\FlightRow\FlightRow.cpp">
+      <Filter>UI\Widgets\FlightRow</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\FlightRow\FlightRowStyle.cpp">
+      <Filter>UI\Widgets\FlightRow</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Highlight\Highlight.cpp">
+      <Filter>UI\Widgets\Highlight</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Highlight\HighlightStyle.cpp">
+      <Filter>UI\Widgets\Highlight</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Icon\Icon.cpp">
+      <Filter>UI\Widgets\Icon</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Icon\IconShapes.cpp">
+      <Filter>UI\Widgets\Icon</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Pill\Pill.cpp">
+      <Filter>UI\Widgets\Pill</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Pill\PillStyle.cpp">
+      <Filter>UI\Widgets\Pill</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Plane\Plane.cpp">
+      <Filter>UI\Widgets\Plane</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Progress\Progress.cpp">
+      <Filter>UI\Widgets\Progress</Filter>
+    </ClCompile>
+    <ClCompile Include="UI\Widgets\Progress\ProgressStyle.cpp">
+      <Filter>UI\Widgets\Progress</Filter>
+    </ClCompile>
+    <ClCompile Include="Utils\Csv.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="Utils\Json.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="Utils\Lang.cpp">
+      <Filter>Utils</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\AlertView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\BoardView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\ComingUpView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\InboundView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\LaterTodayView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\NoticeView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\OtherInboundView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\OverheadView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\TodayView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\BoardView\WeatherView.cpp">
+      <Filter>View\BoardView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\AirportsView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\AlertAreasView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\AuroraView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\DayTracksView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\FeedStatusView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\LegendView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\MapView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\PlaneLabelsView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\MapView\PlanesView.cpp">
+      <Filter>View\MapView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\NightView\ClockView.cpp">
+      <Filter>View\NightView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\NightView\DepartureView.cpp">
+      <Filter>View\NightView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\NightView\NightView.cpp">
+      <Filter>View\NightView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\NightView\NoticesView.cpp">
+      <Filter>View\NightView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\RoadsView\CameraView.cpp">
+      <Filter>View\RoadsView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\RoadsView\RoadCardView.cpp">
+      <Filter>View\RoadsView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\RoadsView\RoadsView.cpp">
+      <Filter>View\RoadsView</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="App\Renderer.h">
       <Filter>App</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Common\Common.h">
-      <Filter>Core\Common</Filter>
+    <ClInclude Include="Common.hpp" />
+    <ClInclude Include="FileManager\Schedule.h">
+      <Filter>FileManager</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Common\Geo.h">
-      <Filter>Core\Common</Filter>
+    <ClInclude Include="FileManager\Settings.h">
+      <Filter>FileManager</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Common\Json.h">
-      <Filter>Core\Common</Filter>
+    <ClInclude Include="Functions\Features.h">
+      <Filter>Functions</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Common\Lang.h">
-      <Filter>Core\Common</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Board\BoardData.h">
+      <Filter>Functions\FlightFeatures\Board</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Config\Config.h">
-      <Filter>Core\Config</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Board\FeedStatus.h">
+      <Filter>Functions\FlightFeatures\Board</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Extras\Extras.h">
-      <Filter>Core\Extras</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Board\Inbound.h">
+      <Filter>Functions\FlightFeatures\Board</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Flights\AeroApi.h">
-      <Filter>Core\Flights</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Demo\Demo.h">
+      <Filter>Functions\FlightFeatures\Demo</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Flights\Demo.h">
-      <Filter>Core\Flights</Filter>
+    <ClInclude Include="Functions\FlightFeatures\FlightTypes.h">
+      <Filter>Functions\FlightFeatures</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Flights\Tracker.h">
-      <Filter>Core\Flights</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Logs\FlightLog.h">
+      <Filter>Functions\FlightFeatures\Logs</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Flights\Traffic.h">
-      <Filter>Core\Flights</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Logs\TrackLog.h">
+      <Filter>Functions\FlightFeatures\Logs</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Map\MapData.h">
-      <Filter>Core\Map</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Overhead\Routes.h">
+      <Filter>Functions\FlightFeatures\Overhead</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Network\Http.h">
-      <Filter>Core\Network</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Provider\AeroApi.h">
+      <Filter>Functions\FlightFeatures\Provider</Filter>
     </ClInclude>
-    <ClInclude Include="Core\News\News.h">
-      <Filter>Core\News</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Schedule\ScheduleFile.h">
+      <Filter>Functions\FlightFeatures\Schedule</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Roads\Roads.h">
-      <Filter>Core\Roads</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Tracker\FlightText.h">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Weather\Weather.h">
-      <Filter>Core\Weather</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Tracker\Tracker.h">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
     </ClInclude>
-    <ClInclude Include="UI\Icons\Icons.h">
-      <Filter>UI\Icons</Filter>
+    <ClInclude Include="Functions\FlightFeatures\Tracker\TrackerInternal.h">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\FlightFeatures\Traffic\AdsbJson.h">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\FlightFeatures\Traffic\Aircraft.h">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\FlightFeatures\Traffic\Traffic.h">
+      <Filter>Functions\FlightFeatures\Traffic</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\Globals\Tone.h">
+      <Filter>Functions\Globals</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\Globals\Warnings.h">
+      <Filter>Functions\Globals</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\MapFeatures\Region\MapData.h">
+      <Filter>Functions\MapFeatures\Region</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\NewsFeatures\Headlines\Headlines.h">
+      <Filter>Functions\NewsFeatures\Headlines</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\NewsFeatures\Ticker\TickerItems.h">
+      <Filter>Functions\NewsFeatures\Ticker</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\RoadFeatures\Conditions\Conditions.h">
+      <Filter>Functions\RoadFeatures\Conditions</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\RoadFeatures\Conditions\ConditionsInternal.h">
+      <Filter>Functions\RoadFeatures\Conditions</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\RoadFeatures\Conditions\RoadTypes.h">
+      <Filter>Functions\RoadFeatures\Conditions</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\RoadFeatures\Daylight\Daylight.h">
+      <Filter>Functions\RoadFeatures\Daylight</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\RoadFeatures\Summary\RoadSummary.h">
+      <Filter>Functions\RoadFeatures\Summary</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\WeatherFeatures\Alerts\Alerts.h">
+      <Filter>Functions\WeatherFeatures\Alerts</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\WeatherFeatures\Aurora\Aurora.h">
+      <Filter>Functions\WeatherFeatures\Aurora</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\WeatherFeatures\Metars\Metars.h">
+      <Filter>Functions\WeatherFeatures\Metars</Filter>
+    </ClInclude>
+    <ClInclude Include="Main\Options.h">
+      <Filter>Main</Filter>
+    </ClInclude>
+    <ClInclude Include="Main\Window.h">
+      <Filter>Main</Filter>
+    </ClInclude>
+    <ClInclude Include="Network\Http.h">
+      <Filter>Network</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Draw.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Image.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Rects.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Status.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Strokes.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Text.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Core\Units.h">
+      <Filter>UI\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\FontManager\FontManager.h">
+      <Filter>UI\FontManager</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Initialization.h">
+      <Filter>UI</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Map\Basemap.h">
+      <Filter>UI\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Map\MapPaths.h">
+      <Filter>UI\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Map\MapStyle.h">
+      <Filter>UI\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Map\Projection.h">
+      <Filter>UI\Map</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Background\Background.h">
+      <Filter>UI\Panels\Background</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Background\BackgroundStyle.h">
+      <Filter>UI\Panels\Background</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Header\Header.h">
+      <Filter>UI\Panels\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Header\HeaderStyle.h">
+      <Filter>UI\Panels\Header</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Notification\Notification.h">
+      <Filter>UI\Panels\Notification</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Notification\NotificationStyle.h">
+      <Filter>UI\Panels\Notification</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Ticker\Ticker.h">
+      <Filter>UI\Panels\Ticker</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Panels\Ticker\TickerStyle.h">
+      <Filter>UI\Panels\Ticker</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Render.h">
+      <Filter>UI</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Style\Colors.h">
+      <Filter>UI\Style</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Style\Layout.h">
+      <Filter>UI\Style</Filter>
     </ClInclude>
     <ClInclude Include="UI\Style\Style.h">
       <Filter>UI\Style</Filter>
     </ClInclude>
-    <ClInclude Include="View\Board\Scene.h">
-      <Filter>View\Board</Filter>
+    <ClInclude Include="UI\Style\StyleFile.h">
+      <Filter>UI\Style</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Style\Tones.h">
+      <Filter>UI\Style</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Animation\Animation.h">
+      <Filter>UI\Widgets\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Animation\AnimationStyle.h">
+      <Filter>UI\Widgets\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Badge\Badge.h">
+      <Filter>UI\Widgets\Badge</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Badge\BadgeStyle.h">
+      <Filter>UI\Widgets\Badge</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Break\Break.h">
+      <Filter>UI\Widgets\Break</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Break\BreakStyle.h">
+      <Filter>UI\Widgets\Break</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Card\Card.h">
+      <Filter>UI\Widgets\Card</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Card\CardStyle.h">
+      <Filter>UI\Widgets\Card</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Core\Widget.h">
+      <Filter>UI\Widgets\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\FlightRow\FlightRow.h">
+      <Filter>UI\Widgets\FlightRow</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\FlightRow\FlightRowStyle.h">
+      <Filter>UI\Widgets\FlightRow</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Highlight\Highlight.h">
+      <Filter>UI\Widgets\Highlight</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Highlight\HighlightStyle.h">
+      <Filter>UI\Widgets\Highlight</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Icon\Icon.h">
+      <Filter>UI\Widgets\Icon</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Icon\IconShapes.h">
+      <Filter>UI\Widgets\Icon</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Pill\Pill.h">
+      <Filter>UI\Widgets\Pill</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Pill\PillStyle.h">
+      <Filter>UI\Widgets\Pill</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Plane\Plane.h">
+      <Filter>UI\Widgets\Plane</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Progress\Progress.h">
+      <Filter>UI\Widgets\Progress</Filter>
+    </ClInclude>
+    <ClInclude Include="UI\Widgets\Progress\ProgressStyle.h">
+      <Filter>UI\Widgets\Progress</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\Csv.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\Geo.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\Json.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="Utils\Lang.h">
+      <Filter>Utils</Filter>
+    </ClInclude>
+    <ClInclude Include="View\BoardView\BoardView.h">
+      <Filter>View\BoardView</Filter>
+    </ClInclude>
+    <ClInclude Include="View\MapView\MapView.h">
+      <Filter>View\MapView</Filter>
+    </ClInclude>
+    <ClInclude Include="View\MapView\PlaneState.h">
+      <Filter>View\MapView</Filter>
+    </ClInclude>
+    <ClInclude Include="View\NightView\NightView.h">
+      <Filter>View\NightView</Filter>
+    </ClInclude>
+    <ClInclude Include="View\RoadsView\RoadsView.h">
+      <Filter>View\RoadsView</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -1,14 +1,4 @@
 #pragma once
-#include <d2d1_1.h>
-#include <d2d1_2.h>
-#include <d3d11_1.h>
-#include <dwrite_1.h>
-#include <dxgi1_2.h>
-#include <wincodec.h>
-
-#include <string>
-
-#include "Core/Common/Common.h"
 
 namespace App
 {
@@ -64,6 +54,7 @@ namespace App
         HRESULT EndDraw();
         HRESULT Present(UINT syncInterval);
         bool SavePng(const std::wstring& path);
+        void Shutdown(); // lets go of every device and factory (before COM shuts down)
 
     private:
         bool CreateDevice();
@@ -85,4 +76,6 @@ namespace App
         bool m_Warp = false;
         bool m_ForceWarp = false;
     };
+
+    extern Renderer g_Renderer;
 }

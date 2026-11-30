@@ -48,8 +48,10 @@
       <WarningLevel>Level4</WarningLevel>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>Common.hpp</PrecompiledHeaderFile>
       <PreprocessorDefinitions>_DEBUG;UNICODE;_UNICODE;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Main;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -78,8 +80,10 @@ exit /b 0</Command>
       <WarningLevel>Level4</WarningLevel>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <PrecompiledHeader>Use</PrecompiledHeader>
+      <PrecompiledHeaderFile>Common.hpp</PrecompiledHeaderFile>
       <PreprocessorDefinitions>NDEBUG;UNICODE;_UNICODE;NOMINMAX;WIN32_LEAN_AND_MEAN;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(ProjectDir);$(ProjectDir)Main;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <DisableSpecificWarnings>4100;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -110,45 +114,224 @@ exit /b 0</Command>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="App\Renderer.cpp" />
-    <ClCompile Include="Core\Common\Common.cpp" />
-    <ClCompile Include="Core\Common\Json.cpp" />
-    <ClCompile Include="Core\Common\Lang.cpp" />
-    <ClCompile Include="Core\Config\Config.cpp" />
-    <ClCompile Include="Core\Extras\Extras.cpp" />
-    <ClCompile Include="Core\Flights\AeroApi.cpp" />
-    <ClCompile Include="Core\Flights\Demo.cpp" />
-    <ClCompile Include="Core\Flights\Tracker.cpp" />
-    <ClCompile Include="Core\Flights\Traffic.cpp" />
-    <ClCompile Include="Core\Map\MapData.cpp" />
-    <ClCompile Include="Core\Network\Http.cpp" />
-    <ClCompile Include="Core\News\News.cpp" />
-    <ClCompile Include="Core\Roads\Roads.cpp" />
-    <ClCompile Include="Core\Weather\Weather.cpp" />
+    <ClCompile Include="Common.cpp">
+      <PrecompiledHeader>Create</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="FileManager\Schedule.cpp" />
+    <ClCompile Include="FileManager\Settings.cpp" />
+    <ClCompile Include="Functions\Features.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Board\BoardData.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Board\FeedStatus.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Board\Inbound.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Demo\Demo.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Logs\FlightLog.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Logs\TrackLog.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Overhead\Routes.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Provider\AeroApi.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Provider\AeroApiJson.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Schedule\ScheduleFile.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\FlightText.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\Tracker.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerAutoPickup.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerBoard.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerEstimate.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerEvents.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerMatching.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerNext.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerRows.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerSchedule.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerTracks.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Traffic\AdsbJson.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Traffic\Aircraft.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Traffic\FeedPoller.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Traffic\Traffic.cpp" />
+    <ClCompile Include="Functions\Globals\Warnings.cpp" />
+    <ClCompile Include="Functions\MapFeatures\Region\MapData.cpp" />
+    <ClCompile Include="Functions\NewsFeatures\Headlines\Headlines.cpp" />
+    <ClCompile Include="Functions\NewsFeatures\Headlines\Rss.cpp" />
+    <ClCompile Include="Functions\NewsFeatures\Ticker\TickerItems.cpp" />
+    <ClCompile Include="Functions\RoadFeatures\Conditions\Conditions.cpp" />
+    <ClCompile Include="Functions\RoadFeatures\Conditions\RoadCameras.cpp" />
+    <ClCompile Include="Functions\RoadFeatures\Conditions\RoadReports.cpp" />
+    <ClCompile Include="Functions\RoadFeatures\Daylight\Daylight.cpp" />
+    <ClCompile Include="Functions\RoadFeatures\Summary\RoadSummary.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Alerts\Alerts.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Aurora\Aurora.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Metars\DescribeWeather.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Metars\Metars.cpp" />
     <ClCompile Include="Main\Main.cpp" />
-    <ClCompile Include="UI\Icons\Icons.cpp" />
+    <ClCompile Include="Main\Options.cpp" />
+    <ClCompile Include="Main\Window.cpp" />
+    <ClCompile Include="Network\Http.cpp" />
+    <ClCompile Include="UI\Core\Draw.cpp" />
+    <ClCompile Include="UI\Core\Image.cpp" />
+    <ClCompile Include="UI\Core\Status.cpp" />
+    <ClCompile Include="UI\Core\Strokes.cpp" />
+    <ClCompile Include="UI\Core\Text.cpp" />
+    <ClCompile Include="UI\Core\Units.cpp" />
+    <ClCompile Include="UI\FontManager\FontManager.cpp" />
+    <ClCompile Include="UI\Initialization.cpp" />
+    <ClCompile Include="UI\Map\Basemap.cpp" />
+    <ClCompile Include="UI\Map\MapPaths.cpp" />
+    <ClCompile Include="UI\Map\MapStyle.cpp" />
+    <ClCompile Include="UI\Map\Projection.cpp" />
+    <ClCompile Include="UI\Panels\Background\Background.cpp" />
+    <ClCompile Include="UI\Panels\Background\BackgroundStyle.cpp" />
+    <ClCompile Include="UI\Panels\Header\Header.cpp" />
+    <ClCompile Include="UI\Panels\Header\HeaderStyle.cpp" />
+    <ClCompile Include="UI\Panels\Notification\Notification.cpp" />
+    <ClCompile Include="UI\Panels\Notification\NotificationStyle.cpp" />
+    <ClCompile Include="UI\Panels\Ticker\Ticker.cpp" />
+    <ClCompile Include="UI\Panels\Ticker\TickerStyle.cpp" />
+    <ClCompile Include="UI\Render.cpp" />
+    <ClCompile Include="UI\Style\Layout.cpp" />
     <ClCompile Include="UI\Style\Style.cpp" />
-    <ClCompile Include="View\Board\Scene.cpp" />
+    <ClCompile Include="UI\Style\StyleFile.cpp" />
+    <ClCompile Include="UI\Style\Tones.cpp" />
+    <ClCompile Include="UI\Widgets\Animation\Animation.cpp" />
+    <ClCompile Include="UI\Widgets\Animation\AnimationStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Badge\Badge.cpp" />
+    <ClCompile Include="UI\Widgets\Badge\BadgeStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Break\Break.cpp" />
+    <ClCompile Include="UI\Widgets\Break\BreakStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Card\Card.cpp" />
+    <ClCompile Include="UI\Widgets\Card\CardStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Core\Widget.cpp" />
+    <ClCompile Include="UI\Widgets\FlightRow\FlightRow.cpp" />
+    <ClCompile Include="UI\Widgets\FlightRow\FlightRowStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Highlight\Highlight.cpp" />
+    <ClCompile Include="UI\Widgets\Highlight\HighlightStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Icon\Icon.cpp" />
+    <ClCompile Include="UI\Widgets\Icon\IconShapes.cpp" />
+    <ClCompile Include="UI\Widgets\Pill\Pill.cpp" />
+    <ClCompile Include="UI\Widgets\Pill\PillStyle.cpp" />
+    <ClCompile Include="UI\Widgets\Plane\Plane.cpp" />
+    <ClCompile Include="UI\Widgets\Progress\Progress.cpp" />
+    <ClCompile Include="UI\Widgets\Progress\ProgressStyle.cpp" />
+    <ClCompile Include="Utils\Csv.cpp" />
+    <ClCompile Include="Utils\Json.cpp" />
+    <ClCompile Include="Utils\Lang.cpp" />
+    <ClCompile Include="View\BoardView\AlertView.cpp" />
+    <ClCompile Include="View\BoardView\BoardView.cpp" />
+    <ClCompile Include="View\BoardView\ComingUpView.cpp" />
+    <ClCompile Include="View\BoardView\InboundView.cpp" />
+    <ClCompile Include="View\BoardView\LaterTodayView.cpp" />
+    <ClCompile Include="View\BoardView\NoticeView.cpp" />
+    <ClCompile Include="View\BoardView\OtherInboundView.cpp" />
+    <ClCompile Include="View\BoardView\OverheadView.cpp" />
+    <ClCompile Include="View\BoardView\TodayView.cpp" />
+    <ClCompile Include="View\BoardView\WeatherView.cpp" />
+    <ClCompile Include="View\MapView\AirportsView.cpp" />
+    <ClCompile Include="View\MapView\AlertAreasView.cpp" />
+    <ClCompile Include="View\MapView\AuroraView.cpp" />
+    <ClCompile Include="View\MapView\DayTracksView.cpp" />
+    <ClCompile Include="View\MapView\FeedStatusView.cpp" />
+    <ClCompile Include="View\MapView\LegendView.cpp" />
+    <ClCompile Include="View\MapView\MapView.cpp" />
+    <ClCompile Include="View\MapView\PlaneLabelsView.cpp" />
+    <ClCompile Include="View\MapView\PlanesView.cpp" />
+    <ClCompile Include="View\NightView\ClockView.cpp" />
+    <ClCompile Include="View\NightView\DepartureView.cpp" />
+    <ClCompile Include="View\NightView\NightView.cpp" />
+    <ClCompile Include="View\NightView\NoticesView.cpp" />
+    <ClCompile Include="View\RoadsView\CameraView.cpp" />
+    <ClCompile Include="View\RoadsView\RoadCardView.cpp" />
+    <ClCompile Include="View\RoadsView\RoadsView.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="App\Renderer.h" />
-    <ClInclude Include="Core\Common\Common.h" />
-    <ClInclude Include="Core\Common\Geo.h" />
-    <ClInclude Include="Core\Common\Json.h" />
-    <ClInclude Include="Core\Common\Lang.h" />
-    <ClInclude Include="Core\Config\Config.h" />
-    <ClInclude Include="Core\Extras\Extras.h" />
-    <ClInclude Include="Core\Flights\AeroApi.h" />
-    <ClInclude Include="Core\Flights\Demo.h" />
-    <ClInclude Include="Core\Flights\Tracker.h" />
-    <ClInclude Include="Core\Flights\Traffic.h" />
-    <ClInclude Include="Core\Map\MapData.h" />
-    <ClInclude Include="Core\Network\Http.h" />
-    <ClInclude Include="Core\News\News.h" />
-    <ClInclude Include="Core\Roads\Roads.h" />
-    <ClInclude Include="Core\Weather\Weather.h" />
-    <ClInclude Include="UI\Icons\Icons.h" />
+    <ClInclude Include="Common.hpp" />
+    <ClInclude Include="FileManager\Schedule.h" />
+    <ClInclude Include="FileManager\Settings.h" />
+    <ClInclude Include="Functions\Features.h" />
+    <ClInclude Include="Functions\FlightFeatures\Board\BoardData.h" />
+    <ClInclude Include="Functions\FlightFeatures\Board\FeedStatus.h" />
+    <ClInclude Include="Functions\FlightFeatures\Board\Inbound.h" />
+    <ClInclude Include="Functions\FlightFeatures\Demo\Demo.h" />
+    <ClInclude Include="Functions\FlightFeatures\FlightTypes.h" />
+    <ClInclude Include="Functions\FlightFeatures\Logs\FlightLog.h" />
+    <ClInclude Include="Functions\FlightFeatures\Logs\TrackLog.h" />
+    <ClInclude Include="Functions\FlightFeatures\Overhead\Routes.h" />
+    <ClInclude Include="Functions\FlightFeatures\Provider\AeroApi.h" />
+    <ClInclude Include="Functions\FlightFeatures\Schedule\ScheduleFile.h" />
+    <ClInclude Include="Functions\FlightFeatures\Tracker\FlightText.h" />
+    <ClInclude Include="Functions\FlightFeatures\Tracker\Tracker.h" />
+    <ClInclude Include="Functions\FlightFeatures\Tracker\TrackerInternal.h" />
+    <ClInclude Include="Functions\FlightFeatures\Traffic\AdsbJson.h" />
+    <ClInclude Include="Functions\FlightFeatures\Traffic\Aircraft.h" />
+    <ClInclude Include="Functions\FlightFeatures\Traffic\Traffic.h" />
+    <ClInclude Include="Functions\Globals\Tone.h" />
+    <ClInclude Include="Functions\Globals\Warnings.h" />
+    <ClInclude Include="Functions\MapFeatures\Region\MapData.h" />
+    <ClInclude Include="Functions\NewsFeatures\Headlines\Headlines.h" />
+    <ClInclude Include="Functions\NewsFeatures\Ticker\TickerItems.h" />
+    <ClInclude Include="Functions\RoadFeatures\Conditions\Conditions.h" />
+    <ClInclude Include="Functions\RoadFeatures\Conditions\ConditionsInternal.h" />
+    <ClInclude Include="Functions\RoadFeatures\Conditions\RoadTypes.h" />
+    <ClInclude Include="Functions\RoadFeatures\Daylight\Daylight.h" />
+    <ClInclude Include="Functions\RoadFeatures\Summary\RoadSummary.h" />
+    <ClInclude Include="Functions\WeatherFeatures\Alerts\Alerts.h" />
+    <ClInclude Include="Functions\WeatherFeatures\Aurora\Aurora.h" />
+    <ClInclude Include="Functions\WeatherFeatures\Metars\Metars.h" />
+    <ClInclude Include="Main\Options.h" />
+    <ClInclude Include="Main\Window.h" />
+    <ClInclude Include="Network\Http.h" />
+    <ClInclude Include="UI\Core\Draw.h" />
+    <ClInclude Include="UI\Core\Image.h" />
+    <ClInclude Include="UI\Core\Rects.h" />
+    <ClInclude Include="UI\Core\Status.h" />
+    <ClInclude Include="UI\Core\Strokes.h" />
+    <ClInclude Include="UI\Core\Text.h" />
+    <ClInclude Include="UI\Core\Units.h" />
+    <ClInclude Include="UI\FontManager\FontManager.h" />
+    <ClInclude Include="UI\Initialization.h" />
+    <ClInclude Include="UI\Map\Basemap.h" />
+    <ClInclude Include="UI\Map\MapPaths.h" />
+    <ClInclude Include="UI\Map\MapStyle.h" />
+    <ClInclude Include="UI\Map\Projection.h" />
+    <ClInclude Include="UI\Panels\Background\Background.h" />
+    <ClInclude Include="UI\Panels\Background\BackgroundStyle.h" />
+    <ClInclude Include="UI\Panels\Header\Header.h" />
+    <ClInclude Include="UI\Panels\Header\HeaderStyle.h" />
+    <ClInclude Include="UI\Panels\Notification\Notification.h" />
+    <ClInclude Include="UI\Panels\Notification\NotificationStyle.h" />
+    <ClInclude Include="UI\Panels\Ticker\Ticker.h" />
+    <ClInclude Include="UI\Panels\Ticker\TickerStyle.h" />
+    <ClInclude Include="UI\Render.h" />
+    <ClInclude Include="UI\Style\Colors.h" />
+    <ClInclude Include="UI\Style\Layout.h" />
     <ClInclude Include="UI\Style\Style.h" />
-    <ClInclude Include="View\Board\Scene.h" />
+    <ClInclude Include="UI\Style\StyleFile.h" />
+    <ClInclude Include="UI\Style\Tones.h" />
+    <ClInclude Include="UI\Widgets\Animation\Animation.h" />
+    <ClInclude Include="UI\Widgets\Animation\AnimationStyle.h" />
+    <ClInclude Include="UI\Widgets\Badge\Badge.h" />
+    <ClInclude Include="UI\Widgets\Badge\BadgeStyle.h" />
+    <ClInclude Include="UI\Widgets\Break\Break.h" />
+    <ClInclude Include="UI\Widgets\Break\BreakStyle.h" />
+    <ClInclude Include="UI\Widgets\Card\Card.h" />
+    <ClInclude Include="UI\Widgets\Card\CardStyle.h" />
+    <ClInclude Include="UI\Widgets\Core\Widget.h" />
+    <ClInclude Include="UI\Widgets\FlightRow\FlightRow.h" />
+    <ClInclude Include="UI\Widgets\FlightRow\FlightRowStyle.h" />
+    <ClInclude Include="UI\Widgets\Highlight\Highlight.h" />
+    <ClInclude Include="UI\Widgets\Highlight\HighlightStyle.h" />
+    <ClInclude Include="UI\Widgets\Icon\Icon.h" />
+    <ClInclude Include="UI\Widgets\Icon\IconShapes.h" />
+    <ClInclude Include="UI\Widgets\Pill\Pill.h" />
+    <ClInclude Include="UI\Widgets\Pill\PillStyle.h" />
+    <ClInclude Include="UI\Widgets\Plane\Plane.h" />
+    <ClInclude Include="UI\Widgets\Progress\Progress.h" />
+    <ClInclude Include="UI\Widgets\Progress\ProgressStyle.h" />
+    <ClInclude Include="Utils\Csv.h" />
+    <ClInclude Include="Utils\Geo.h" />
+    <ClInclude Include="Utils\Json.h" />
+    <ClInclude Include="Utils\Lang.h" />
+    <ClInclude Include="View\BoardView\BoardView.h" />
+    <ClInclude Include="View\MapView\MapView.h" />
+    <ClInclude Include="View\MapView\PlaneState.h" />
+    <ClInclude Include="View\NightView\NightView.h" />
+    <ClInclude Include="View\RoadsView\RoadsView.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Main\DLMFlightBoard.rc" />
