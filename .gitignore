@@ -1,12 +1,12 @@
-x64/
-.vs/
+/x64/
+/.vs/
 *.user
 
 # API keys (copy DLMFlightBoard/Config/secrets.example.json to secrets.json)
 DLMFlightBoard/Config/secrets.json
 
 # Logs written next to the exe
-logs/
+/logs/
 
 # Old packaged copy (before the VS project)
-dist/
+/dist/
