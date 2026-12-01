@@ -1,0 +1,14 @@
+// Optional flight schedule. The board doesn't need one: every Perimeter (PAG) flight coming to
+// or leaving Detour Lake is picked up from live tracking, with where it's from and when it
+// touches down.
+//
+// List flights here only if you also want departures shown ahead of time ("Later today",
+// "Coming up"). docs/perimeter-rotation-nov-2026.json has the real Nov 2026 rotation in this
+// format if you ever want it back: copy its "flights" list in here.
+//
+// Save the file and the TV picks it up within a few seconds.
+{
+  // Optional one-line message at the bottom of the board. Empty = hidden.
+  "notice": "",
+  "flights": []
+}

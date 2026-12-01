@@ -1,0 +1,169 @@
+// DLM Flight Board settings. Comments and trailing commas are allowed.
+// Changes here need an app restart (schedule.json reloads by itself).
+{
+  "title": "DETOUR LAKE",
+  "subtitle": "AIR OPERATIONS  ·  CDT9",
+  "subtitleFr": "OPÉRATIONS AÉRIENNES  ·  CDT9",
+  "home": "CDT9",
+
+  // Airports drawn on the map and used by the schedule. Decimal degrees, true runway heading.
+  "airports": [
+    { "code": "CDT9", "name": "Detour Lake", "city": "DETOUR LAKE", "lat": 50.0439, "lon": -79.7462, "elevFt": 953, "runwayTrueDeg": 91 },
+    { "code": "CYTS", "name": "Timmins Victor M. Power", "city": "TIMMINS", "lat": 48.5697, "lon": -81.3767, "elevFt": 967 },
+    { "code": "CYYZ", "name": "Toronto Pearson", "city": "TORONTO", "lat": 43.6772, "lon": -79.6306, "elevFt": 569, "route": false },
+    { "code": "CYYB", "name": "North Bay Jack Garland", "city": "NORTH BAY", "lat": 46.3636, "lon": -79.4228, "elevFt": 1215 },
+    { "code": "CYSB", "name": "Sudbury", "city": "SUDBURY", "lat": 46.6250, "lon": -80.7989, "elevFt": 1141, "route": false },
+    // PAG 4200 / 4201 to and from Moosonee, first seen 1 Dec 2026. Off the usual map: it only
+    // comes into view while one of today's flights is going there.
+    { "code": "CYMO", "name": "Moosonee", "city": "MOOSONEE", "lat": 51.2920, "lon": -80.6085, "elevFt": 30, "route": false },
+  ],
+
+  // Live ADS-B sources in readsb / ADSBexchange "v2" JSON. All enabled feeds are merged.
+  "feeds": [
+    // Free community network, one query covers Toronto to Detour Lake (250 NM around 46.9N 80.0W).
+    { "name": "ADSB.LOL", "url": "https://api.adsb.lol/v2/point/46.9/-80.0/250", "intervalSec": 10 },
+
+    // Second free network (adsb.fi, separate receivers and servers). Both are merged, so the board
+    // keeps tracking if one of them goes down - adsb.lol timed out all morning on 16 Nov 2026.
+    { "name": "ADSB.FI", "url": "https://opendata.adsb.fi/api/v2/lat/46.9/lon/-80.0/dist/250", "intervalSec": 10 },
+
+    // A receiver at the mine fixes the low-altitude coverage gap around the strip.
+    // { "name": "DLM RECEIVER", "url": "http://192.168.1.50/tar1090/data/aircraft.json", "intervalSec": 2 },
+
+    // ADS-B Exchange through RapidAPI (paid key). Check the URL against your plan's docs.
+    // { "name": "ADSBX", "url": "https://adsbexchange-com1.p.rapidapi.com/v2/lat/46.9/lon/-80.0/dist/250/", "intervalSec": 10,
+    //   "headers": { "x-rapidapi-key": "YOUR-KEY", "x-rapidapi-host": "adsbexchange-com1.p.rapidapi.com" } },
+  ],
+
+  // METAR weather from aviationweather.gov (CDT9 has no weather report; these are the origin airports).
+  // Shown left to right in the header. If they don't all fit, the first ones in the list are dropped.
+  "weather": { "enabled": true, "stations": ["CYSB", "CYYB", "CYTS", "CYYZ"], "intervalMin": 10 },
+
+  // Weather at the mine from Environment Canada (free). CDT9 has no weather report, so "now" is the
+  // nearest automatic station (KES = Kesagami, ~45 km) and the outlook is the area's public
+  // forecast (on-33 = Cochrane). Shown in the header and on the daytime quiet screen.
+  "mineWeather": { "enabled": true, "station": "KES", "forecast": "on-33", "intervalMin": 15 },
+
+  // Daytime quiet screen: when nothing is flying and no departure is due within
+  // night.wakeBeforeMin, the board makes way for the weather at the mine, the forecast and the
+  // next departure. The night screen takes over between night.from and night.to.
+  "quiet": { "enabled": true },
+
+  "display": {
+    "monitor": 0,              // 0 = primary display
+    "fullscreen": true,
+    "hideCursor": true,
+    "keepAwake": true,         // stop Windows from sleeping or blanking the TV
+    "pixelShift": true,        // drift the image 1-2 px every few minutes (OLED/plasma burn-in)
+    "syncInterval": 2,         // 2 = 30 fps on a 60 Hz TV (smooth, low power); 1 = 60 fps
+    "otherTraffic": false,     // true = also show airliners overhead and grey aircraft; false = only DLM flights
+    "otherTrafficNm": 80,      // grey aircraft within this distance of the mine
+    "landedHoldMin": 45,       // landed arrivals stay on the board this long
+    "departedHoldMin": 30,
+    "onTimeToleranceMin": 5,   // within +/- this many minutes counts as ON TIME
+    "language": "alternate",   // "en", "fr", or "alternate" (switches with a cross-fade)
+    "languageSeconds": 20,     // how long each language stays up when alternating
+    // Night screen: a dim clock and the next departure, only between "from" and "to", while
+    // nothing is flying and the next departure is more than wakeBeforeMin away.
+    "night": { "enabled": true, "from": "21:00", "to": "05:00", "afterLastFlightMin": 30, "wakeBeforeMin": 90 }
+  },
+
+  // CP24-style ticker along the bottom: closures and incidents on the roads home (Ontario 511),
+  // Environment Canada warnings, and Canada headlines (CBC News in English, Radio-Canada in
+  // French; headlines only, credited). "news": false keeps just the road and weather alerts.
+  "ticker": {
+    "enabled": true,
+    "news": true,
+    "newsEn": "https://www.cbc.ca/webfeed/rss/rss-canada",
+    "newsFr": "https://ici.radio-canada.ca/rss/4159"
+  },
+
+  // Ontario 511 road conditions, closures and highway cameras for the drives home.
+  // The key is free from 511on.ca (Developers). Each stretch counts the 511 sections on its
+  // highways that pass through its box [min lat, min lon, max lat, max lon].
+  "roads": {
+    "enabled": true,
+    "key": "",                 // or "roadsKey" in secrets.json (kept out of git)
+    "cameras": true,
+    "routes": [
+      // West corridor (land in Timmins), then east corridor (Cochrane / North Bay), down to Barrie.
+      { "name": "Cochrane – Timmins",   "highways": ["11", "655"], "box": [48.45, -81.45, 49.13, -80.95] },
+      { "name": "Timmins – Sudbury",    "highways": ["144"],       "box": [46.40, -81.90, 48.50, -81.15] },
+      { "name": "Sudbury – Barrie",     "highways": ["69", "400"], "box": [44.39, -81.00, 46.45, -79.60] },
+      { "name": "Cochrane – North Bay", "highways": ["11"],        "box": [46.33, -81.10, 49.13, -79.40] },
+      { "name": "North Bay – Barrie",   "highways": ["11"],        "box": [44.39, -79.70, 46.30, -79.15] }
+    ]
+  },
+
+  // Free extras for the lounge.
+  "extras": {
+    "weatherAlerts": true,     // Environment Canada warnings covering the mine or a destination
+    "overheadRoutes": true,    // airline + route for airliners passing overhead (adsbdb.com)
+    "aurora": true,            // NOAA northern-lights forecast, shown from auroraMinKp up
+    "auroraMinKp": 3,
+    "overheadNm": 150          // "Overhead now" radius around the mine
+  },
+
+  // Tuned on 36 real CDT9 flights and 21 approaches (Nov 2026) - see docs/flight-data-notes.md.
+  "eta": {
+    "approachPadMin": 1.8,     // descent, circuit and landing on top of distance / speed (fits +-0.5 min)
+    "defaultCruiseKt": 255,    // typical Dash 8 ground speed; also used while still climbing far out
+    "taxiOutMin": 10,          // CDT9 departures are wheels-up ~10 min after their filed time
+    "turnaroundMin": 20,       // minimum time between an aircraft arriving and leaving again
+    "departureGraceMin": 20,   // not seen airborne this long after its time = DELAYED (80% leave within +14)
+    "lostSignalLandedNm": 30   // ADS-B ends ~25 NM out at CDT9; lost this close and low = landing at the ETA
+  },
+
+  "autoDetect": {
+    "enabled": true,           // list aircraft heading into the mine that are not on the schedule
+    "radiusNm": 35,
+    "maxAltFt": 12000,
+    "callsignPrefixes": ["PAG"],      // Perimeter: any PAG flight in or out of CDT9 is added automatically
+    "matchUnidentifiedFlights": true, // pair schedule entries with no callsign to aircraft flying that route...
+    "matchWithinNm": 80               // ...once inbound within this distance of the mine (Toronto airspace is too busy)
+  },
+
+  // FlightAware's public pages, free with no key: where each flight in or out of the mine comes
+  // from and goes to, with its filed, estimated and actual times. Off when AeroAPI below is on.
+  // The CDT9 airport page is read every intervalMin. A flight's own page is read every
+  // closeIntervalMin from closeBeforeMin before its departure until it is in the air, then every
+  // intervalMin until it lands.
+  // ADS-B follows the flights: every adsbFastSec from 5 min before departure until adsbTakeoffMin
+  // after wheels-up, and from adsbLandingMin before the ETA until it lands here; every adsbCruiseMin
+  // in between (the board works out the rest from speed and heading); off the rest of the day
+  // (or every adsbIdleSec if set). If FlightAware can't be read, the feeds run at their own intervalSec.
+  "flightaware": {
+    "enabled": true,
+    "intervalMin": 10,
+    "closeIntervalMin": 2,
+    "closeBeforeMin": 20,
+    "adsbFastSec": 60,
+    "adsbCruiseMin": 10,
+    "adsbTakeoffMin": 10,
+    "adsbLandingMin": 15,
+    "adsbIdleSec": 0,
+    "trace": true,             // detailed log in logs\dlmboard.log of every check, for testing
+    "activeHours": "05:00-21:00"
+  },
+
+  // OPTIONAL: FlightAware AeroAPI fills the schedule automatically (times, delays, cancellations).
+  // Not needed - the board works without it. One call ($0.02) returns every CDT9 flight; 8 calls a
+  // day stays inside the $5/month credit of the Personal tier. FlightAware licenses Personal for
+  // personal use only; a business display is meant to use the Standard tier ($100/month minimum).
+  "aeroapi": {
+    "enabled": false,
+    "apiKey": "",
+    "maxCallsPerDay": 8,
+    "activeHours": "05:00-21:00"
+  },
+
+  "map": {
+    // Area that must always be visible: the mine, Timmins, North Bay and Sudbury. While one of
+    // today's flights goes further (Moosonee, or on to Toronto), the map glides out to show it,
+    // then back once that flight has landed.
+    "minLat": 46.05, "maxLat": 50.45, "minLon": -81.8, "maxLon": -79.2,
+    "rangeRingsNm": [50, 100],
+    // Towns labelled besides the airports (only where people live or drive to).
+    "places": ["Cochrane"]
+  }
+}
