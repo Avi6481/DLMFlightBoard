@@ -16,11 +16,9 @@ namespace View::Map
 {
     static constexpr double PulseSeconds = 3.2;
 
-    static std::unordered_map<std::string, float> s_Alpha; // each airport's fade, by code
+    static std::unordered_map<std::string, float> s_Alpha; 
 
-    // The mine: a gold ring that pulses, with the runway drawn through it like an aerodrome
-    // symbol on a chart.
-    static void DrawHome(const Config::Airport& airport, D2D1_POINT_2F p)
+    static void DrawHome(const Config::Airport& airport, D2D1_POINT_2F p)  // DLM on the map
     {
         const Style::StyleConfig& S = Style::Style;
 
@@ -60,7 +58,6 @@ namespace View::Map
         Core::Text(Font::AirportCode, Widen(airport.Code), p.x + 16, p.y + 18, Core::Color(S.TextSoft, alpha), Align::Left, 0.f, 1.2f);
     }
 
-    // Airports off the usual corridor (Moosonee, Toronto) fade in only while a flight goes there.
     void AirportsView()
     {
         const Config::Settings& settings = Config::g_Settings;

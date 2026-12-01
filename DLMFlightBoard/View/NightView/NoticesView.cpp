@@ -18,7 +18,7 @@ namespace View::Night
 {
     static constexpr int MaxAlerts = 2;
 
-    // [aurora] NORTHERN LIGHTS · Good chance tonight · Kp 4 · best around 22:00
+    // if the northern lights are expected to be visible tonight.
     static bool DrawAurora(float centerX, float baseline)
     {
         const Style::StyleConfig& S = Style::Style;
@@ -40,7 +40,6 @@ namespace View::Night
         return true;
     }
 
-    // ⚠ FREEZING RAIN WARNING · Timmins - Cochrane
     static void DrawAlert(const WeatherAlert& alert, float centerX, float baseline)
     {
         const Style::StyleConfig& S = Style::Style;
@@ -63,7 +62,6 @@ namespace View::Night
         if (DrawAurora(centerX, baseline))
             baseline += 40;
 
-        // Weather warnings touching the mine or a destination (real data only).
         int shown = 0;
         for (const WeatherAlert& alert : Alerts::Active)
         {

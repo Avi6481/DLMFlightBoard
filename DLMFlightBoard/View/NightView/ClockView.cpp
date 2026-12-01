@@ -11,9 +11,6 @@ using namespace UI;
 
 namespace View::Night
 {
-    //        DETOUR LAKE · CDT9
-    //            22:30
-    //      THURSDAY 12 NOVEMBER
     void ClockView(float centerX, float top)
     {
         const Style::StyleConfig& S = Style::Style;

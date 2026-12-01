@@ -15,9 +15,7 @@ namespace View::Night
     static constexpr float CardWidth = 760.f;
     static constexpr float CardHeight = 136.f;
 
-    // NEXT DEPARTURE                                    TOMORROW
-    // 07:05  TIMMINS
-    // PAG 4101 · Dash 8-300
+    //Next flight
     static void DrawNext(const NextFlight& next, float left, float right, float top, float brightness)
     {
         const Style::StyleConfig& S = Style::Style;
@@ -32,9 +30,7 @@ namespace View::Night
         Core::Text(Font::HeroText, flight, left, top + 120, Core::Color(S.TextSoft, brightness), Align::Left, right - left);
     }
 
-    // LAST FLIGHT TODAY
-    // 19:39  TO TIMMINS
-    // PAG 4141 · left
+    //Last flights
     static void DrawLast(const TodayItem* last, float left, float right, float top, float brightness)
     {
         const Style::StyleConfig& S = Style::Style;
