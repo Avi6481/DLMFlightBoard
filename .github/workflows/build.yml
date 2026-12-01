@@ -1,0 +1,50 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build
+        run: msbuild DLMFlightBoard.slnx /m /p:Configuration=Release /p:Platform=x64
+
+      - name: Push to the release branch
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $dir = "$env:RUNNER_TEMP\release"
+
+          if (git ls-remote --heads origin release) {
+            git fetch origin release
+            git worktree add $dir FETCH_HEAD
+            git -C $dir checkout -B release
+          } else {
+            git worktree add --orphan -b release $dir
+          }
+
+          Get-ChildItem $dir -Force | Where-Object Name -ne '.git' | Remove-Item -Recurse -Force
+          Copy-Item x64\Release\DLMFlightBoard.exe $dir
+          Copy-Item x64\Release\Assets $dir -Recurse
+          Copy-Item x64\Release\Config $dir -Recurse
+          Copy-Item Deploy\update.bat $dir
+          Copy-Item Deploy\.gitignore $dir
+
+          git -C $dir add -A
+          if (git -C $dir status --porcelain) {
+            $msg = git log -1 --format=%s
+            git -C $dir commit -m "Build $($env:GITHUB_SHA.Substring(0,7)): $msg"
+            git -C $dir push origin release
+          }
