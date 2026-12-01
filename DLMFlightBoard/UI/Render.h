@@ -8,4 +8,15 @@ namespace UI
     void StyleChanged();           // style.json was saved: colours and sizes may all be different
 
     bool Idle(); // the night screen is fully up: the app can draw far fewer frames
+
+    // --debug: show one screen whatever the flights say. Auto goes back to the normal rules.
+    enum class Screen
+    {
+        Auto,
+        Board,
+        Quiet,
+        Night
+    };
+    void ForceScreen(Screen screen);
+    Screen ForcedScreen();
 }

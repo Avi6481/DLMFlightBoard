@@ -4,6 +4,7 @@
 
 #include "App/Renderer.h"
 #include "FileManager/Settings.h"
+#include "Main/Options.h"
 #include "Functions/FlightFeatures/Board/BoardData.h"
 
 #include "UI/Core/Draw.h"
@@ -18,6 +19,7 @@
 #include "UI/Widgets/Plane/Plane.h"
 
 #include "UI/Panels/Background/Background.h"
+#include "View/DebugView/DebugView.h"
 #include "UI/Panels/Header/Header.h"
 #include "UI/Panels/Notification/Notification.h"
 #include "UI/Panels/Ticker/Ticker.h"
@@ -25,6 +27,7 @@
 #include "View/BoardView/BoardView.h"
 #include "View/MapView/MapView.h"
 #include "View/NightView/NightView.h"
+#include "View/QuietView/QuietView.h"
 #include "View/RoadsView/RoadsView.h"
 
 namespace UI
@@ -45,6 +48,18 @@ namespace UI
     bool Initialize()
     {
         return Initialization::Initialize();
+    }
+
+    static Screen s_Forced = Screen::Auto;
+
+    void ForceScreen(Screen screen)
+    {
+        s_Forced = screen;
+    }
+
+    Screen ForcedScreen()
+    {
+        return s_Forced;
     }
 
     bool Idle()
@@ -187,14 +202,22 @@ namespace UI
             Map::LayoutMap();
             View::Map::Reset();
         }
+        Map::UpdateMapArea(Features::Flights::BoardData::English.Trips, View::Map::Primed());
         Map::UpdateBasemap();
 
-        const bool wantNight = Features::Flights::BoardData::English.Night;
+        bool wantNight = Features::Flights::BoardData::English.Night;
+        bool wantQuiet = Features::Flights::BoardData::English.Quiet && !wantNight;
+        if (s_Forced != Screen::Auto)
+        {
+            wantNight = s_Forced == Screen::Night;
+            wantQuiet = s_Forced == Screen::Quiet;
+        }
         const Lang::Language wantLanguage = WantLanguage(now);
         if (!s_ModeInit)
         {
             s_ModeInit = true; // the first frame starts in the right mode, no fade
             status.Night = wantNight;
+            status.Quiet = wantQuiet;
             s_Language = wantLanguage;
         }
         Lang::Scope language(s_Language);
@@ -207,6 +230,10 @@ namespace UI
         {
             View::Night::View();
         }
+        else if (status.Quiet)
+        {
+            View::Quiet::View();
+        }
         else
         {
             View::Map::View();
@@ -218,20 +245,23 @@ namespace UI
             status.Primed = true;
         }
         status.LanguageSwitched = false;
+        if (Main::g_Options.Debug)
+            View::Debug::View();
 
         DrawScreenFade();
         const HRESULT hr = App::g_Renderer.EndDraw();
         s_LastFrameTime = now;
 
         // Mode and language changes take effect on the next frame, fading out from this one.
-        if (SUCCEEDED(hr) && (wantNight != status.Night || wantLanguage != s_Language))
+        if (SUCCEEDED(hr) && (wantNight != status.Night || wantQuiet != status.Quiet || wantLanguage != s_Language))
         {
             s_FadeAlpha = TakeSnapshot() ? 1.f : 0.f;
             status.LanguageSwitched = wantLanguage != s_Language;
             s_Language = wantLanguage;
-            if (status.Night)
+            if (status.Night || status.Quiet)
                 ResetViews();
             status.Night = wantNight;
+            status.Quiet = wantQuiet;
         }
 
         if (status.Frame % 600 == 0)

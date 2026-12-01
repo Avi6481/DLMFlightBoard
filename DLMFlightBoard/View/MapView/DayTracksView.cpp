@@ -14,12 +14,13 @@ using namespace Features::Flights;
 
 namespace View::Map
 {
-    // One flight's path: the geometry is rebuilt only when the track gains a point.
+    // One flight's path: the geometry is rebuilt only when the track gains a point or the map moves.
     struct TrackState
     {
         ComPtr<ID2D1PathGeometry> Seen; // where ADS-B saw it
         ComPtr<ID2D1PathGeometry> Gap;  // the stretches below radar coverage, to and from the airport
         size_t Signature = 0;
+        int Revision = -1;
         float Alpha = 0.f;
         bool Alive = false;
         bool Init = false;
@@ -78,9 +79,10 @@ namespace View::Map
         {
             TrackState& state = s_Tracks[track.Key];
             const size_t signature = track.Pts.size() * 4 + (track.HasStart ? 1 : 0) + (track.HasEnd ? 2 : 0);
-            if (state.Signature != signature)
+            if (state.Signature != signature || state.Revision != UI::Map::ProjectionRevision())
             {
                 state.Signature = signature;
+                state.Revision = UI::Map::ProjectionRevision();
                 BuildGeometry(track, state);
             }
             if (!state.Init)

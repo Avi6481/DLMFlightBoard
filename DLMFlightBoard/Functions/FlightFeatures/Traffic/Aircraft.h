@@ -18,6 +18,7 @@ namespace Features::Flights
         bool HasPos = false, HasAlt = false, HasTrack = false, HasGs = false, OnGround = false;
         double PosTime = 0;  // epoch of the last position fix
         double LastSeen = 0; // epoch of the last message of any kind
+        std::wstring Source; // where the last position came from, e.g. ADSB.FI or FLIGHTAWARE
         std::vector<TrailPoint> Trail;
 
         Geo::LL Ll() const

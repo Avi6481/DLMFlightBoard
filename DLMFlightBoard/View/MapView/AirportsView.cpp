@@ -5,14 +5,18 @@
 #include "UI/Core/Draw.h"
 #include "UI/Core/Status.h"
 #include "UI/Core/Text.h"
+#include "UI/Map/Basemap.h"
 #include "UI/Map/Projection.h"
 #include "UI/Style/Style.h"
+#include "UI/Widgets/Animation/Animation.h"
 
 using namespace UI;
 
 namespace View::Map
 {
     static constexpr double PulseSeconds = 3.2;
+
+    static std::unordered_map<std::string, float> s_Alpha; // each airport's fade, by code
 
     // The mine: a gold ring that pulses, with the runway drawn through it like an aerodrome
     // symbol on a chart.
@@ -44,18 +48,19 @@ namespace View::Map
         Core::Text(Font::AirportCode, Widen(airport.Code), p.x + 24, p.y + 19, Core::Color(S.TextSoft), Align::Left, 0.f, 1.2f);
     }
 
-    static void DrawAirport(const Config::Airport& airport, D2D1_POINT_2F p)
+    static void DrawAirport(const Config::Airport& airport, D2D1_POINT_2F p, float alpha)
     {
         const Style::StyleConfig& S = Style::Style;
 
-        Core::CircleFilled(p, 9, Core::Color(S.Header, 0.85f));
-        Core::Circle(p, 7, Core::Color(S.Text, 0.9f), 1.8f);
-        Core::CircleFilled(p, 2.6f, Core::Color(S.Text));
+        Core::CircleFilled(p, 9, Core::Color(S.Header, 0.85f * alpha));
+        Core::Circle(p, 7, Core::Color(S.Text, 0.9f * alpha), 1.8f);
+        Core::CircleFilled(p, 2.6f, Core::Color(S.Text, alpha));
 
-        Core::Text(Font::Airport, airport.City, p.x + 16, p.y + 2, Core::Color(S.Text), Align::Left, 0.f, 1.5f);
-        Core::Text(Font::AirportCode, Widen(airport.Code), p.x + 16, p.y + 18, Core::Color(S.TextSoft), Align::Left, 0.f, 1.2f);
+        Core::Text(Font::Airport, airport.City, p.x + 16, p.y + 2, Core::Color(S.Text, alpha), Align::Left, 0.f, 1.5f);
+        Core::Text(Font::AirportCode, Widen(airport.Code), p.x + 16, p.y + 18, Core::Color(S.TextSoft, alpha), Align::Left, 0.f, 1.2f);
     }
 
+    // Airports off the usual corridor (Moosonee, Toronto) fade in only while a flight goes there.
     void AirportsView()
     {
         const Config::Settings& settings = Config::g_Settings;
@@ -68,9 +73,16 @@ namespace View::Map
 
             const D2D1_POINT_2F p = UI::Map::Project(airport.Ll());
             if (home && airport.Code == home->Code)
+            {
                 DrawHome(airport, p);
-            else
-                DrawAirport(airport, p);
+                continue;
+            }
+
+            const float target = UI::Map::ShowAirport(airport) ? 1.f : 0.f;
+            float& alpha = s_Alpha.try_emplace(airport.Code, target).first->second;
+            alpha = Primed() ? Animation::Ease(alpha, target, Animation::g_AnimationStyle.PlaneFade) : target;
+            if (alpha > 0.f)
+                DrawAirport(airport, p, alpha);
         }
     }
 }

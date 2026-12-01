@@ -36,7 +36,8 @@
     "typeCharsPerSec": 40,   // typewriter speed for delay lines, notices, notifications
     "breathePeriod": 3.2,    // seconds per breath
     "pillPulseAlpha": 0.18,  // ARRIVING pills
-    "screenFade": 6          // whole-screen cross-fade for a language switch or night mode (~0.5 s)
+    "screenFade": 6,         // whole-screen cross-fade for a language switch or night mode (~0.5 s)
+    "mapGlide": 2            // the map zooming out for a flight to Moosonee or Toronto, and back (~1.5 s)
   },
 
   "map": {

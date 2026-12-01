@@ -8,6 +8,7 @@ namespace Main
         bool Demo = false;       // --demo: replay a recorded day
         int DemoAt = -1;         // --demo-at HH:MM: where the replay starts
         bool Windowed = false;   // --windowed
+        bool Debug = false;      // --debug: what the board is doing, drawn on screen
         int Monitor = -1;        // --monitor N
         bool Software = false;   // --software: no GPU (what a VM without graphics does anyway)
         std::wstring ConfigDir;  // --config DIR

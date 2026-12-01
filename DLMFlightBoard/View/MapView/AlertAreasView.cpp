@@ -11,8 +11,14 @@ using namespace Features::Weather;
 
 namespace View::Map
 {
-    // An alert's outline, built once and kept for as long as the alert is active.
-    static std::unordered_map<std::string, ComPtr<ID2D1PathGeometry>> s_Areas;
+    // An alert's outline, kept for as long as the alert is active (rebuilt when the map moves).
+    struct AreaState
+    {
+        ComPtr<ID2D1PathGeometry> Path;
+        int Revision = -1;
+    };
+
+    static std::unordered_map<std::string, AreaState> s_Areas;
 
     void ResetAlertAreas()
     {
@@ -50,15 +56,18 @@ namespace View::Map
         {
             active.insert(alert.Id);
 
-            ComPtr<ID2D1PathGeometry>& area = s_Areas[alert.Id];
-            if (!area)
-                area = BuildArea(alert);
-            if (!area)
+            AreaState& area = s_Areas[alert.Id];
+            if (!area.Path || area.Revision != UI::Map::ProjectionRevision())
+            {
+                area.Path = BuildArea(alert);
+                area.Revision = UI::Map::ProjectionRevision();
+            }
+            if (!area.Path)
                 continue;
 
             const Features::Tone tone = Alerts::ToneOf(alert);
-            Core::PathFilled(area.Get(), Style::ToneColor(tone, 0.10f));
-            Core::Path(area.Get(), Style::ToneColor(tone, 0.45f), 1.2f, Core::g_Strokes.Dash.Get());
+            Core::PathFilled(area.Path.Get(), Style::ToneColor(tone, 0.10f));
+            Core::Path(area.Path.Get(), Style::ToneColor(tone, 0.45f), 1.2f, Core::g_Strokes.Dash.Get());
         }
 
         for (auto it = s_Areas.begin(); it != s_Areas.end();)

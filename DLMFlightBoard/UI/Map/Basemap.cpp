@@ -11,6 +11,7 @@
 #include "UI/Core/Text.h"
 #include "UI/Panels/Notification/NotificationStyle.h"
 #include "UI/Style/Layout.h"
+#include "UI/Widgets/Animation/Animation.h"
 
 namespace UI::Map
 {
@@ -20,8 +21,27 @@ namespace UI::Map
 
     static constexpr int MaxPlaceLabels = 30;
     static constexpr double AirportClearNm = 14; // towns this close to an airport aren't named: the airport is
+    static constexpr double AreaPadLat = 0.3;    // room the map leaves around an airport it grows to show
+    static constexpr double AreaPadLon = 0.4;
+    static constexpr float FadeDone = 0.998f;
+
+    // A leg of today's trips that isn't one of the usual routes to the mine (CDT9 - Moosonee,
+    // North Bay - Toronto): drawn dashed while a flight still has it ahead.
+    struct TripLeg
+    {
+        const Config::Airport* From = nullptr;
+        const Config::Airport* To = nullptr;
+
+        bool operator==(const TripLeg&) const = default;
+    };
 
     static ComPtr<ID2D1Bitmap1> s_Basemap;
+    static MapFit s_BasemapFit;               // the fit it was drawn for
+    static ComPtr<ID2D1Bitmap1> s_OldBasemap; // the one before, fading out while the map glides
+    static MapFit s_OldFit;
+    static float s_Fade = 1.f;
+    static std::vector<TripLeg> s_TripLegs;
+    static std::vector<const Config::Airport*> s_TripAirports;
     static std::vector<D2D1_RECT_F> s_AirportLabelRects;
     static std::vector<D2D1_RECT_F> s_PlaceLabelRects;
     static D2D1_RECT_F s_LegendRect{};
@@ -44,23 +64,32 @@ namespace UI::Map
     void ReleaseBasemap()
     {
         s_Basemap.Reset();
+        s_OldBasemap.Reset();
+        s_Fade = 1.f;
     }
 
-    void LayoutMap()
+    bool ShowAirport(const Config::Airport& airport)
     {
-        const D2D1_RECT_F& map = Style::Layout.Map;
         const Config::Settings& settings = Config::g_Settings;
+        if (!airport.ShowOnMap)
+            return false;
 
-        UpdateProjection();
-        ReleaseBasemap();
+        const bool usual = airport.Lat >= settings.MapMinLat && airport.Lat <= settings.MapMaxLat && airport.Lon >= settings.MapMinLon &&
+                           airport.Lon <= settings.MapMaxLon;
+        return usual || std::find(s_TripAirports.begin(), s_TripAirports.end(), &airport) != s_TripAirports.end();
+    }
 
-        s_LegendRect = {map.left + 20, map.bottom - 16 - 36, map.left + 20 + 700, map.bottom - 16};
+    // Where the airports' names sit once the map has arrived.
+    static void PlaceAirportLabels()
+    {
+        const Config::Settings& settings = Config::g_Settings;
+        const MapFit was = UseFit(TargetFit());
 
         s_AirportLabelRects.clear();
         const Config::Airport* home = settings.Home();
         for (const auto& airport : settings.Airports)
         {
-            if (!airport.ShowOnMap)
+            if (!ShowAirport(airport))
                 continue;
 
             const D2D1_POINT_2F p = Project(airport.Ll());
@@ -69,6 +98,99 @@ namespace UI::Map
                                               Core::TextWidth(Font::AirportCode, Widen(airport.Code), 1.2f));
             const float labelX = p.x + (isHome ? 24.f : 16.f);
             s_AirportLabelRects.push_back({p.x - (isHome ? 20.f : 16.f), p.y - 20, labelX + labelWidth + 4, p.y + 24});
+        }
+
+        UseFit(was);
+    }
+
+    void LayoutMap()
+    {
+        const D2D1_RECT_F& map = Style::Layout.Map;
+
+        UpdateProjection();
+        ReleaseBasemap();
+
+        s_LegendRect = {map.left + 20, map.bottom - 16 - 36, map.left + 20 + 700, map.bottom - 16};
+        PlaceAirportLabels();
+    }
+
+    // Already drawn as one of the usual routes to the mine.
+    static bool UsualRoute(const Config::Airport* a, const Config::Airport* b)
+    {
+        const Config::Airport* home = Config::g_Settings.Home();
+        if (a != home)
+            std::swap(a, b);
+        return a == home && b->Route;
+    }
+
+    void UpdateMapArea(const std::vector<std::vector<std::string>>& trips, bool glide)
+    {
+        const Config::Settings& settings = Config::g_Settings;
+
+        MapArea area{settings.MapMinLat, settings.MapMaxLat, settings.MapMinLon, settings.MapMaxLon};
+        std::vector<TripLeg> legs;
+        std::vector<const Config::Airport*> stops;
+        for (const auto& trip : trips)
+        {
+            const Config::Airport* last = nullptr;
+            for (const std::string& code : trip)
+            {
+                const Config::Airport* stop = settings.FindAirport(code);
+                if (!stop || !stop->ShowOnMap)
+                {
+                    last = nullptr;
+                    continue;
+                }
+
+                if (std::find(stops.begin(), stops.end(), stop) == stops.end())
+                    stops.push_back(stop);
+                area.MinLat = std::min(area.MinLat, stop->Lat - AreaPadLat);
+                area.MaxLat = std::max(area.MaxLat, stop->Lat + AreaPadLat);
+                area.MinLon = std::min(area.MinLon, stop->Lon - AreaPadLon);
+                area.MaxLon = std::max(area.MaxLon, stop->Lon + AreaPadLon);
+
+                const TripLeg leg{last, stop};
+                const TripLeg back{stop, last};
+                if (last && last != stop && !UsualRoute(last, stop) && std::find(legs.begin(), legs.end(), leg) == legs.end() &&
+                    std::find(legs.begin(), legs.end(), back) == legs.end())
+                    legs.push_back(leg);
+                last = stop;
+            }
+        }
+
+        std::sort(stops.begin(), stops.end());
+        const bool moved = SetMapArea(area);
+        if (moved || legs != s_TripLegs || stops != s_TripAirports)
+        {
+            s_TripLegs = legs;
+            s_TripAirports = stops;
+            if (glide && s_Basemap)
+            {
+                // Keep the old picture to fade out while the new one is drawn for where the map is going.
+                s_OldBasemap = s_Basemap;
+                s_OldFit = s_BasemapFit;
+                s_Fade = 0.f;
+            }
+            else
+            {
+                s_OldBasemap.Reset();
+                s_Fade = 1.f;
+                if (moved)
+                    UpdateProjection(); // straight there
+            }
+            s_Basemap.Reset();
+            PlaceAirportLabels();
+        }
+
+        StepProjection();
+        if (s_Fade < 1.f)
+        {
+            s_Fade += (1.f - s_Fade) * (1.f - std::exp(-Animation::g_AnimationStyle.MapGlide * Core::g_Status.DeltaTime));
+            if (s_Fade > FadeDone)
+            {
+                s_Fade = 1.f;
+                s_OldBasemap.Reset();
+            }
         }
     }
 
@@ -156,7 +278,7 @@ namespace UI::Map
             const Geo::LL at{feature->Parts[0][0].Lat, feature->Parts[0][0].Lon};
             bool nearAirport = false;
             for (const auto& airport : settings.Airports)
-                if (airport.ShowOnMap && Geo::DistNm(at, airport.Ll()) < AirportClearNm)
+                if (ShowAirport(airport) && Geo::DistNm(at, airport.Ll()) < AirportClearNm)
                     nearAirport = true;
             if (nearAirport)
                 continue;
@@ -261,6 +383,9 @@ namespace UI::Map
             Core::Path(GreatCirclePath(airport.Ll(), home->Ll(), 64).Get(), Core::Color(S.Route, 0.9f), 1.6f, Core::g_Strokes.Dash.Get());
         }
 
+        for (const TripLeg& leg : s_TripLegs)
+            Core::Path(GreatCirclePath(leg.From->Ll(), leg.To->Ll(), 64).Get(), Core::Color(S.Route, 0.9f), 1.6f, Core::g_Strokes.Dash.Get());
+
         for (double nm : settings.MapRangeRingsNm)
         {
             if (nm > 0)
@@ -290,6 +415,10 @@ namespace UI::Map
             return;
         }
 
+        // Drawn for where the map is going, even halfway through a glide.
+        s_BasemapFit = TargetFit();
+        const MapFit was = UseFit(s_BasemapFit);
+
         context->SetTarget(s_Basemap.Get());
         context->SetDpi(dpi, dpi);
         context->BeginDraw();
@@ -302,15 +431,50 @@ namespace UI::Map
 
         context->EndDraw();
         context->SetTarget(nullptr);
+        UseFit(was);
+    }
+
+    // A basemap drawn for one fit, moved and scaled to where the map is this frame.
+    static void DrawFitted(ID2D1Bitmap1* bitmap, const MapFit& fit, float alpha)
+    {
+        ID2D1DeviceContext* context = Core::Context();
+
+        const D2D1::Matrix3x2F move = FitToScreen(fit);
+        const bool still = std::fabs(move._11 - 1.f) < 1e-4f && std::fabs(move._31) < 0.01f && std::fabs(move._32) < 0.01f;
+        D2D1::Matrix3x2F was;
+        context->GetTransform(&was);
+        context->SetTransform(move * was);
+        context->DrawBitmap(bitmap, Style::Layout.Map, alpha, still ? D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR : D2D1_INTERPOLATION_MODE_LINEAR);
+        context->SetTransform(was);
     }
 
     void DrawBasemap()
     {
         const D2D1_RECT_F& map = Style::Layout.Map;
 
-        if (s_Basemap)
-            Core::Context()->DrawBitmap(s_Basemap.Get(), map, 1.f, D2D1_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
-        else
+        if (!s_Basemap)
+        {
             Core::RectFilled(map, Core::Color(g_MapStyle.Water));
+            return;
+        }
+        if (!s_OldBasemap)
+        {
+            if (Gliding())
+                Core::RectFilled(map, Core::Color(g_MapStyle.Water));
+            DrawFitted(s_Basemap.Get(), s_BasemapFit, 1.f);
+            return;
+        }
+
+        // The picture zoomed out further covers the whole map all the way; the other fades on top.
+        if (s_OldFit.Scale < s_BasemapFit.Scale)
+        {
+            DrawFitted(s_OldBasemap.Get(), s_OldFit, 1.f);
+            DrawFitted(s_Basemap.Get(), s_BasemapFit, s_Fade);
+        }
+        else
+        {
+            DrawFitted(s_Basemap.Get(), s_BasemapFit, 1.f);
+            DrawFitted(s_OldBasemap.Get(), s_OldFit, 1.f - s_Fade);
+        }
     }
 }

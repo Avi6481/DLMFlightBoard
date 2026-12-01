@@ -14,7 +14,7 @@ namespace View::Map
     void PlanesView();                      // aircraft, with their routes and trails, then their labels on top
     void AuroraView();                      // northern lights card, top right, when the odds are real
     float LegendView();                     // what the colours mean; returns where it ends
-    void FeedStatusView(float legendRight); // is tracking live, and where the data comes from
+    void FeedStatusView(float legendRight); // where the data comes from
 
     D2D1_RECT_F AuroraCardRect(); // empty when there is nothing to say
 

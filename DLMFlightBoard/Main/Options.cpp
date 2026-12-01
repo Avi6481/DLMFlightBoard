@@ -21,6 +21,8 @@ namespace Main
                 o.Demo = true;
             else if (a == L"--windowed")
                 o.Windowed = true;
+            else if (a == L"--debug")
+                o.Debug = true;
             else if (a == L"--software")
                 o.Software = true;
             else if (a == L"--monitor")

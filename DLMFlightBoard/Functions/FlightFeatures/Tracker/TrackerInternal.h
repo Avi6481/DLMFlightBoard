@@ -50,9 +50,18 @@ namespace Features::Flights::Tracker
     void Emit(const std::function<std::wstring()>& make, Tone tone, EventKind kind); // built once per language
     void Announce(FlightState& s, Phase was, double now);
 
+    // TrackerTrace.cpp
+    void Trace(double now);
+
+    // TrackerPace.cpp
+    // An aircraft is lost only when a newer ADS-B check came back without it, not just because
+    // its fix is old: between cruise checks an old fix is normal.
+    bool Lost(double posTime, double now, bool flightAware);
+
     // TrackerTracks.cpp
     void RecordTrack(const FlightState& s, Geo::LL p, bool ground, double now);
     void BuildTracks(double now, ViewModel& vm);
+    void BuildTrips(double now, ViewModel& vm);
 
     // TrackerRows.cpp
     Tone PunctualityTone(double delayMin);

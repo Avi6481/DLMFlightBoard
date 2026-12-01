@@ -102,7 +102,7 @@ namespace Features::Flights::Tracker
 
         std::vector<const Aircraft*> live;
         for (const auto& a : traffic)
-            if (a.HasPos && now - a.PosTime < 600)
+            if (a.HasPos && now - a.PosTime < 600 + Config::g_Settings.FlightawareWeb.AdsbCruiseMin * 60)
                 live.push_back(&a);
 
         struct Pair
@@ -164,7 +164,7 @@ namespace Features::Flights::Tracker
                 continue;
             bool stillVisible = false;
             for (const Aircraft* a : live)
-                if (a->Hex == s.Hex && now - a->PosTime < 75)
+                if (a->Hex == s.Hex && !Lost(a->PosTime, now, a->Source == L"FLIGHTAWARE"))
                     stillVisible = true;
             if (!stillVisible)
                 continue;
@@ -218,7 +218,7 @@ namespace Features::Flights::Tracker
             if (it != assigned.end())
             {
                 const Aircraft& a = *it->second;
-                if (now - a.PosTime > 75 && s.HasFix && s.Hex == a.Hex)
+                if (Lost(a.PosTime, now, a.Source == L"FLIGHTAWARE") && s.HasFix && s.Hex == a.Hex)
                     NoFix(s, now);
                 else
                     ApplyFix(s, a, now);
@@ -253,5 +253,6 @@ namespace Features::Flights::Tracker
                 g_OnCompleted(kv.second);
         }
         g_EventsArmed = true;
+        Trace(now);
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "Functions/FlightFeatures/FlightTypes.h"
+#include "Functions/FlightFeatures/Traffic/Traffic.h"
 
 // Follows every flight in or out of the mine: matches aircraft to flights, works out ETAs,
 // and builds what the board and the map show.
@@ -21,4 +22,10 @@ namespace Features::Flights::Tracker
     void Update(double now, const std::vector<Aircraft>& traffic, bool feedHealthy);
     void Build(double now, const std::vector<Aircraft>& traffic, ViewModel& vm);
     std::vector<FlightEvent> TakeEvents();
+
+    // One line per flight of today, for the --debug overlay.
+    std::vector<std::wstring> DebugLines(double now);
+
+    // How often ADS-B needs checking for today's flights at the mine, and why.
+    Traffic::Pace AdsbPace(double now, const std::vector<Aircraft>& traffic, std::wstring& why);
 }

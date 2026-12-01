@@ -38,8 +38,9 @@
   <PropertyGroup>
     <OutDir>$(SolutionDir)x64\$(Configuration)\</OutDir>
     <IntDir>$(SolutionDir)x64\$(Configuration)\obj\DLMFlightBoard\</IntDir>
-    <!-- F5 opens it in a window; the exe reads Assets\ and Config\ from its own folder. -->
-    <LocalDebuggerCommandArguments>--windowed</LocalDebuggerCommandArguments>
+    <!-- F5 opens it in a window with the project's own Config\ (the copy next to the exe only
+         gets new files, so edits to settings.json would never reach it). -->
+    <LocalDebuggerCommandArguments>--windowed --debug --config "$(ProjectDir)Config"</LocalDebuggerCommandArguments>
     <LocalDebuggerWorkingDirectory>$(OutDir)</LocalDebuggerWorkingDirectory>
     <DebuggerFlavor>WindowsLocalDebugger</DebuggerFlavor>
   </PropertyGroup>
@@ -129,6 +130,8 @@ exit /b 0</Command>
     <ClCompile Include="Functions\FlightFeatures\Overhead\Routes.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Provider\AeroApi.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Provider\AeroApiJson.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Provider\FlightAwarePage.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Provider\FlightAwareWeb.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Schedule\ScheduleFile.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Tracker\FlightText.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Tracker\Tracker.cpp" />
@@ -140,6 +143,8 @@ exit /b 0</Command>
     <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerNext.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerRows.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerSchedule.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerPace.cpp" />
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerTrace.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerTracks.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Traffic\AdsbJson.cpp" />
     <ClCompile Include="Functions\FlightFeatures\Traffic\Aircraft.cpp" />
@@ -227,6 +232,17 @@ exit /b 0</Command>
     <ClCompile Include="View\MapView\DayTracksView.cpp" />
     <ClCompile Include="View\MapView\FeedStatusView.cpp" />
     <ClCompile Include="View\MapView\LegendView.cpp" />
+    <ClCompile Include="View\DebugView\DebugView.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Mine\MineWeather.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Mine\MineWeatherJson.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Mine\MineWeatherText.cpp" />
+    <ClCompile Include="View\QuietView\QuietView.cpp" />
+    <ClCompile Include="View\QuietView\MineView.cpp" />
+    <ClCompile Include="View\QuietView\ForecastView.cpp" />
+    <ClCompile Include="View\QuietView\HoursView.cpp" />
+    <ClCompile Include="View\QuietView\DepartureView.cpp" />
+    <ClCompile Include="View\QuietView\TodayView.cpp" />
+    <ClCompile Include="View\QuietView\PlacesView.cpp" />
     <ClCompile Include="View\MapView\MapView.cpp" />
     <ClCompile Include="View\MapView\PlaneLabelsView.cpp" />
     <ClCompile Include="View\MapView\PlanesView.cpp" />
@@ -253,6 +269,7 @@ exit /b 0</Command>
     <ClInclude Include="Functions\FlightFeatures\Logs\TrackLog.h" />
     <ClInclude Include="Functions\FlightFeatures\Overhead\Routes.h" />
     <ClInclude Include="Functions\FlightFeatures\Provider\AeroApi.h" />
+    <ClInclude Include="Functions\FlightFeatures\Provider\FlightAwareWeb.h" />
     <ClInclude Include="Functions\FlightFeatures\Schedule\ScheduleFile.h" />
     <ClInclude Include="Functions\FlightFeatures\Tracker\FlightText.h" />
     <ClInclude Include="Functions\FlightFeatures\Tracker\Tracker.h" />
@@ -328,6 +345,9 @@ exit /b 0</Command>
     <ClInclude Include="Utils\Json.h" />
     <ClInclude Include="Utils\Lang.h" />
     <ClInclude Include="View\BoardView\BoardView.h" />
+    <ClInclude Include="View\DebugView\DebugView.h" />
+    <ClInclude Include="Functions\WeatherFeatures\Mine\MineWeather.h" />
+    <ClInclude Include="View\QuietView\QuietView.h" />
     <ClInclude Include="View\MapView\MapView.h" />
     <ClInclude Include="View\MapView\PlaneState.h" />
     <ClInclude Include="View\NightView\NightView.h" />

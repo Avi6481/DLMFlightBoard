@@ -15,6 +15,7 @@ namespace UI::Animation
         float LabelGlide;     // a map label moving to a new spot
         float PlaneFade;      // aircraft fading in or out on the map
         float ScreenFade;     // whole-screen cross-fade: language change, night mode (~0.5 s)
+        float MapGlide;       // the map zooming out to make room for a flight, and back (~1.5 s)
 
         float OldTextMaxAlpha; // old text never shows brighter than this while fading out
         float TypeCharsPerSec; // typewriter for delay lines, notices and notifications

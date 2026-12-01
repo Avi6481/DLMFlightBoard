@@ -4,7 +4,7 @@
 
 namespace UI::Widgets
 {
-    // TODAY ──────────────────────────────────── LIVE
+    // OVERHEAD NOW ────────────────────── WITHIN 150 NM
     // A small grey label, then a faint line from it to `right` (or to the text on the right).
     void Break(const std::wstring& label, float x, float right, float baseline, const std::wstring& rightText = L"", float alpha = 1.f);
 

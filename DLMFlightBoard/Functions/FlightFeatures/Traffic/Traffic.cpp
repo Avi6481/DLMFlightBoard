@@ -17,6 +17,7 @@ namespace Features::Flights::Traffic
         for (auto& in : batch)
         {
             auto it = s_Map.find(in.Hex);
+            in.Source = source;
             if (it == s_Map.end())
             {
                 if (in.HasPos)
@@ -54,6 +55,7 @@ namespace Features::Flights::Traffic
             a.VsFpm = in.VsFpm;
             if (in.HasPos)
             {
+                a.Source = source;
                 a.Lat = in.Lat;
                 a.Lon = in.Lon;
                 a.PosTime = in.PosTime;
@@ -129,7 +131,7 @@ namespace Features::Flights::Traffic
 
         if (now >= s_NextPrune)
         {
-            Prune(now);
+            Prune(now, 900 + Config::g_Settings.FlightawareWeb.AdsbCruiseMin * 60);
             s_NextPrune = now + 30;
         }
 
@@ -138,15 +140,6 @@ namespace Features::Flights::Traffic
             Refresh();
             s_NextSnapshot = now + 0.5;
         }
-    }
-
-    double StaleAfterSec()
-    {
-        double minInterval = 1e9;
-        for (const auto& f : Config::g_Settings.Feeds)
-            minInterval = std::min(minInterval, f.IntervalSec);
-
-        return std::max(60.0, (minInterval < 1e8 ? minInterval : 10) * 4);
     }
 
     bool Healthy(double now)

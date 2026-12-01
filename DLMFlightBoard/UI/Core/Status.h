@@ -14,6 +14,7 @@ namespace UI::Core
         float Dpi;
 
         bool Night;            // the night screen is up instead of the board
+        bool Quiet;            // the daytime quiet screen is up instead of the board
         bool Primed;           // false on the first frame after start-up or waking: things appear in place
         bool LanguageSwitched; // first frame in a new language: nothing retypes or cross-fades
     };

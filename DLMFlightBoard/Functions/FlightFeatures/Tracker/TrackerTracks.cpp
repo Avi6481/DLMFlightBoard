@@ -72,4 +72,29 @@ namespace Features::Flights::Tracker
             vm.Tracks.push_back(std::move(d));
         }
     }
+
+    // Where today's flights still go, start to end of their trip, so the map can make room for
+    // places off its usual corridor (Moosonee, or Toronto when a flight carries on there). A
+    // flight drops out once it has landed or was cancelled.
+    void BuildTrips(double now, ViewModel& vm)
+    {
+        static constexpr double ScheduledHoldSec = 3 * 3600; // same as the board: a flight that never showed up goes after 3 h
+
+        vm.Trips.clear();
+        const LocalDate today = LocalDateOf(now);
+        for (const auto& kv : g_States)
+        {
+            const FlightState& s = kv.second;
+            if (!s.From || !s.To || s.Date.Key() != today.Key())
+                continue;
+            if (s.Phase == Phase::Landed || s.Phase == Phase::Cancelled)
+                continue;
+            if (s.Phase == Phase::Scheduled && now > std::max(s.EstDep, s.SchedDep) + ScheduledHoldSec)
+                continue;
+
+            std::vector<std::string> stops = s.HasProv && s.Prov.Stops.size() >= 2 ? s.Prov.Stops : std::vector<std::string>{s.From->Code, s.To->Code};
+            if (std::find(vm.Trips.begin(), vm.Trips.end(), stops) == vm.Trips.end())
+                vm.Trips.push_back(std::move(stops));
+        }
+    }
 }

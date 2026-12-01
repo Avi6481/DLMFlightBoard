@@ -176,12 +176,14 @@ namespace UI::Style
             {"breathePeriod", &motion.BreathePeriod},
             {"pillPulseAlpha", &motion.PillPulseAlpha},
             {"screenFade", &motion.ScreenFade},
+            {"mapGlide", &motion.MapGlide},
         };
         ReadFloats(root["motion"], fields);
 
         motion.TypeCharsPerSec = std::max(1.f, motion.TypeCharsPerSec);
         motion.BreathePeriod = std::max(0.5f, motion.BreathePeriod);
         motion.ScreenFade = std::max(0.5f, motion.ScreenFade);
+        motion.MapGlide = std::max(0.5f, motion.MapGlide);
     }
 
     static void ApplyCards(const Json::Value& root)

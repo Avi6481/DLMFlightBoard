@@ -19,7 +19,7 @@ namespace Config
     void ApplyDefaultAirports(Settings& s)
     {
         auto add = [&](const char* code, const wchar_t* name, const wchar_t* city, double lat, double lon, double elev,
-                       double rwy)
+                       double rwy, bool route)
         {
             if (s.FindAirport(code))
                 return;
@@ -31,13 +31,15 @@ namespace Config
             a.Lon = lon;
             a.ElevFt = elev;
             a.RunwayTrueDeg = rwy;
+            a.Route = route;
             s.Airports.push_back(a);
         };
-        add("CDT9", L"Detour Lake", L"DETOUR LAKE", 50.0439, -79.7462, 953, 91);
-        add("CYTS", L"Timmins Victor M. Power", L"TIMMINS", 48.5697, -81.3767, 967, -1);
-        add("CYYZ", L"Toronto Pearson", L"TORONTO", 43.6772, -79.6306, 569, -1);
-        add("CYYB", L"North Bay Jack Garland", L"NORTH BAY", 46.3636, -79.4228, 1215, -1);
-        add("CYSB", L"Sudbury", L"SUDBURY", 46.6250, -80.7989, 1141, -1);
+        add("CDT9", L"Detour Lake", L"DETOUR LAKE", 50.0439, -79.7462, 953, 91, true);
+        add("CYTS", L"Timmins Victor M. Power", L"TIMMINS", 48.5697, -81.3767, 967, -1, true);
+        add("CYYZ", L"Toronto Pearson", L"TORONTO", 43.6772, -79.6306, 569, -1, true);
+        add("CYYB", L"North Bay Jack Garland", L"NORTH BAY", 46.3636, -79.4228, 1215, -1, true);
+        add("CYSB", L"Sudbury", L"SUDBURY", 46.6250, -80.7989, 1141, -1, true);
+        add("CYMO", L"Moosonee", L"MOOSONEE", 51.2920, -80.6085, 30, -1, false);
     }
 
     int ParseClock(const std::string& raw)
@@ -68,6 +70,20 @@ namespace Config
         if (h < 0 || h > 47 || m < 0 || m > 59)
             return -1;
         return extraDays * 1440 + h * 60 + m;
+    }
+
+    // "05:00-21:00" -> 300, 1260. Leaves both alone when the text isn't a valid range.
+    static void ParseHours(const std::string& hours, int& startMin, int& endMin)
+    {
+        size_t dash = hours.find('-');
+        if (dash == std::string::npos)
+            return;
+        int a = ParseClock(hours.substr(0, dash)), b = ParseClock(hours.substr(dash + 1));
+        if (a >= 0 && b > a)
+        {
+            startMin = a;
+            endMin = b;
+        }
     }
 
     std::vector<std::string> StringList(const Json::Value& v)
@@ -159,6 +175,18 @@ namespace Config
             if (!fc.Url.empty())
                 s.Feeds.push_back(fc);
         }
+
+        const auto& mine = root["mineWeather"];
+        if (mine.IsObject())
+        {
+            s.MineWeather.Enabled = mine["enabled"].Boolean(true);
+            s.MineWeather.Station = Trim(mine["station"].Str(s.MineWeather.Station));
+            s.MineWeather.Forecast = Trim(mine["forecast"].Str(s.MineWeather.Forecast));
+            s.MineWeather.IntervalMin = std::clamp(mine["intervalMin"].Num(s.MineWeather.IntervalMin), 5.0, 120.0);
+        }
+        const auto& quiet = root["quiet"];
+        if (quiet.IsObject())
+            s.Quiet.Enabled = quiet["enabled"].Boolean(true);
 
         const auto& wx = root["weather"];
         if (wx.IsObject())
@@ -303,19 +331,29 @@ namespace Config
             s.Aeroapi.Enabled = fa["enabled"].Boolean(false);
             s.Aeroapi.ApiKey = Widen(Trim(fa["apiKey"].Str()));
             s.Aeroapi.MaxCallsPerDay = std::clamp((int)fa["maxCallsPerDay"].Num(s.Aeroapi.MaxCallsPerDay), 1, 2000);
-            std::string hours = fa["activeHours"].Str();
-            size_t dash = hours.find('-');
-            if (dash != std::string::npos)
-            {
-                int a = ParseClock(hours.substr(0, dash)), b = ParseClock(hours.substr(dash + 1));
-                if (a >= 0 && b > a)
-                {
-                    s.Aeroapi.ActiveStartMin = a;
-                    s.Aeroapi.ActiveEndMin = b;
-                }
-            }
+            ParseHours(fa["activeHours"].Str(), s.Aeroapi.ActiveStartMin, s.Aeroapi.ActiveEndMin);
             if (s.Aeroapi.ApiKey.empty() || s.Aeroapi.ApiKey == L"YOUR-KEY")
                 s.Aeroapi.Enabled = false;
+        }
+
+        const auto& web = root["flightaware"];
+        if (web.IsObject())
+        {
+            s.FlightawareWeb.Enabled = web["enabled"].Boolean(true);
+            s.FlightawareWeb.IntervalMin = std::clamp(web["intervalMin"].Num(s.FlightawareWeb.IntervalMin), 5.0, 120.0);
+            s.FlightawareWeb.CloseIntervalMin = std::clamp(web["closeIntervalMin"].Num(s.FlightawareWeb.CloseIntervalMin), 1.0, 10.0);
+            s.FlightawareWeb.Trace = web["trace"].Boolean(false);
+            s.FlightawareWeb.AdsbFastSec = std::clamp(web["adsbFastSec"].Num(s.FlightawareWeb.AdsbFastSec), 5.0, 300.0);
+            s.FlightawareWeb.AdsbCruiseMin = std::clamp(web["adsbCruiseMin"].Num(s.FlightawareWeb.AdsbCruiseMin), 1.0, 30.0);
+            s.FlightawareWeb.AdsbTakeoffMin = std::clamp(web["adsbTakeoffMin"].Num(s.FlightawareWeb.AdsbTakeoffMin), 0.0, 60.0);
+            s.FlightawareWeb.AdsbLandingMin = std::clamp(web["adsbLandingMin"].Num(s.FlightawareWeb.AdsbLandingMin), 0.0, 60.0);
+            s.FlightawareWeb.CloseBeforeMin = std::clamp(web["closeBeforeMin"].Num(s.FlightawareWeb.CloseBeforeMin), 0.0, 120.0);
+            s.FlightawareWeb.AdsbIdleSec = web["adsbIdleSec"].Num(s.FlightawareWeb.AdsbIdleSec);
+            if (s.FlightawareWeb.AdsbIdleSec > 0) // 0 = off while quiet
+                s.FlightawareWeb.AdsbIdleSec = std::clamp(s.FlightawareWeb.AdsbIdleSec, 10.0, 600.0);
+            else
+                s.FlightawareWeb.AdsbIdleSec = 0;
+            ParseHours(web["activeHours"].Str(), s.FlightawareWeb.ActiveStartMin, s.FlightawareWeb.ActiveEndMin);
         }
 
         const auto& m = root["map"];

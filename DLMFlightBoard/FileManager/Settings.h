@@ -43,6 +43,40 @@ namespace Config
         int ActiveEndMin = 21 * 60;
     };
 
+    // FlightAware's public pages (free, no key): the home airport page, then the page of each
+    // flight that touches home.
+    struct FlightAwareWebConfig
+    {
+        bool Enabled = true; // free, so on even when an older settings.json has no "flightaware" section
+        double IntervalMin = 10;     // the airport page, and each flight while it is in the air
+        double CloseIntervalMin = 2; // a flight's page while it is about to take off
+        double CloseBeforeMin = 20;  // "about to take off" starts this long before its departure time
+        double AdsbIdleSec = 0;      // ADS-B checks while nothing is about to leave or in the air (0 = off)
+        double AdsbFastSec = 60;     // ADS-B checks around takeoff and landing
+        double AdsbCruiseMin = 10;   // ADS-B checks while a flight is cruising; the board fills in between
+        double AdsbTakeoffMin = 10;  // "takeoff" lasts this long after wheels-up
+        double AdsbLandingMin = 15;  // "landing" starts this long before the ETA at the mine
+        bool Trace = false;          // detailed log of every check, for testing
+        int ActiveStartMin = 5 * 60;
+        int ActiveEndMin = 21 * 60;
+    };
+
+    // Weather at the mine from Environment Canada: the nearest automatic station and the area's
+    // public forecast.
+    struct MineWeatherConfig
+    {
+        bool Enabled = true;
+        std::string Station = "KES";    // swob station id (Kesagami, ~45 km from CDT9)
+        std::string Forecast = "on-33"; // city page id (Cochrane)
+        double IntervalMin = 15;
+    };
+
+    // The daytime quiet screen: nothing flying and no departure within night.wakeBeforeMin.
+    struct QuietConfig
+    {
+        bool Enabled = true;
+    };
+
     struct FeedConfig
     {
         std::wstring Name;
@@ -63,6 +97,8 @@ namespace Config
         bool WeatherEnabled = true;
         std::vector<std::string> WeatherStations{"CYSB", "CYYB", "CYTS", "CYYZ"};
         double WeatherIntervalMin = 10;
+        MineWeatherConfig MineWeather;
+        QuietConfig Quiet;
 
         // display
         int Monitor = 0;
@@ -120,6 +156,7 @@ namespace Config
         std::vector<std::string> CallsignPrefixes{"PAG"}; // operators whose flights in/out of home are added automatically
 
         AeroApiConfig Aeroapi;
+        FlightAwareWebConfig FlightawareWeb;
 
         // map framing (lat/lon box that must be visible)
         double MapMinLat = 46.05, MapMaxLat = 50.45, MapMinLon = -81.8, MapMaxLon = -79.2;

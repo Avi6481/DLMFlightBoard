@@ -17,6 +17,7 @@ namespace UI::Animation
         g_AnimationStyle.LabelGlide = 12.f;
         g_AnimationStyle.PlaneFade = 8.f;
         g_AnimationStyle.ScreenFade = 6.f;
+        g_AnimationStyle.MapGlide = 2.f;
 
         g_AnimationStyle.OldTextMaxAlpha = 0.35f;
         g_AnimationStyle.TypeCharsPerSec = 40.f;

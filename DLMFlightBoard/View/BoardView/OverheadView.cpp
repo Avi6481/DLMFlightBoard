@@ -101,7 +101,7 @@ namespace View::Board
         Core::HLine(left, right, y + rowHeight - 1, Core::Color(S.Border, 0.5f * alpha));
     }
 
-    // OVERHEAD NOW ─────────────────────── LIVE · WITHIN 150 NM
+    // OVERHEAD NOW ────────────────────────────── WITHIN 150 NM
     // Real airliners passing over, filling the space that's left.
     void OverheadView()
     {
@@ -125,7 +125,7 @@ namespace View::Board
             return;
 
         const float top = Core::Snap(s_Top);
-        Widgets::Break(Lang::T(L"OVERHEAD NOW", L"EN SURVOL"), left + 4, right - 4, top + 20, Lang::T(L"LIVE  ·  WITHIN ", L"EN DIRECT  ·  RAYON DE ") + radius + L" NM");
+        Widgets::Break(Lang::T(L"OVERHEAD NOW", L"EN SURVOL"), left + 4, right - 4, top + 20, Lang::T(L"WITHIN ", L"RAYON DE ") + radius + L" NM");
 
         if (s_Rows.empty())
         {

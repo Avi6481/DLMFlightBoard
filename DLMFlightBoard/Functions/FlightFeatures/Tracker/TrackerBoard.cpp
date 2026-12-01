@@ -19,6 +19,7 @@ namespace Features::Flights::Tracker
 
         BuildNext(now, vm.Next);
         BuildTracks(now, vm);
+        BuildTrips(now, vm);
         vm.Night = false;
 
         for (const auto& kv : g_States)
@@ -71,6 +72,15 @@ namespace Features::Flights::Tracker
                 p.Hex = a.Hex;
                 p.Pos = PredictPosition(a, now);
                 p.Track = a.Track;
+                double age = now - a.PosTime;
+                if (age > 90 && a.Airborne())
+                {
+                    // Between cruise checks: fly it on toward the destination at its last speed.
+                    double dLast = Geo::DistNm(a.Ll(), s.To->Ll());
+                    double moved = std::min(dLast, std::max(a.HasGs ? a.Gs : 0.0, 90.0) * age / 3600.0);
+                    p.Pos = dLast > 0.1 ? Geo::Intermediate(a.Ll(), s.To->Ll(), moved / dLast) : a.Ll();
+                    p.Track = Geo::BearingDeg(p.Pos, s.To->Ll());
+                }
                 p.Line2 = (a.HasAlt ? FormatAltitude(a.AltFt) : std::wstring(L"ALT —")) +
                           (a.HasGs ? L"  ·  " + std::to_wstring((int)std::lround(a.Gs)) + L" KT" : L"");
                 trackedHex.insert(a.Hex);
@@ -226,13 +236,14 @@ namespace Features::Flights::Tracker
         if (vm.Overhead.size() > 8)
             vm.Overhead.resize(8);
 
-        // ---- night screen: only the clock and the schedule decide - nobody switches it.
-        // Quiet when no departure is due within wakeBeforeMin, nothing in or out of home is in the
-        // air, nothing landed or left in the last nightAfterLastMin, and no unknown aircraft is
-        // heading in.
-        if (Config::g_Settings.NightEnabled)
+        // ---- night and quiet screens: only the clock and the flights decide - nobody switches them.
+        // Nothing to watch when no departure is due within wakeBeforeMin, nothing in or out of home
+        // is in the air, nothing landed or left in the last nightAfterLastMin, and no unknown
+        // aircraft is heading in. Then it is the night screen between nightFrom and nightTo, and
+        // the quiet screen (weather at the mine, the next departure) the rest of the day.
         {
-            double after = Config::g_Settings.NightAfterLastMin * 60.0;
+            const Config::Settings& settings = Config::g_Settings;
+            double after = settings.NightAfterLastMin * 60.0;
             bool busy = false;
             for (const auto& kv : g_States)
             {
@@ -250,14 +261,14 @@ namespace Features::Flights::Tracker
             for (const auto& r : vm.Arrivals)
                 if (r.Unscheduled)
                     busy = true;
-            bool soon = vm.Next.Valid && vm.Next.EstDep - now < Config::g_Settings.NightWakeBeforeMin * 60.0;
-            // Without a schedule nothing says when the next flight is, so night is also bounded by
-            // the clock: only between nightFrom and nightTo.
+            bool soon = vm.Next.Valid && vm.Next.EstDep - now < settings.NightWakeBeforeMin * 60.0;
             LocalDate ld = LocalDateOf(now);
             int mins = (int)std::floor((now - LocalEpoch(ld, 0)) / 60.0);
-            bool nightHours = Config::g_Settings.NightFromMin > Config::g_Settings.NightToMin ? (mins >= Config::g_Settings.NightFromMin || mins < Config::g_Settings.NightToMin)
-                                                                                              : (mins >= Config::g_Settings.NightFromMin && mins < Config::g_Settings.NightToMin);
-            vm.Night = !busy && !soon && (nightHours || vm.Next.Valid);
+            bool nightHours = settings.NightFromMin > settings.NightToMin ? (mins >= settings.NightFromMin || mins < settings.NightToMin)
+                                                                          : (mins >= settings.NightFromMin && mins < settings.NightToMin);
+            bool idle = !busy && !soon;
+            vm.Night = settings.NightEnabled && idle && nightHours;
+            vm.Quiet = settings.Quiet.Enabled && idle && !vm.Night;
         }
 
         // ---- what's coming to the mine right now, soonest first (live, schedule or not)
@@ -289,7 +300,7 @@ namespace Features::Flights::Tracker
                 f.LastSeen = s.LastPosTime;
                 f.AltFt = s.LastAlt;
                 f.GsKt = s.LastGs;
-                f.DistNm = std::max(0.0, Geo::DistNm(s.LastPos, home->Ll()) - (f.Estimated ? std::max(s.LastGs, 90.0) * age / 3600.0 : 0.0));
+                f.DistNm = std::max(0.0, Geo::DistNm(s.LastPos, home->Ll()) - (f.Estimated || age > 90 ? std::max(s.LastGs, 90.0) * age / 3600.0 : 0.0));
             }
             vm.Inbound.push_back(f);
         }

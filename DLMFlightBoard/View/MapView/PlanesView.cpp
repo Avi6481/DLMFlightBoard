@@ -24,11 +24,13 @@ namespace View::Map
     static constexpr double TrailSeconds = 1500; // how much of the path behind a flight is drawn
     static constexpr size_t MaxOverheadNames = 6;
 
-    // The dashed line from a flight to where it is going, rebuilt every couple of seconds.
+    // The dashed line from a flight to where it is going, rebuilt every couple of seconds (and
+    // every frame while the map glides).
     struct RouteLine
     {
         ComPtr<ID2D1PathGeometry> Path;
         double Built = 0;
+        int Revision = -1;
     };
 
     static std::unordered_map<std::string, PlaneState> s_Planes;
@@ -150,10 +152,11 @@ namespace View::Map
         const double now = Core::g_Status.Now;
 
         RouteLine& route = s_Routes[key];
-        if (!route.Path || now - route.Built > 2.0 || now < route.Built)
+        if (!route.Path || now - route.Built > 2.0 || now < route.Built || route.Revision != UI::Map::ProjectionRevision())
         {
             route.Path = UI::Map::GreatCirclePath(plane.Pos, plane.Dest, 24);
             route.Built = now;
+            route.Revision = UI::Map::ProjectionRevision();
         }
         Core::Path(route.Path.Get(), Core::Fade(state.Color, 0.5f * state.Alpha), 1.6f, Core::g_Strokes.Dash.Get());
     }

@@ -44,6 +44,7 @@ namespace Features::Flights
         Geo::LL LastPos;
         double LastPosTime = 0, LastAlt = 0, LastGs = 0, LastTrack = 0;
         bool SignalLost = false;
+        bool FromFlightAware = false; // the last fix came from FlightAware's track, not ADS-B
         double Progress = -1;
 
         int AnnouncedDelay = 0; // last delay a notification went out for
@@ -185,10 +186,15 @@ namespace Features::Flights
         };
         std::vector<Upcoming> Upcoming;   // next departures on the coming days
         std::vector<DayTrack> Tracks;     // every flight in or out of home today
-        bool Night = false;               // quiet: nothing flying, nothing leaving soon
+        bool Night = false;               // night hours, nothing flying, nothing leaving soon: the night screen
+        bool Quiet = false;               // the same in the day: the quiet screen
         std::vector<InboundInfo> Inbound; // on its way to the mine now (or just arrived)
         std::vector<TodayItem> Today;     // arrivals and departures seen today, newest first
         bool HasSchedule = false;         // schedule.json lists flights (optional)
+
+        // The airports each of today's unfinished flights goes through, start to end of its trip,
+        // e.g. {CDT9, CYTS, CYYB, CYYZ}. The map makes room for them.
+        std::vector<std::vector<std::string>> Trips;
     };
 
     // A flight already finished earlier today (read back from the delay log after a restart).

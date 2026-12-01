@@ -3,6 +3,7 @@
 #include "HeaderStyle.h"
 
 #include "FileManager/Settings.h"
+#include "Functions/WeatherFeatures/Mine/MineWeather.h"
 #include "UI/Core/Draw.h"
 #include "UI/Core/Status.h"
 #include "UI/Core/Text.h"
@@ -36,6 +37,32 @@ namespace UI::Panels
         Core::Text(Font::Subtitle, Lang::Fr() ? settings.SubtitleFr : settings.Subtitle, S.TitleX + 1, S.SubtitleBaseline, Core::Color(S.Accent), Align::Left, 0.f, 3.f);
     }
 
+    //   −5°  ·  FEELS −12   │
+    //   AT THE MINE  ·  NW 15 KM/H
+    static void DrawMineWeather(float right)
+    {
+        namespace Mine = Features::Weather::Mine;
+        const HeaderStyle& S = g_HeaderStyle;
+        if (!Mine::HasNow(Core::g_Status.Now))
+            return;
+
+        const Mine::Observation& obs = Mine::Now;
+        const int temp = static_cast<int>(std::lround(obs.TempC));
+        const int feels = static_cast<int>(std::lround(Mine::FeelsLike(obs)));
+        std::wstring top = Mine::Degrees(obs.TempC);
+        if (feels < temp)
+            top += Lang::T(L"  ·  FEELS ", L"  ·  RESSENTI ") + Mine::Degrees(feels);
+        std::wstring bottom = Lang::T(L"AT THE MINE", L"À LA MINE");
+        const std::wstring wind = Mine::Wind(obs);
+        if (!wind.empty())
+            bottom += L"  ·  " + Lang::Upper(wind);
+
+        Core::VLine(right, S.DayBaseline - 18, S.DateBaseline + 4, Core::Color(S.Divider, S.DividerAlpha));
+        const float x = right - S.WeatherGap;
+        Core::Text(Font::Date, top, x, S.DayBaseline, Core::Color(S.Text), Align::Right, 0.f, 2.f);
+        Core::Text(Font::Date, bottom, x, S.DateBaseline, Core::Color(S.TextSoft), Align::Right, 0.f, 2.f);
+    }
+
     static void DrawClock()
     {
         const HeaderStyle& S = g_HeaderStyle;
@@ -49,6 +76,10 @@ namespace UI::Panels
         const float dateRight = right - clockWidth - S.DateGap;
         Core::Text(Font::Date, date.substr(0, space), dateRight, S.DayBaseline, Core::Color(S.Text), Align::Right, 0.f, 2.f);
         Core::Text(Font::Date, space == std::wstring::npos ? L"" : date.substr(space + 1), dateRight, S.DateBaseline, Core::Color(S.TextSoft), Align::Right, 0.f, 2.f);
+
+        const float dateWidth = std::max(Core::TextWidth(Font::Date, date.substr(0, space), 2.f),
+                                         Core::TextWidth(Font::Date, space == std::wstring::npos ? L"" : date.substr(space + 1), 2.f));
+        DrawMineWeather(dateRight - dateWidth - S.WeatherGap);
     }
 
     void DrawHeader()

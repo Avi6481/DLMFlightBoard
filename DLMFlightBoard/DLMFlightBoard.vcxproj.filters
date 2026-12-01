@@ -169,6 +169,15 @@
     <Filter Include="View\BoardView">
       <UniqueIdentifier>{F3A9648D-09A4-5578-AEB3-3950604CC195}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Functions\WeatherFeatures\Mine">
+      <UniqueIdentifier>{5FFF5D17-5D57-40CA-91C4-AF37B8516EA8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View\QuietView">
+      <UniqueIdentifier>{11551DD9-1A45-4DA2-A827-E307D0C30B13}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View\DebugView">
+      <UniqueIdentifier>{78716CE5-84AD-4A8C-84C1-ED55DC451491}</UniqueIdentifier>
+    </Filter>
     <Filter Include="View\MapView">
       <UniqueIdentifier>{CFBB2D78-406C-52EF-B291-4864AD302BD7}</UniqueIdentifier>
     </Filter>
@@ -220,6 +229,12 @@
     <ClCompile Include="Functions\FlightFeatures\Provider\AeroApiJson.cpp">
       <Filter>Functions\FlightFeatures\Provider</Filter>
     </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Provider\FlightAwarePage.cpp">
+      <Filter>Functions\FlightFeatures\Provider</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Provider\FlightAwareWeb.cpp">
+      <Filter>Functions\FlightFeatures\Provider</Filter>
+    </ClCompile>
     <ClCompile Include="Functions\FlightFeatures\Schedule\ScheduleFile.cpp">
       <Filter>Functions\FlightFeatures\Schedule</Filter>
     </ClCompile>
@@ -251,6 +266,12 @@
       <Filter>Functions\FlightFeatures\Tracker</Filter>
     </ClCompile>
     <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerSchedule.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerPace.cpp">
+      <Filter>Functions\FlightFeatures\Tracker</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerTrace.cpp">
       <Filter>Functions\FlightFeatures\Tracker</Filter>
     </ClCompile>
     <ClCompile Include="Functions\FlightFeatures\Tracker\TrackerTracks.cpp">
@@ -514,6 +535,39 @@
     <ClCompile Include="View\MapView\LegendView.cpp">
       <Filter>View\MapView</Filter>
     </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Mine\MineWeather.cpp">
+      <Filter>Functions\WeatherFeatures\Mine</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Mine\MineWeatherJson.cpp">
+      <Filter>Functions\WeatherFeatures\Mine</Filter>
+    </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Mine\MineWeatherText.cpp">
+      <Filter>Functions\WeatherFeatures\Mine</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\QuietView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\MineView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\ForecastView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\HoursView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\DepartureView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\TodayView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\PlacesView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\DebugView\DebugView.cpp">
+      <Filter>View\DebugView</Filter>
+    </ClCompile>
     <ClCompile Include="View\MapView\MapView.cpp">
       <Filter>View\MapView</Filter>
     </ClCompile>
@@ -584,6 +638,9 @@
       <Filter>Functions\FlightFeatures\Overhead</Filter>
     </ClInclude>
     <ClInclude Include="Functions\FlightFeatures\Provider\AeroApi.h">
+      <Filter>Functions\FlightFeatures\Provider</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\FlightFeatures\Provider\FlightAwareWeb.h">
       <Filter>Functions\FlightFeatures\Provider</Filter>
     </ClInclude>
     <ClInclude Include="Functions\FlightFeatures\Schedule\ScheduleFile.h">
@@ -810,6 +867,15 @@
     </ClInclude>
     <ClInclude Include="View\BoardView\BoardView.h">
       <Filter>View\BoardView</Filter>
+    </ClInclude>
+    <ClInclude Include="Functions\WeatherFeatures\Mine\MineWeather.h">
+      <Filter>Functions\WeatherFeatures\Mine</Filter>
+    </ClInclude>
+    <ClInclude Include="View\QuietView\QuietView.h">
+      <Filter>View\QuietView</Filter>
+    </ClInclude>
+    <ClInclude Include="View\DebugView\DebugView.h">
+      <Filter>View\DebugView</Filter>
     </ClInclude>
     <ClInclude Include="View\MapView\MapView.h">
       <Filter>View\MapView</Filter>

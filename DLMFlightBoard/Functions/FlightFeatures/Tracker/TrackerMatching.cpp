@@ -93,7 +93,8 @@ namespace Features::Flights::Tracker
         s.LastAlt = a.HasAlt ? a.AltFt : 0;
         s.LastGs = a.HasGs ? a.Gs : 0;
         s.LastTrack = a.Track;
-        s.SignalLost = now - a.PosTime > 75;
+        s.FromFlightAware = a.Source == L"FLIGHTAWARE";
+        s.SignalLost = Lost(a.PosTime, now, s.FromFlightAware);
 
         Geo::LL p = a.Ll();
         double dO = Geo::DistNm(p, s.From->Ll()), dD = Geo::DistNm(p, s.To->Ll());
@@ -183,7 +184,7 @@ namespace Features::Flights::Tracker
             return;
         }
         double age = now - s.LastPosTime;
-        if (age > 75)
+        if (Lost(s.LastPosTime, now, s.FromFlightAware))
             s.SignalLost = true;
         double dLast = Geo::DistNm(s.LastPos, s.To->Ll());
         double gs = std::max(s.LastGs, 90.0);

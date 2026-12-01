@@ -31,5 +31,9 @@ namespace UI::Panels
         g_HeaderStyle.DateGap = 22.f;
         g_HeaderStyle.DayBaseline = 43.f;
         g_HeaderStyle.DateBaseline = 64.f;
+
+        g_HeaderStyle.Divider = Style::Style.Border;
+        g_HeaderStyle.DividerAlpha = 0.8f;
+        g_HeaderStyle.WeatherGap = 24.f;
     }
 }

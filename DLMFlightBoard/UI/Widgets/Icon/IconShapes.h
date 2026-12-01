@@ -38,4 +38,7 @@ namespace UI::Icons
 
     // Weather icon for a METAR: first weather group, else cloud cover; day or night by the sun.
     Icon WeatherIcon(const std::string& wx, const std::string& cover, bool day);
+
+    // Weather icon for an Environment Canada icon code (weather.gc.ca/weathericons/NN.gif).
+    Icon CanadaIcon(int code);
 }

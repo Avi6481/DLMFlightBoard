@@ -325,4 +325,68 @@ namespace UI::Icons
             return Icon::Overcast;
         return day ? Icon::Sun : Icon::Moon; // CLR, SKC, CAVOK, NSC or unknown
     }
+
+    Icon CanadaIcon(int code)
+    {
+        switch (code)
+        {
+        case 0:
+        case 1:
+            return Icon::Sun;
+        case 30:
+        case 31:
+            return Icon::Moon;
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 22:
+            return Icon::SunCloud;
+        case 32:
+        case 33:
+        case 34:
+        case 35:
+            return Icon::MoonCloud;
+        case 10:
+            return Icon::Overcast;
+        case 6:
+        case 11:
+        case 12:
+        case 13:
+        case 36:
+            return Icon::Rain;
+        case 28:
+            return Icon::Drizzle;
+        case 14:
+        case 26:
+        case 27:
+            return Icon::Ice;
+        case 7:
+        case 8:
+        case 15:
+        case 16:
+        case 17:
+        case 18:
+        case 37:
+        case 38:
+            return Icon::Snow;
+        case 9:
+        case 19:
+        case 39:
+        case 46:
+        case 47:
+            return Icon::Thunder;
+        case 23:
+        case 24:
+        case 44:
+        case 45:
+            return Icon::Fog;
+        case 25:
+        case 40:
+        case 43:
+            return Icon::Wind;
+        default:
+            return Icon::Cloud;
+        }
+    }
 }

@@ -13,6 +13,9 @@
     { "code": "CYYZ", "name": "Toronto Pearson", "city": "TORONTO", "lat": 43.6772, "lon": -79.6306, "elevFt": 569, "route": false },
     { "code": "CYYB", "name": "North Bay Jack Garland", "city": "NORTH BAY", "lat": 46.3636, "lon": -79.4228, "elevFt": 1215 },
     { "code": "CYSB", "name": "Sudbury", "city": "SUDBURY", "lat": 46.6250, "lon": -80.7989, "elevFt": 1141, "route": false },
+    // PAG 4200 / 4201 to and from Moosonee, first seen 1 Dec 2026. Off the usual map: it only
+    // comes into view while one of today's flights is going there.
+    { "code": "CYMO", "name": "Moosonee", "city": "MOOSONEE", "lat": 51.2920, "lon": -80.6085, "elevFt": 30, "route": false },
   ],
 
   // Live ADS-B sources in readsb / ADSBexchange "v2" JSON. All enabled feeds are merged.
@@ -36,6 +39,16 @@
   // Shown left to right in the header. If they don't all fit, the first ones in the list are dropped.
   "weather": { "enabled": true, "stations": ["CYSB", "CYYB", "CYTS", "CYYZ"], "intervalMin": 10 },
 
+  // Weather at the mine from Environment Canada (free). CDT9 has no weather report, so "now" is the
+  // nearest automatic station (KES = Kesagami, ~45 km) and the outlook is the area's public
+  // forecast (on-33 = Cochrane). Shown in the header and on the daytime quiet screen.
+  "mineWeather": { "enabled": true, "station": "KES", "forecast": "on-33", "intervalMin": 15 },
+
+  // Daytime quiet screen: when nothing is flying and no departure is due within
+  // night.wakeBeforeMin, the board makes way for the weather at the mine, the forecast and the
+  // next departure. The night screen takes over between night.from and night.to.
+  "quiet": { "enabled": true },
+
   "display": {
     "monitor": 0,              // 0 = primary display
     "fullscreen": true,
@@ -50,8 +63,8 @@
     "onTimeToleranceMin": 5,   // within +/- this many minutes counts as ON TIME
     "language": "alternate",   // "en", "fr", or "alternate" (switches with a cross-fade)
     "languageSeconds": 20,     // how long each language stays up when alternating
-    // Night screen: a dim clock and the next departure while nothing is flying and the next
-    // departure is more than wakeBeforeMin away. Decided by the clock and the flights only.
+    // Night screen: a dim clock and the next departure, only between "from" and "to", while
+    // nothing is flying and the next departure is more than wakeBeforeMin away.
     "night": { "enabled": true, "from": "21:00", "to": "05:00", "afterLastFlightMin": 30, "wakeBeforeMin": 90 }
   },
 
@@ -110,6 +123,29 @@
     "matchWithinNm": 80               // ...once inbound within this distance of the mine (Toronto airspace is too busy)
   },
 
+  // FlightAware's public pages, free with no key: where each flight in or out of the mine comes
+  // from and goes to, with its filed, estimated and actual times. Off when AeroAPI below is on.
+  // The CDT9 airport page is read every intervalMin. A flight's own page is read every
+  // closeIntervalMin from closeBeforeMin before its departure until it is in the air, then every
+  // intervalMin until it lands.
+  // ADS-B follows the flights: every adsbFastSec from 5 min before departure until adsbTakeoffMin
+  // after wheels-up, and from adsbLandingMin before the ETA until it lands here; every adsbCruiseMin
+  // in between (the board works out the rest from speed and heading); off the rest of the day
+  // (or every adsbIdleSec if set). If FlightAware can't be read, the feeds run at their own intervalSec.
+  "flightaware": {
+    "enabled": true,
+    "intervalMin": 10,
+    "closeIntervalMin": 2,
+    "closeBeforeMin": 20,
+    "adsbFastSec": 60,
+    "adsbCruiseMin": 10,
+    "adsbTakeoffMin": 10,
+    "adsbLandingMin": 15,
+    "adsbIdleSec": 0,
+    "trace": true,             // detailed log in logs\dlmboard.log of every check, for testing
+    "activeHours": "05:00-21:00"
+  },
+
   // OPTIONAL: FlightAware AeroAPI fills the schedule automatically (times, delays, cancellations).
   // Not needed - the board works without it. One call ($0.02) returns every CDT9 flight; 8 calls a
   // day stays inside the $5/month credit of the Personal tier. FlightAware licenses Personal for
@@ -122,7 +158,9 @@
   },
 
   "map": {
-    // Area that must always be visible: the mine, Timmins, North Bay and Sudbury.
+    // Area that must always be visible: the mine, Timmins, North Bay and Sudbury. While one of
+    // today's flights goes further (Moosonee, or on to Toronto), the map glides out to show it,
+    // then back once that flight has landed.
     "minLat": 46.05, "maxLat": 50.45, "minLon": -81.8, "maxLon": -79.2,
     "rangeRingsNm": [50, 100],
     // Towns labelled besides the airports (only where people live or drive to).

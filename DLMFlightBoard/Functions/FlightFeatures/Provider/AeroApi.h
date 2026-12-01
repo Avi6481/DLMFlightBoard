@@ -12,6 +12,8 @@ namespace Features::Flights
         std::string Registration, AircraftType;
         std::string Origin, Destination; // ICAO or local codes
         std::wstring OriginCity, DestinationCity;
+        // The whole trip that day under this flight number, e.g. CDT9 CYTS CYYB CYYZ (empty = this leg only).
+        std::vector<std::string> Stops;
         double SchedOut = 0, EstOut = 0, ActOut = 0; // departure: gate times, actual = wheels-up
         double SchedIn = 0, EstIn = 0, ActIn = 0;    // arrival: gate times, actual = touchdown
         bool Cancelled = false, Diverted = false;

@@ -27,6 +27,11 @@ namespace UI::Panels
         float DateGap; // between the date and the clock
         float DayBaseline;
         float DateBaseline;
+
+        // The weather at the mine, left of the date: "−5° · FEELS −12" over "AT THE MINE · NW 15 KM/H".
+        uint32_t Divider;
+        float DividerAlpha;
+        float WeatherGap; // between the weather, the divider and the date
     };
 
     extern HeaderStyle g_HeaderStyle;

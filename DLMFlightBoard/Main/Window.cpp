@@ -13,6 +13,9 @@ namespace Main::Window
     bool ResizePending = false;
     bool Running = true;
 
+    static std::deque<POINT> s_Clicks;
+    static std::deque<WPARAM> s_Keys;
+
     static RECT MonitorRect(int index)
     {
         struct Found
@@ -94,7 +97,13 @@ namespace Main::Window
             case WM_SIZE:
                 ResizePending = true;
                 return 0;
+            case WM_LBUTTONDOWN:
+                if (g_Options.Debug)
+                    s_Clicks.push_back({(short)LOWORD(lp), (short)HIWORD(lp)});
+                return 0;
             case WM_KEYDOWN:
+                if (g_Options.Debug && wp != VK_ESCAPE && wp != VK_F11)
+                    s_Keys.push_back(wp);
                 if (wp == VK_ESCAPE)
                 {
                     DestroyWindow(hwnd);
@@ -145,6 +154,32 @@ namespace Main::Window
         ApplyMode();
         BringToFront(Handle);
         return true;
+    }
+
+    bool TakeClick(POINT& p)
+    {
+        if (s_Clicks.empty())
+            return false;
+        p = s_Clicks.front();
+        s_Clicks.pop_front();
+        return true;
+    }
+
+    bool TakeKey(WPARAM& key)
+    {
+        if (s_Keys.empty())
+            return false;
+        key = s_Keys.front();
+        s_Keys.pop_front();
+        return true;
+    }
+
+    bool CursorPos(POINT& p)
+    {
+        RECT rc;
+        if (!Handle || !GetCursorPos(&p) || !ScreenToClient(Handle, &p) || !GetClientRect(Handle, &rc))
+            return false;
+        return p.x >= 0 && p.y >= 0 && p.x < rc.right && p.y < rc.bottom;
     }
 
     void PumpMessages()
