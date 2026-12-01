@@ -10,7 +10,7 @@ namespace Network
         std::wstring Error;
     };
 
-    // Blocking HTTPS/HTTP GET using WinHTTP (gzip/deflate handled automatically).
+    // Blocking GET through curl. Follows redirects and unpacks gzip.
     HttpResult HttpGet(const std::wstring& url, const std::vector<std::pair<std::wstring, std::wstring>>& headers,
                        unsigned long timeoutMs = 15000);
 }

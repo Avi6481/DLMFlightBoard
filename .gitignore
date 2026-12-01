@@ -10,3 +10,6 @@ DLMFlightBoard/Config/secrets.json
 
 # Old packaged copy (before the VS project)
 /dist/
+
+# vcpkg packages (built from vcpkg.json)
+vcpkg_installed/

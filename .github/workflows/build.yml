@@ -16,6 +16,13 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
+      # Use the runner's own vcpkg if Visual Studio's copy isn't installed.
+      - name: Find vcpkg
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          if (-not (Test-Path "$vs\VC\vcpkg\vcpkg.exe")) { "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" >> $env:GITHUB_ENV }
+
       - name: Build
         run: msbuild DLMFlightBoard.slnx /m /p:Configuration=Release /p:Platform=x64
 

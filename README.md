@@ -25,8 +25,12 @@ All settings are in the `Config` folder: `settings.json`, `style.json`, `schedul
 
 ## Building
 
-Open `DLMFlightBoard.slnx` in Visual Studio 2026, pick **Release | x64** and build. Run it with
-`--demo --windowed` to replay a recorded day in a window.
+Open `DLMFlightBoard.slnx` in Visual Studio 2026 (with **Desktop development with C++**), pick
+**Release | x64** and build. Run it with `--demo --windowed` to replay a recorded day in a window.
+
+The board downloads everything with curl. The first build gets curl through the vcpkg that comes
+with Visual Studio (from `vcpkg.json`), which takes a minute and needs internet. It is built into
+the exe, so there are no extra DLLs.
 
 Every push to `main` is also built on GitHub. The ready-to-run app goes to the `release` branch.
 
