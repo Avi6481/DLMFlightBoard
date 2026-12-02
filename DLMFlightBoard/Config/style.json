@@ -65,7 +65,7 @@
   },
 
   "board": {
-    "rowHeight": 68,
+    "rowHeight": 78,
     "sideInset": 30,
     "highlightFill": 0.086,  // 22/255
     "highlightBorder": 0.149,// 38/255

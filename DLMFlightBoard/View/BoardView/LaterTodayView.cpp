@@ -8,6 +8,7 @@
 #include "UI/Style/Layout.h"
 #include "UI/Style/Style.h"
 #include "UI/Widgets/Animation/Animation.h"
+#include "UI/Widgets/Break/Break.h"
 #include "UI/Widgets/Core/Widget.h"
 #include "UI/Widgets/FlightRow/FlightRow.h"
 
@@ -28,21 +29,16 @@ namespace View::Board
         const D2D1_COLOR_F color = Core::Color(style.TextSoft);
         const float left = Widgets::ColumnLeft();
         const float right = Widgets::ColumnRight();
-        const float bottom = top + HeaderHeight;
-        const float baseline = top + 23.f;
+        const float baseline = top + Widgets::g_BreakStyle.Baseline;
 
-        Core::RectFilled({left, top, right, bottom}, Core::Color(style.PanelLight));
-        Core::RectFilled({left, top, right, bottom}, Core::Color(style.Info, 0.10f));
-        Core::RectFilled({left, top, left + 3.f, bottom}, Core::Color(style.Info));
-        Core::HLine(left, right, bottom, Core::Color(style.Border));
-        Core::Text(Font::OverTitle, Lang::T(L"Today's Departures", L"Départs du jour"), left + 12.f, baseline,
-                   Core::Color(style.Text), Align::Left, columns.Sched - left - 22.f);
+        // The same heading as "Coming up", with the column names where the rule would end.
+        Widgets::Break(Lang::T(L"TODAY'S DEPARTURES", L"DÉPARTS DU JOUR"), left + Widgets::g_BreakStyle.Inset, columns.Sched - 14.f, baseline);
         Core::Text(Font::Colhead, Lang::T(L"Scheduled", L"Prévu"), columns.Sched, baseline, color, Align::Left, columns.Est - columns.Sched - 6.f);
         Core::Text(Font::Colhead, Lang::T(L"Estimated", L"Estimé"), columns.Est, baseline, color, Align::Left, columns.Status - columns.Est - 6.f);
-        Core::Text(Font::Colhead, Lang::T(L"Status", L"Statut"), columns.Status, baseline, color);
+        Core::Text(Font::Colhead, Lang::T(L"Status", L"Statut"), columns.Status, baseline, color, Align::Left, right - columns.Status);
     }
 
-    // LATER TODAY ───────────────────────────  SCHED    EST     STATUS
+    // TODAY'S DEPARTURES ────────────────────  SCHEDULED  ESTIMATED  STATUS
     // PAG 4331     NORTH BAY → TORONTO         15:05    15:05   [ ON TIME ]
     // Dash 8-300   Inbound PAG 4330 has arrived         ON TIME · IN 25 MIN
     void LaterTodayView(std::string_view featuredDeparture)

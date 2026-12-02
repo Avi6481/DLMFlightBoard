@@ -19,6 +19,6 @@ namespace UI::Widgets
         g_FlightRowStyle.Height = Style::Layout.RowHeight;
         g_FlightRowStyle.LeftInset = Style::Layout.SideInset;
         g_FlightRowStyle.RightInset = 28.f;
-        g_FlightRowStyle.LiveDotX = 15.f;
+        g_FlightRowStyle.LiveDotX = 9.f; // in the gap left of the highlight
     }
 }

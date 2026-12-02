@@ -18,6 +18,11 @@ namespace UI::Widgets
     using Features::Flights::BoardRow;
 
     static constexpr float TwoPi = 6.2831853f;
+    static constexpr Font RowFont = Font::Place; // flight number and times, the same size as the destination
+    static constexpr float HighlightPadX = 12.f;
+    static constexpr float HighlightPadY = 5.f;
+    static constexpr float PillHeight = 24.f;
+    static constexpr float PillAboveBaseline = 19.f; // its top, above the top line's baseline
 
     struct RowState
     {
@@ -166,15 +171,17 @@ namespace UI::Widgets
         const float line2 = y + S.Height * 0.763f;
         const float flightWidth = columns.Place - columns.Flight - 10.f;
 
-        const float left = columns.Flight - 6.f;
+        // The highlight leaves room around the text and the status pill.
+        const float left = columns.Flight - HighlightPadX;
+        const float right = columns.Right + HighlightPadX;
         if (state.Highlight > 0.01f)
         {
-            const D2D1_RECT_F highlight{Core::Snap(left), Core::Snap(y + 4.f), Core::Snap(columns.Right + 4.f), Core::Snap(y + S.Height - 4.f)};
+            const D2D1_RECT_F highlight{Core::Snap(left), Core::Snap(y + HighlightPadY), Core::Snap(right), Core::Snap(y + S.Height - HighlightPadY)};
             const float highlightAlpha = state.Highlight * alpha;
             Highlight(highlight, highlightAlpha);
             LeftAccent(highlight, g_HighlightStyle.Rounding, g_CardStyle.AccentBar, Style::ToneColor(Tone::Info, highlightAlpha));
         }
-        Core::HLine(left, columns.Right + 4.f, y + S.Height - 1, Core::Color(S.Line, 0.5f * alpha));
+        Core::HLine(left, right, y + S.Height - 1, Core::Color(S.Line, 0.5f * alpha));
 
         if (row.Live)
         {
@@ -185,7 +192,7 @@ namespace UI::Widgets
         }
 
         // flight + aircraft
-        Core::Text(Font::Flight, row.Flight, columns.Flight, line1, Core::Color(row.Unscheduled ? S.Unscheduled : S.Text, alpha), Align::Left, flightWidth, 0.5f);
+        Core::Text(RowFont, row.Flight, columns.Flight, line1, Core::Color(row.Unscheduled ? S.Unscheduled : S.Text, alpha), Align::Left, flightWidth, 0.5f);
         Core::Text(Font::Sub, row.Sub, columns.Flight, line2, Core::Color(S.TextSoft, alpha), Align::Left, flightWidth);
 
         // where to, and under it either how far along it is or a line about its aircraft
@@ -202,14 +209,16 @@ namespace UI::Widgets
             Core::Text(Font::Placesub, row.PlaceSub, columns.Place, line2, Style::ToneColor(row.PlaceSubTone, alpha), Align::Left, columns.PlaceWidth);
 
         // scheduled, estimated (cross-fading when it changes) and the delay line typing out under it
-        Core::Text(Font::Time, row.Sched, columns.Sched, line1, Core::Color(S.TextSoft, alpha));
+        Core::Text(RowFont, row.Sched, columns.Sched, line1, Core::Color(S.TextSoft, alpha));
         if (state.EstMix < 1.f && !state.PreviousEst.empty())
-            Core::Text(Font::Time, state.PreviousEst, columns.Est, line1, Core::Fade(state.EstColor, std::min(motion.OldTextMaxAlpha, 1.f - state.EstMix) * alpha));
-        Core::Text(Font::Time, row.Est, columns.Est, line1, Core::Fade(state.EstColor, state.EstMix * alpha));
+            Core::Text(RowFont, state.PreviousEst, columns.Est, line1, Core::Fade(state.EstColor, std::min(motion.OldTextMaxAlpha, 1.f - state.EstMix) * alpha));
+        Core::Text(RowFont, row.Est, columns.Est, line1, Core::Fade(state.EstColor, state.EstMix * alpha));
         Core::Text(Font::Delta, state.Delta.Visible(), columns.Est, line2, Style::ToneColor(row.DeltaTone, alpha), Align::Left, columns.Right - columns.Est, 0.8f);
 
         const float pulse = row.Pulse ? PillPulse(state.Phase) : 0.f;
-        Pill({columns.Status, line1 - 24, columns.Right, line1 + 7}, row.Status, state.PreviousStatus, state.StatusMix, state.StatusColor, pulse, alpha);
+        // On the top line, so the delay line can run under it; the row is tall enough that it
+        // stays well clear of the highlight's top edge.
+        Pill({columns.Status, line1 - PillAboveBaseline, columns.Right, line1 - PillAboveBaseline + PillHeight}, row.Status, state.PreviousStatus, state.StatusMix, state.StatusColor, pulse, alpha);
     }
 
     void DrawFlightRows(float top)

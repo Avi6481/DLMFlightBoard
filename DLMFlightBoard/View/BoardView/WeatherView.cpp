@@ -7,6 +7,7 @@
 #include "UI/Core/Status.h"
 #include "UI/Core/Text.h"
 #include "UI/Style/Style.h"
+#include "UI/Widgets/Break/Break.h"
 #include "UI/Widgets/Core/Widget.h"
 #include "UI/Widgets/Icon/Icon.h"
 
@@ -63,30 +64,18 @@ namespace View::Board
         }
 
         const float top = Core::Snap(Widgets::ColumnBottom() - Height);
-        const float bottom = Widgets::ColumnBottom();
         const float left = Widgets::ColumnLeft();
         const float right = Widgets::ColumnRight();
         Widgets::SetColumnBottom(top - GapAbove);
 
-        const Style::StyleConfig& style = Style::Style;
-        const float headerBottom = top + HeaderHeight;
-        Core::RectFilled({left, top, right, headerBottom}, Core::Color(style.PanelLight));
-        Core::RectFilled({left, top, right, headerBottom}, Core::Color(style.Info, 0.10f));
-        Core::RectFilled({left, top, left + 3.f, headerBottom}, Core::Color(style.Info));
-        Core::Text(Font::OverTitle, Lang::T(L"Destination Weather", L"Météo à destination"), left + 12.f, top + 21.f, Core::Color(style.Text),
-                   Align::Left, right - left - 24.f);
+        const float inset = Widgets::g_BreakStyle.Inset;
+        Widgets::Break(Lang::T(L"DESTINATION WEATHER", L"MÉTÉO À DESTINATION"), left + inset, right - inset, top + Widgets::g_BreakStyle.Baseline);
 
         const size_t count = std::min(stations.size(), MaxStations);
         const std::string& destination = Features::Flights::BoardData::Current().Next.DestCode;
-        const float cellTop = headerBottom + 1.f;
+        const float cellTop = top + HeaderHeight;
         const float cellWidth = (right - left) / count;
         for (size_t i = 0; i < count; ++i)
-        {
-            const float cellLeft = left + i * cellWidth;
-            if (i > 0)
-                Core::VLine(cellLeft, cellTop + 6, bottom - 4, Core::Color(Style::Style.Border, 0.5f));
-
-            DrawStation(stations[i], cellLeft + 12.f, cellTop, cellWidth - 22.f, stations[i].Station == destination);
-        }
+            DrawStation(stations[i], left + inset + i * cellWidth, cellTop, cellWidth - 18.f, stations[i].Station == destination);
     }
 }
