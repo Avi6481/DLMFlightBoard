@@ -13,6 +13,7 @@ namespace Features::Roads::Conditions
     void Start();
     void Stop();
     bool FetchOnce(bool withImages); // synchronous (screenshots)
+    void CheckNow(); // ask the source again now (debug panel)
     void Refresh();
     void Tick(double now);
 }

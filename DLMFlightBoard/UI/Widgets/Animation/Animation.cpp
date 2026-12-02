@@ -35,7 +35,7 @@ namespace UI::Animation
 
     void TypewriterState::Set(const std::wstring& text, bool instant)
     {
-        if (text == Text && (Keep > 0 || Start > 0 || text.empty()))
+        if (text == Text && (Keep > 0 || Start > 0 || text.empty()) && (!instant || Keep == static_cast<int>(text.size())))
             return;
 
         const int visible = Text.empty() ? 0 : Count();
@@ -52,8 +52,15 @@ namespace UI::Animation
 
     int TypewriterState::Count() const
     {
-        const int count = Keep + static_cast<int>(std::floor(std::max(0.0, Core::g_Status.Now - Start) * g_AnimationStyle.TypeCharsPerSec));
-        return std::clamp(count, 0, static_cast<int>(Text.size()));
+        const double typed = std::max(0.0, Core::g_Status.Now - Start) * g_AnimationStyle.TypeCharsPerSec;
+        const int size = static_cast<int>(Text.size());
+        if (typed >= size - Keep)
+            return size;
+
+        const int count = Keep + static_cast<int>(typed);
+        if (count > 0 && IS_HIGH_SURROGATE(Text[count - 1]) && IS_LOW_SURROGATE(Text[count]))
+            return count - 1;
+        return count;
     }
 
     std::wstring TypewriterState::Visible() const
@@ -64,5 +71,65 @@ namespace UI::Animation
     double TypewriterState::DoneAt() const
     {
         return Start + (Text.size() - Keep) / g_AnimationStyle.TypeCharsPerSec;
+    }
+
+    void TypewriterTransition::Set(const std::wstring& text)
+    {
+        const Core::Status& status = Core::g_Status;
+        const bool instant = m_Frame == 0 || status.Frame > m_Frame + 1 || status.LanguageSwitched;
+        m_Frame = status.Frame;
+        if (instant)
+        {
+            m_Target = text;
+            m_Writer.Set(text, true);
+            m_Fading = false;
+            return;
+        }
+
+        if (text != m_Target)
+        {
+            m_Target = text;
+            if (m_Writer.Text.empty() || text == m_Writer.Text)
+            {
+                m_Writer.Set(text);
+                m_Fading = false;
+            }
+            else if (!m_Fading)
+            {
+                m_FadeStart = status.Now;
+                m_Fading = true;
+            }
+        }
+
+        if (m_Fading && Alpha() <= 0.f)
+        {
+            m_Writer.Set(m_Target);
+            m_Fading = false;
+        }
+    }
+
+    const std::wstring& TypewriterTransition::Text() const
+    {
+        return m_Writer.Text;
+    }
+
+    size_t TypewriterTransition::Count() const
+    {
+        return static_cast<size_t>(m_Writer.Count());
+    }
+
+    std::wstring TypewriterTransition::Visible() const
+    {
+        return m_Writer.Visible();
+    }
+
+    float TypewriterTransition::Alpha() const
+    {
+        if (!m_Fading)
+            return 1.f;
+
+        const float speed = std::clamp(g_AnimationStyle.TextFade, 4.f, 25.f);
+        const float elapsed = static_cast<float>(Core::g_Status.Now - m_FadeStart);
+        return std::clamp(1.f - elapsed * speed / 1.25f, 0.f, 1.f);
     }
 }

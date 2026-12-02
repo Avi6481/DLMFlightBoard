@@ -28,6 +28,7 @@ namespace Features::Weather::Alerts
     static std::mutex s_Mutex;
     static std::condition_variable s_Cv;
     static bool s_Stop = false;
+    static bool s_Kick = false; // CheckNow: ask again without waiting
     static std::thread s_Thread;
     static std::vector<WeatherAlert> s_Data;
 
@@ -171,9 +172,20 @@ namespace Features::Weather::Alerts
             bool ok = FetchOnce();
             std::unique_lock<std::mutex> lock(s_Mutex);
             if (s_Cv.wait_for(lock, std::chrono::minutes(ok ? 10 : 3), []
-                              { return s_Stop; }))
+                              { return s_Stop || s_Kick; }) &&
+                s_Stop)
                 return;
+            s_Kick = false;
         }
+    }
+
+    void CheckNow()
+    {
+        {
+            std::lock_guard<std::mutex> lock(s_Mutex);
+            s_Kick = true;
+        }
+        s_Cv.notify_all();
     }
 
     void Refresh()

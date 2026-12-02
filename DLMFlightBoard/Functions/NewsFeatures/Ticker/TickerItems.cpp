@@ -43,7 +43,7 @@ namespace Features::News::Ticker
 
         if (Config::g_Settings.TickerNews)
             for (const auto& headline : Headlines::Latest.Headlines[language])
-                news.push_back({Config::g_Settings.NewsSource[language], headline, Tone::Accent});
+                news.push_back({Lang::Upper(headline.Source), headline.Title, Tone::Accent});
 
         return news;
     }

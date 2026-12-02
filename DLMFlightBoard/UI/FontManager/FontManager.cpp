@@ -60,6 +60,7 @@ namespace UI::FontManager
         {Font::AlertTitle, false, SemiBold, 19.f},
         {Font::NightClock, false, SemiLight, 200.f},
         {Font::NightDate, false, SemiBold, 20.f},
+        {Font::QuietTemp, false, SemiLight, 120.f},
     };
 
     bool InitializeFonts()

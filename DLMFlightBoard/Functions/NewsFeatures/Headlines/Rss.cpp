@@ -68,46 +68,66 @@ namespace Features::News
         return out;
     }
 
-    std::vector<std::wstring> RssTitles(const std::string& xml, size_t max)
+    // The text inside <tag>...</tag> of one item: CDATA unwrapped, entities decoded, any HTML
+    // (CBC puts an <img> in its descriptions) dropped, whitespace collapsed.
+    static std::string TagText(const std::string& xml, size_t from, size_t to, const char* tag)
     {
-        std::vector<std::wstring> out;
+        const std::string open = std::string("<") + tag;
+        const std::string close = std::string("</") + tag + ">";
+        size_t t0 = xml.find(open, from);
+        if (t0 == std::string::npos || t0 >= to)
+            return "";
+        t0 = xml.find('>', t0);
+        const size_t t1 = xml.find(close, t0);
+        if (t0 == std::string::npos || t1 == std::string::npos || t1 > to)
+            return "";
+
+        std::string text = xml.substr(t0 + 1, t1 - t0 - 1);
+        const size_t c0 = text.find("<![CDATA[");
+        if (c0 != std::string::npos)
+        {
+            const size_t c1 = text.find("]]>", c0);
+            text = text.substr(c0 + 9, (c1 == std::string::npos ? text.size() : c1) - c0 - 9);
+        }
+        text = DecodeEntities(text);
+
+        std::string clean;
+        bool inTag = false;
+        for (char c : text)
+        {
+            if (c == '<')
+                inTag = true;
+            if (inTag)
+            {
+                inTag = c != '>';
+                continue;
+            }
+            if (c == '\n' || c == '\r' || c == '\t')
+                c = ' ';
+            if (c == ' ' && (clean.empty() || clean.back() == ' '))
+                continue;
+            clean += c;
+        }
+        // HTML inside CDATA carries its own entities ("&#x27;"), decoded once tags are gone.
+        return Trim(DecodeEntities(clean));
+    }
+
+    std::vector<RssItem> RssItems(const std::string& xml, size_t max)
+    {
+        std::vector<RssItem> out;
         size_t pos = 0;
         while (out.size() < max)
         {
-            size_t item = xml.find("<item", pos);
+            const size_t item = xml.find("<item", pos);
             if (item == std::string::npos)
                 break;
-            size_t end = xml.find("</item>", item);
+            const size_t end = xml.find("</item>", item);
             if (end == std::string::npos)
                 break;
-            size_t t0 = xml.find("<title", item);
-            if (t0 != std::string::npos && t0 < end)
-            {
-                t0 = xml.find('>', t0);
-                size_t t1 = xml.find("</title>", t0);
-                if (t0 != std::string::npos && t1 != std::string::npos && t1 < end)
-                {
-                    std::string t = xml.substr(t0 + 1, t1 - t0 - 1);
-                    size_t c0 = t.find("<![CDATA[");
-                    if (c0 != std::string::npos)
-                    {
-                        size_t c1 = t.find("]]>", c0);
-                        t = t.substr(c0 + 9, (c1 == std::string::npos ? t.size() : c1) - c0 - 9);
-                    }
-                    t = Trim(DecodeEntities(t));
-                    std::string clean; // collapse whitespace
-                    for (char c : t)
-                    {
-                        if (c == '\n' || c == '\r' || c == '\t')
-                            c = ' ';
-                        if (c == ' ' && !clean.empty() && clean.back() == ' ')
-                            continue;
-                        clean += c;
-                    }
-                    if (!clean.empty())
-                        out.push_back(Widen(clean));
-                }
-            }
+
+            const std::string title = TagText(xml, item, end, "title");
+            if (!title.empty())
+                out.push_back({Widen(title), Widen(TagText(xml, item, end, "description"))});
             pos = end + 7;
         }
         return out;

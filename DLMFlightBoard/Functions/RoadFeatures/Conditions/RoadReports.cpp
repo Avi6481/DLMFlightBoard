@@ -276,11 +276,20 @@ namespace Features::Roads::Conditions
                                 { return a.first == id; }))
                     continue;
                 auto it = evFr.find(id);
-                std::wstring text[2] = {ShortEvent(Widen(desc)),
-                                        ShortEvent(it != evFr.end() ? Widen((*it->second)["Description"].Str()) : Widen(desc))};
+                std::wstring description[2] = {Widen(desc), it != evFr.end() ? Widen((*it->second)["Description"].Str()) : Widen(desc)};
+                std::wstring text[2];
+                for (int language = 0; language < 2; ++language)
+                {
+                    auto& line = description[language];
+                    std::replace_if(line.begin(), line.end(), [](wchar_t ch)
+                                    { return ch == L'\r' || ch == L'\n' || ch == L'\t'; }, L' ');
+                    text[language] = ShortEvent(line);
+                }
                 const wchar_t* dir[2] = {L"", L""};
                 DirectionText(e["DirectionOfTravel"].Str(), dir);
-                if (closure && st.Level < 4)
+                const bool showClosure = closure && st.Level < 4;
+                const bool showIncident = incident && st.Incident[0].empty();
+                if (showClosure)
                 {
                     // A full closure outranks any surface report.
                     st.Level = 4;
@@ -289,10 +298,15 @@ namespace Features::Roads::Conditions
                     st.Where[0] = text[0];
                     st.Where[1] = text[1];
                 }
-                if (incident && st.Incident[0].empty())
+                if (showIncident)
                 {
                     st.Incident[0] = text[0];
                     st.Incident[1] = text[1];
+                }
+                if (showClosure || (showIncident && st.Level < 4))
+                {
+                    st.EventDescription[0] = std::move(description[0]);
+                    st.EventDescription[1] = std::move(description[1]);
                 }
                 RoadAlert a;
                 a.Route = (int)(&rt - &Config::g_Settings.RoadRoutes[0]);

@@ -12,56 +12,61 @@ namespace Mine = Features::Weather::Mine;
 
 namespace View::Quiet
 {
-    static constexpr float LabelBaseline = 14.f;
-    static constexpr float TempBaseline = 196.f;  // the big number
-    static constexpr float DetailGap = 40.f;      // details right of the number
-    static constexpr float FeelsBaseline = 110.f;
-    static constexpr float WindBaseline = 150.f;
-    static constexpr float HumidityBaseline = 188.f;
-    static constexpr float Height = 220.f;
-
-    // AT THE MINE  ·  KESAGAMI STATION, 45 KM  ·  12:00
-    // −5°   FEELS LIKE −12
-    //       Wind NW 15–38 km/h
-    //       Humidity 79 %
-    float MineView(float left, float right, float top)
+    static void DrawReading(const std::wstring& label, const std::wstring& value, float left, float right, float baseline)
     {
-        const Style::StyleConfig& S = Style::Style;
-        const double now = Core::g_Status.Now;
+        const Style::StyleConfig& style = Style::Style;
+        const float valueWidth = Core::Text(Font::HeroCount, value, right, baseline, Core::Color(style.Text), Align::Right,
+                                             (right - left) * 0.64f).width;
+        Core::Text(Font::HeroText, label, left, baseline, Core::Color(style.TextSoft), Align::Left, right - left - valueWidth - 10.f);
+    }
+
+    float MineView(D2D1_RECT_F panel)
+    {
+        const Style::StyleConfig& style = Style::Style;
         const Mine::Observation& obs = Mine::Now;
+        const bool available = Mine::HasNow(Core::g_Status.Now);
+        const std::wstring updated = available ? Lang::T(L"Reading ", L"Relevé de ") + FormatHHMM(obs.Time) : L"";
+        if (!available)
+            panel.bottom = panel.top + EmptyPanelHeight;
+        DrawPanel(panel, Lang::T(L"At the Mine", L"À la mine"), style.Early, updated);
 
-        if (!Mine::HasNow(now))
+        const float left = panel.left + PanelPadding;
+        const float right = panel.right - PanelPadding;
+        const D2D1_COLOR_F soft = Core::Color(style.TextSoft);
+        if (!available)
         {
-            Core::Text(Font::HeroLabel, Lang::T(L"AT THE MINE", L"À LA MINE"), left, top + LabelBaseline, Core::Color(S.TextDisabled), Align::Left, 0.f, 3.f);
-            Core::Text(Font::HeroText, Lang::T(L"The weather at the mine shows here as soon as Environment Canada's station reports it.",
-                                               L"La météo à la mine s'affiche ici dès que la station d'Environnement Canada la transmet."),
-                       left, top + 64, Core::Color(S.TextSoft), Align::Left, right - left);
-            return top + 90;
+            Core::Text(Font::HeroText, Lang::T(L"No recent station reading.", L"Aucun relevé récent de la station."),
+                       left, panel.top + 82.f, soft, Align::Left, right - left);
+            return panel.bottom;
         }
 
-        std::wstring label = Lang::T(L"AT THE MINE", L"À LA MINE");
+        const float split = left + (right - left) * 0.47f;
+        const float tempWidth = split - left - 10.f;
+        const std::wstring temp = Mine::Degrees(obs.TempC);
+        const Font tempFont = Core::TextWidth(Font::QuietTemp, temp) <= tempWidth ? Font::QuietTemp : Font::HeroTime;
+        Core::Text(tempFont, temp, left, panel.top + 159.f, Core::Color(style.Text), Align::Left, tempWidth);
+
+        std::wstring station;
         if (!obs.Station.empty())
+            station = Lang::Fr() ? L"Station " + obs.Station : obs.Station + L" Station";
+        if (obs.DistKm > 0)
         {
-            label += Lang::Fr() ? L"  ·  STATION " + Lang::Upper(obs.Station) : L"  ·  " + Lang::Upper(obs.Station) + L" STATION";
-            if (obs.DistKm > 0)
-                label += L", " + std::to_wstring(static_cast<int>(std::lround(obs.DistKm / 5) * 5)) + L" KM";
+            if (!station.empty())
+                station += L"  ·  ";
+            station += std::to_wstring(static_cast<int>(std::lround(obs.DistKm))) + L" km";
         }
-        label += L"  ·  " + FormatHHMM(obs.Time);
-        Core::Text(Font::HeroLabel, label, left, top + LabelBaseline, Core::Color(S.TextDisabled), Align::Left, right - left, 3.f);
+        const Font stationFont = Core::TextWidth(Font::HeroText, station) <= tempWidth ? Font::HeroText : Font::OverText;
+        Core::Text(stationFont, station, left, panel.bottom - 20.f, soft, Align::Left, tempWidth);
 
-        const float tempWidth = Core::Text(Font::NightClock, Mine::Degrees(obs.TempC), left - 6, top + TempBaseline, Core::Color(S.Text), Align::Left, 0.f, 1.f).width;
-        const float x = left + tempWidth + DetailGap;
-
-        const double feels = Mine::FeelsLike(obs);
-        if (std::lround(feels) < std::lround(obs.TempC))
-            Core::Text(Font::HeroDestSmall, Lang::T(L"FEELS LIKE ", L"RESSENTI ") + Mine::Degrees(feels), x, top + FeelsBaseline, Core::Color(S.Text), Align::Left, right - x, 1.f);
-
+        const float details = split + 20.f;
+        Core::VLine(split, panel.top + 67.f, panel.bottom - 20.f, Core::Color(style.Border));
         const std::wstring wind = Mine::Wind(obs);
-        if (!wind.empty())
-            Core::Text(Font::HeroText, Lang::T(L"Wind ", L"Vent ") + wind, x, top + WindBaseline, Core::Color(S.TextSoft), Align::Left, right - x);
-        if (obs.Humidity >= 0)
-            Core::Text(Font::HeroText, Lang::T(L"Humidity ", L"Humidité ") + std::to_wstring(obs.Humidity) + L" %", x, top + HumidityBaseline, Core::Color(S.TextSoft), Align::Left, right - x);
-
-        return top + Height;
+        const std::wstring humidity = obs.Humidity >= 0 ? std::to_wstring(obs.Humidity) + L" %" : L"—";
+        DrawReading(Lang::T(L"Feels Like", L"Ressenti"), Mine::Degrees(Mine::FeelsLike(obs)), details, right, panel.top + 91.f);
+        DrawReading(Lang::T(L"Wind", L"Vent"), wind.empty() ? L"—" : wind, details, right, panel.top + 142.f);
+        DrawReading(Lang::T(L"Humidity", L"Humidité"), humidity, details, right, panel.top + 193.f);
+        Core::HLine(details, right, panel.top + 108.f, Core::Color(style.Border));
+        Core::HLine(details, right, panel.top + 159.f, Core::Color(style.Border));
+        return panel.bottom;
     }
 }

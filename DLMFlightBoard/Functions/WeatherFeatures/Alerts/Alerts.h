@@ -26,6 +26,7 @@ namespace Features::Weather::Alerts
     void Start();
     void Stop();
     bool FetchOnce();
+    void CheckNow(); // ask the source again now (debug panel)
     void Refresh();
     void Tick(double now); // also sends a notification when a new alert covers the mine or a destination
 

@@ -17,6 +17,7 @@ namespace Features::Roads::Conditions
 
     static std::condition_variable s_Cv;
     static bool s_Stop = false;
+    static bool s_Kick = false; // CheckNow: ask again without waiting
     static std::thread s_Thread;
 
     bool Enabled()
@@ -45,8 +46,12 @@ namespace Features::Roads::Conditions
             }
             std::unique_lock<std::mutex> lock(g_Mutex);
             if (s_Cv.wait_for(lock, std::chrono::seconds(20), []
-                              { return s_Stop; }))
+                              { return s_Stop || s_Kick; }) &&
+                s_Stop)
                 return;
+            if (s_Kick)
+                nextRoads = nextImages = 0;
+            s_Kick = false;
         }
     }
 
@@ -81,6 +86,22 @@ namespace Features::Roads::Conditions
         if (Config::g_Settings.RoadCameras && withImages && FetchCameraList())
             FetchImages(64);
         return ok;
+    }
+
+    // 511 allows 10 calls a minute and one round is about 8, so at most once a minute.
+    void CheckNow()
+    {
+        static double s_LastKick = 0;
+        const double now = AppClock::RealNow();
+        if (now - s_LastKick < 60)
+            return;
+        s_LastKick = now;
+        {
+            std::lock_guard<std::mutex> lock(g_Mutex);
+            s_Kick = true;
+        }
+        Log(L"roads: checking now");
+        s_Cv.notify_all();
     }
 
     void Refresh()

@@ -12,6 +12,8 @@ namespace Features::Weather
         std::string Wx, Cover;    // METAR weather string and lowest cloud cover, for the icon
         double VisSm = -1;
         int WindDir = -1, WindKt = -1, GustKt = -1;
+        int WindKmh = -1, GustKmh = -1; // set instead of knots by a town's city page
+        int IconCode = -1;              // Environment Canada icon, set by a town's city page
         std::string FltCat; // VFR / MVFR / IFR / LIFR
         double ObsTime = 0;
     };
@@ -20,14 +22,23 @@ namespace Features::Weather
     std::wstring DescribeWeather(const std::string& wx, const std::string& cover, bool french = false);
 }
 
-// Airport weather reports from aviationweather.gov (free, no key).
+namespace Config
+{
+    struct CityWeather;
+}
+
+// Airport weather reports from aviationweather.gov (free, no key), plus towns with no airport
+// report from Environment Canada's city pages.
 namespace Features::Weather::Metars
 {
     extern std::vector<Metar> Stations; // what the views read, in settings.json order
 
+    bool FetchCityPage(const Config::CityWeather& city, Metar& out);
+
     void Start();
     void Stop();
     bool FetchOnce();
+    void CheckNow(); // ask the source again now (debug panel)
     void Refresh();
     void Tick(double now);
 

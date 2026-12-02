@@ -6,6 +6,7 @@
 #include "UI/Core/Draw.h"
 #include "UI/Core/Status.h"
 #include "UI/Core/Text.h"
+#include "UI/Style/Layout.h"
 #include "UI/Style/Style.h"
 #include "UI/Style/Tones.h"
 #include "UI/Widgets/Badge/Badge.h"
@@ -19,8 +20,65 @@ namespace View::Roads
     static constexpr float StripHeight = 6.f;
     static constexpr float SectionGap = 2.f;
 
+    struct RoadCardText
+    {
+        ScrollingText Headline;
+        ScrollingText Note;
+        ScrollingText Detail;
+    };
+
+    static std::vector<RoadCardText> s_RoadText[2];
+
+    bool DrawRoadText(ScrollingText& scroll, Font font, D2D1_RECT_F clip, float baseline, D2D1_COLOR_F color, Align align, float spacing)
+    {
+        const std::wstring& text = scroll.Writer.Text();
+        const float width = clip.right - clip.left;
+        if (text.empty() || width <= 0.f)
+        {
+            scroll.Text.clear();
+            scroll.Elapsed = 0;
+            return false;
+        }
+
+        color = Core::Fade(color, scroll.Writer.Alpha());
+        const std::wstring visible = scroll.Writer.Visible();
+        const Style::QuietStyle& settings = Style::Style.Quiet;
+        const float fullWidth = Core::TextWidth(font, text, spacing);
+        const float overflow = fullWidth - width;
+        if (overflow <= 0.f || settings.RoadScrollSpeed <= 0.f)
+        {
+            scroll.Text.clear();
+            scroll.Elapsed = 0;
+            const float left = align == Align::Right ? clip.right - std::min(fullWidth, width) : clip.left;
+            Core::Text(font, visible, left, baseline, color, Align::Left, width, spacing);
+            return true;
+        }
+
+        const double pause = settings.RoadScrollPauseSeconds;
+        const double speed = settings.RoadScrollSpeed;
+        const double cycle = pause * 2.0 + overflow / speed;
+        const uint32_t revision = Style::Layout.Revision;
+        if (scroll.Text != text || scroll.Width != width || scroll.LayoutRevision != revision)
+        {
+            scroll.Text = text;
+            scroll.LayoutRevision = revision;
+            scroll.Width = width;
+            scroll.Elapsed = 0;
+        }
+        else if (visible.size() == text.size())
+        {
+            scroll.Elapsed = std::fmod(scroll.Elapsed + Core::g_Status.DeltaTime, cycle);
+        }
+
+        const float offset = std::clamp(static_cast<float>((scroll.Elapsed - pause) * speed), 0.f, overflow);
+        Core::PushClip(clip);
+        Core::Text(font, visible, clip.left - offset, baseline, color, Align::Left, 0.f, spacing);
+        Core::PopClip();
+        return true;
+    }
+
     // [11] [655]                                   ▣ ON CAMERA
-    static void DrawShields(const RoadStatus& road, float left, float right, float top, float onCamera)
+    float DrawShields(const RoadStatus& road, float left, float right, float top, float onCamera)
     {
         const Style::StyleConfig& S = Style::Style;
 
@@ -40,6 +98,7 @@ namespace View::Roads
                 break;
             position = separator + 3;
         }
+        const float shieldsEnd = x;
 
         if (onCamera > 0.f)
         {
@@ -47,12 +106,13 @@ namespace View::Roads
             const float textWidth = Core::Text(Font::Badge, Lang::T(L"ON CAMERA", L"EN IMAGES"), right, top + 27, accent, Align::Right, 0.f, 1.5f).width;
             Widgets::Icon(Icons::Icon::Camera, {right - textWidth - 13, top + 22}, 15, accent);
         }
+        return shieldsEnd;
     }
 
     // The drive from the north town (left) to the south town (right), in 511's own sections.
     // All bare: one quiet line. Otherwise the sections in colour, with the worst stretch pointed
     // at and named underneath. Returns the space the name took (empty when nothing was named).
-    static D2D1_RECT_F DrawConditionStrip(const RoadStatus& road, float left, float right, float y)
+    D2D1_RECT_F DrawConditionStrip(const RoadStatus& road, float left, float right, float y, bool labelWorstSection)
     {
         const Style::StyleConfig& S = Style::Style;
         const float width = right - left;
@@ -109,7 +169,7 @@ namespace View::Roads
             x += sectionWidth + SectionGap;
         }
 
-        if (!named)
+        if (!named || !labelWorstSection)
             return {};
 
         const float middle = (runLeft + runRight) / 2;
@@ -138,7 +198,7 @@ namespace View::Roads
 
     // COCHRANE                                         TIMMINS
     // The two towns at the ends of the strip, unless the problem's name needs the room.
-    static void DrawTowns(const RoadStatus& road, float left, float right, float y, const D2D1_RECT_F& named)
+    void DrawTowns(const RoadStatus& road, float left, float right, float y, const D2D1_RECT_F& named)
     {
         const size_t dash = road.Name.find(L" – ");
         if (dash == std::wstring::npos)
@@ -157,7 +217,7 @@ namespace View::Roads
             Core::Text(Font::Colhead, south, right, y + 27, color, Align::Right, 0.f, 1.f);
     }
 
-    static Icons::Icon ConditionIcon(const RoadStatus& road)
+    Icons::Icon ConditionIcon(const RoadStatus& road)
     {
         if (road.Level == 4)
             return Icons::Icon::Cross;
@@ -175,44 +235,35 @@ namespace View::Roads
         return road.Level == 1 ? Icons::Icon::Drizzle : Icons::Icon::Check;
     }
 
-    // Breaks a line at the last space that still fits; the rest goes on a second line.
-    static void SplitInTwo(std::wstring& first, std::wstring& second, float width)
-    {
-        if (Core::TextWidth(Font::Foot, first, 0.5f) <= width)
-            return;
-
-        for (size_t i = first.size(); i-- > 1;)
-        {
-            if (first[i] != L' ' || Core::TextWidth(Font::Foot, first.substr(0, i), 0.5f) > width)
-                continue;
-
-            second = first.substr(i + 1);
-            first = first.substr(0, i);
-            return;
-        }
-    }
-
     // ⚠ Collision                     (a collision first, otherwise the worst surface report)
     // Highway 11 at Driftwood
     // Road: partly snow covered
-    static void DrawHeadline(const RoadStatus& road, float left, float width, float baseline, bool worstSectionNamed)
+    static void DrawHeadline(const RoadStatus& road, size_t index, float left, float right, float baseline, bool worstSectionNamed)
     {
-        const Style::StyleConfig& S = Style::Style;
+        const Style::StyleConfig& style = Style::Style;
         const bool incident = Summary::HasIncident(road);
         const D2D1_COLOR_F accent = RoadAccent(road);
-        Summary::Headline headline = Summary::HeadlineOf(road, worstSectionNamed);
+        const Summary::Headline headline = Summary::HeadlineOf(road, worstSectionNamed);
+        const int language = Lang::Fr() ? 1 : 0;
+        auto& roadText = s_RoadText[language];
+        if (index >= roadText.size())
+            roadText.resize(index + 1);
+        RoadCardText& text = roadText[index];
 
-        Widgets::Icon(ConditionIcon(road), {left + 10, baseline - 7}, 20, accent);
+        text.Headline.Writer.Set(headline.Head);
+        Widgets::Icon(ConditionIcon(road), {left + 10.f, baseline - 7.f}, 20.f, Core::Fade(accent, text.Headline.Writer.Alpha()));
+        const float titleX = left + 28.f;
+        const Font font = Core::TextWidth(Font::HeroText, text.Headline.Writer.Text()) <= right - titleX ? Font::HeroText : Font::OverText;
+        const D2D1_COLOR_F titleColor = road.Level >= 2 || incident ? accent : Core::Color(style.Text);
+        DrawRoadText(text.Headline, font, {titleX, baseline - 22.f, right, baseline + 6.f}, baseline, titleColor);
 
-        const Font font = Core::TextWidth(Font::HeroText, headline.Head) <= width - 28 ? Font::HeroText : Font::OverText;
-        Core::Text(font, headline.Head, left + 28, baseline, road.Level >= 2 || incident ? accent : Core::Color(S.Text), Align::Left, width - 28);
-
-        if (headline.Note2.empty())
-            SplitInTwo(headline.Note1, headline.Note2, width);
-
-        const D2D1_COLOR_F noteColor = incident ? Core::Color(S.Warn) : Core::Color(S.TextSoft);
-        Core::Text(Font::Foot, headline.Note1, left, baseline + 23, noteColor, Align::Left, width, 0.5f);
-        Core::Text(Font::Foot, headline.Note2, left, baseline + 41, incident ? Core::Color(S.TextSoft) : noteColor, Align::Left, width, 0.5f);
+        const std::wstring& description = road.EventDescription[language];
+        text.Note.Writer.Set(description.empty() ? headline.Note1 : description);
+        const D2D1_COLOR_F soft = Core::Color(style.TextSoft);
+        const D2D1_COLOR_F noteColor = incident ? Core::Color(style.Warn) : soft;
+        DrawRoadText(text.Note, Font::Foot, {left, baseline + 6.f, right, baseline + 28.f}, baseline + 23.f, noteColor, Align::Left, 0.5f);
+        text.Detail.Writer.Set(headline.Note2);
+        DrawRoadText(text.Detail, Font::Foot, {left, baseline + 24.f, right, baseline + 46.f}, baseline + 41.f, soft, Align::Left, 0.5f);
     }
 
     // ≈ 270 km                                      ☾ Dark at 17:27
@@ -241,7 +292,7 @@ namespace View::Roads
 
         const D2D1_RECT_F named = DrawConditionStrip(road, textLeft, textRight, stripY);
         DrawTowns(road, textLeft, textRight, stripY, named);
-        DrawHeadline(road, textLeft, textRight - textLeft, top + 126, named.right > named.left);
+        DrawHeadline(road, index, textLeft, textRight, top + 126, named.right > named.left);
         DrawFooter(road, index, textLeft, textRight, bottom - 13);
     }
 }

@@ -12,6 +12,7 @@ namespace Features::Weather::Mine
     static std::mutex s_Mutex;
     static std::condition_variable s_Cv;
     static bool s_Stop = false;
+    static bool s_Kick = false; // CheckNow: ask again without waiting
     static std::thread s_Thread;
     static Observation s_Now;
     static Forecast s_Outlook;
@@ -62,8 +63,10 @@ namespace Features::Weather::Mine
             std::unique_lock<std::mutex> lock(s_Mutex);
             double wait = ok ? Config::g_Settings.MineWeather.IntervalMin * 60 : 120;
             if (s_Cv.wait_for(lock, std::chrono::milliseconds(static_cast<long long>(wait * 1000)), []
-                              { return s_Stop; }))
+                              { return s_Stop || s_Kick; }) &&
+                s_Stop)
                 return;
+            s_Kick = false;
         }
     }
 
@@ -93,6 +96,15 @@ namespace Features::Weather::Mine
     {
         if (Config::g_Settings.MineWeather.Enabled)
             Fetch();
+    }
+
+    void CheckNow()
+    {
+        {
+            std::lock_guard<std::mutex> lock(s_Mutex);
+            s_Kick = true;
+        }
+        s_Cv.notify_all();
     }
 
     void Refresh()

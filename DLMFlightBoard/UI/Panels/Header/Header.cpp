@@ -63,7 +63,7 @@ namespace UI::Panels
         Core::Text(Font::Date, bottom, x, S.DateBaseline, Core::Color(S.TextSoft), Align::Right, 0.f, 2.f);
     }
 
-    static void DrawClock()
+    static void DrawClock(bool showMineWeather)
     {
         const HeaderStyle& S = g_HeaderStyle;
         const float right = Style::Layout.Width - S.PaddingX;
@@ -76,13 +76,15 @@ namespace UI::Panels
         const float dateRight = right - clockWidth - S.DateGap;
         Core::Text(Font::Date, date.substr(0, space), dateRight, S.DayBaseline, Core::Color(S.Text), Align::Right, 0.f, 2.f);
         Core::Text(Font::Date, space == std::wstring::npos ? L"" : date.substr(space + 1), dateRight, S.DateBaseline, Core::Color(S.TextSoft), Align::Right, 0.f, 2.f);
+        if (!showMineWeather)
+            return;
 
         const float dateWidth = std::max(Core::TextWidth(Font::Date, date.substr(0, space), 2.f),
                                          Core::TextWidth(Font::Date, space == std::wstring::npos ? L"" : date.substr(space + 1), 2.f));
         DrawMineWeather(dateRight - dateWidth - S.WeatherGap);
     }
 
-    void DrawHeader()
+    void DrawHeader(bool showMineWeather)
     {
         const HeaderStyle& S = g_HeaderStyle;
         const float width = Style::Layout.Width;
@@ -95,6 +97,6 @@ namespace UI::Panels
 
         DrawEmblem();
         DrawTitle();
-        DrawClock();
+        DrawClock(showMineWeather);
     }
 }

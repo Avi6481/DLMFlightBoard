@@ -52,6 +52,7 @@ namespace Features::Weather::Mine
     void Start();
     void Stop();
     void FetchOnce(); // --screenshot
+    void CheckNow(); // ask the source again now (debug panel)
     void Refresh();
     void Tick(double now);
 

@@ -114,6 +114,12 @@ namespace Features::Flights
         std::string AircraftKey;
     };
 
+    struct ListedMovement
+    {
+        std::wstring Flight, Place;
+        double Time = 0;
+    };
+
     // A flight on its way to the mine, for the main card. All of it comes from live tracking.
     struct InboundInfo
     {
@@ -178,6 +184,7 @@ namespace Features::Flights
         std::wstring ScheduleError;
         std::wstring NextArrival, NextDeparture; // shown when a section is empty
         NextFlight Next;
+        ListedMovement NextListedArrival;
         std::vector<OverheadItem> Overhead;
         struct Upcoming
         {

@@ -5,5 +5,5 @@
 namespace UI::Panels
 {
     void InitializeHeader();
-    void DrawHeader();
+    void DrawHeader(bool showMineWeather = true);
 }

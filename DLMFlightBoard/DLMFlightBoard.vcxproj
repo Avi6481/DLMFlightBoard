@@ -172,6 +172,7 @@ exit /b 0</Command>
     <ClCompile Include="Functions\WeatherFeatures\Aurora\Aurora.cpp" />
     <ClCompile Include="Functions\WeatherFeatures\Metars\DescribeWeather.cpp" />
     <ClCompile Include="Functions\WeatherFeatures\Metars\Metars.cpp" />
+    <ClCompile Include="Functions\WeatherFeatures\Metars\CityPage.cpp" />
     <ClCompile Include="Main\Main.cpp" />
     <ClCompile Include="Main\Options.cpp" />
     <ClCompile Include="Main\Window.cpp" />
@@ -227,7 +228,7 @@ exit /b 0</Command>
     <ClCompile Include="View\BoardView\AlertView.cpp" />
     <ClCompile Include="View\BoardView\BoardView.cpp" />
     <ClCompile Include="View\BoardView\ComingUpView.cpp" />
-    <ClCompile Include="View\BoardView\InboundView.cpp" />
+    <ClCompile Include="View\BoardView\FlightFocusView.cpp" />
     <ClCompile Include="View\BoardView\LaterTodayView.cpp" />
     <ClCompile Include="View\BoardView\NoticeView.cpp" />
     <ClCompile Include="View\BoardView\OtherInboundView.cpp" />
@@ -249,7 +250,10 @@ exit /b 0</Command>
     <ClCompile Include="View\QuietView\ForecastView.cpp" />
     <ClCompile Include="View\QuietView\HoursView.cpp" />
     <ClCompile Include="View\QuietView\DepartureView.cpp" />
+    <ClCompile Include="View\QuietView\ArrivalView.cpp" />
     <ClCompile Include="View\QuietView\TodayView.cpp" />
+    <ClCompile Include="View\QuietView\HeadlinesView.cpp" />
+    <ClCompile Include="View\QuietView\RoadsHomeView.cpp" />
     <ClCompile Include="View\QuietView\PlacesView.cpp" />
     <ClCompile Include="View\MapView\MapView.cpp" />
     <ClCompile Include="View\MapView\PlaneLabelsView.cpp" />

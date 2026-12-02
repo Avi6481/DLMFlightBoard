@@ -24,7 +24,7 @@ namespace UI::Widgets
     FlightRowColumns GetFlightRowColumns();
 
     void BeginFlightRows();                                          // every row is gone until it is named again
-    void FlightRow(const Features::Flights::BoardRow& row, float y); // `y` is measured from the top of the list
+    void FlightRow(const Features::Flights::BoardRow& row, float y, bool nextDeparture);
     void EndFlightRows();                                            // moves and fades them all one frame on
     bool HasFlightRows();                                            // some are still on screen (maybe fading out)
     void DrawFlightRows(float top);

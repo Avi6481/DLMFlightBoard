@@ -29,5 +29,6 @@ namespace UI::Style
         Style.Aurora = Colors::Teal;
 
         Style.NightBrightness = 0.6f;
+        Style.Quiet = {};
     }
 }

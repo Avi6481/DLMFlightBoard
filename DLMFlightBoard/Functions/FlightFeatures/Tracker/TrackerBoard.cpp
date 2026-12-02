@@ -31,6 +31,12 @@ namespace Features::Flights::Tracker
 
             if (arrival)
             {
+                if (s.Phase == Phase::Scheduled && !s.NoUpdate && (!s.HasProv || !s.Prov.Diverted) && s.EstArr > now &&
+                    (vm.NextListedArrival.Time == 0 || s.EstArr < vm.NextListedArrival.Time))
+                {
+                    vm.NextListedArrival = {Widen(s.Def.Flight), TitleCase(s.From->City), s.EstArr};
+                }
+
                 bool show = true;
                 if (s.Phase == Phase::Landed)
                     show = now - s.ActualArr < Config::g_Settings.LandedHoldMin * 60;
@@ -258,8 +264,9 @@ namespace Features::Flights::Tracker
                     s.From == home && now - std::max(s.ActualDep, s.EstDep) < after)
                     busy = true;
             }
+            // Still heading in. Landed ones are covered by afterLastFlightMin above, not landedHoldMin.
             for (const auto& r : vm.Arrivals)
-                if (r.Unscheduled)
+                if (r.Unscheduled && !r.Done)
                     busy = true;
             bool soon = vm.Next.Valid && vm.Next.EstDep - now < settings.NightWakeBeforeMin * 60.0;
             LocalDate ld = LocalDateOf(now);
@@ -336,11 +343,11 @@ namespace Features::Flights::Tracker
         std::stable_sort(vm.Arrivals.begin(), vm.Arrivals.end(), byKey);
         std::stable_sort(vm.Departures.begin(), vm.Departures.end(), byKey);
 
-        // Empty section: say when the next one is instead of leaving a blank board.
-        auto nextOf = [&](bool arrival) -> std::wstring
+        const LocalDate today = LocalDateOf(now);
+        const LocalDate tomorrow = AddDays(today, 1);
+        const auto nextOf = [&](bool arrival, int firstDay) -> ListedMovement
         {
-            LocalDate today = LocalDateOf(now);
-            for (int off = 0; off <= 7; ++off)
+            for (int off = firstDay; off <= 7; ++off)
             {
                 LocalDate d = AddDays(today, off);
                 std::string ds = DateString(d);
@@ -366,20 +373,36 @@ namespace Features::Flights::Tracker
                 {
                     const Config::Airport* other = Config::g_Settings.FindAirport(arrival ? best->From : best->To);
                     std::wstring place = other ? TitleCase(other->City) : Widen(arrival ? best->From : best->To);
-                    std::wstring when = off == 0     ? std::wstring(Lang::T(L"later today", L"plus tard aujourd'hui"))
-                                        : off == 1   ? std::wstring(Lang::T(L"tomorrow", L"demain"))
-                                        : Lang::Fr() ? Lang::Lower(Lang::Day(d.Wday))
-                                                     : TitleCase(Lang::Day(d.Wday));
-                    return Lang::T(L"Next: ", L"Prochain : ") + Widen(best->Flight) +
-                           (arrival ? Lang::T(L" from ", L" de ") : Lang::T(L" to ", L" vers ")) + place + L"  ·  " + when + L" " +
-                           FormatHHMM(bestT);
+                    return {Widen(best->Flight), place, bestT};
                 }
             }
-            return L"";
+            return {};
+        };
+        const auto nextLine = [&](const ListedMovement& movement, bool arrival) -> std::wstring
+        {
+            if (movement.Time <= 0)
+                return L"";
+
+            const LocalDate day = LocalDateOf(movement.Time);
+            const std::wstring when = day.Key() == today.Key()      ? Lang::T(L"later today", L"plus tard aujourd'hui")
+                                      : day.Key() == tomorrow.Key() ? Lang::T(L"tomorrow", L"demain")
+                                      : Lang::Fr()                  ? Lang::Lower(Lang::Day(day.Wday))
+                                                                    : TitleCase(Lang::Day(day.Wday));
+            return Lang::T(L"Next: ", L"Prochain : ") + movement.Flight +
+                   (arrival ? Lang::T(L" from ", L" de ") : Lang::T(L" to ", L" vers ")) + movement.Place + L"  ·  " + when + L" " +
+                   FormatHHMM(movement.Time);
         };
         if (vm.Arrivals.empty())
-            vm.NextArrival = nextOf(true);
+            vm.NextArrival = nextLine(nextOf(true, 0), true);
         if (vm.Departures.empty())
-            vm.NextDeparture = nextOf(false);
+            vm.NextDeparture = nextLine(nextOf(false, 0), false);
+
+        // Today's arrivals already have tracker state, including cancellations and delays.
+        if (vm.NextListedArrival.Time == 0 || LocalDateOf(vm.NextListedArrival.Time).Key() != today.Key())
+        {
+            const ListedMovement next = nextOf(true, 1);
+            if (next.Time > 0 && (vm.NextListedArrival.Time == 0 || next.Time < vm.NextListedArrival.Time))
+                vm.NextListedArrival = next;
+        }
     }
 }

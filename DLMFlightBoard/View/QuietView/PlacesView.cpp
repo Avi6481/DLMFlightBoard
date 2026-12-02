@@ -1,12 +1,12 @@
 #include "Common.hpp"
 #include "QuietView.h"
 
+#include "Functions/FlightFeatures/Board/BoardData.h"
 #include "Functions/WeatherFeatures/Metars/Metars.h"
 #include "UI/Core/Draw.h"
 #include "UI/Core/Status.h"
 #include "UI/Core/Text.h"
 #include "UI/Style/Style.h"
-#include "UI/Widgets/Break/Break.h"
 #include "UI/Widgets/Icon/Icon.h"
 
 using namespace UI;
@@ -14,47 +14,68 @@ using namespace Features::Weather;
 
 namespace View::Quiet
 {
-    static constexpr size_t MaxPlaces = 4;
-    static constexpr float BreakBaseline = 14.f;
-    static constexpr float FirstRow = 58.f;
-    static constexpr float RowHeight = 46.f;
-    static constexpr float IconSize = 28.f;
-    static constexpr float TempX = 190.f;      // from the left edge
-    static constexpr float ConditionX = 280.f; // from the left edge
+    static constexpr size_t MaxPlaces = 5;
+    static constexpr float RowHeight = 34.f;
 
-    // WHERE YOU'RE GOING ─────────────────────
-    // SUDBURY     ☁  −1°   Mostly Cloudy   24–33 km/h
-    void PlacesView(float left, float right, float top)
+    static void DrawPlace(const Metar& metar, float left, float right, float baseline, bool nextStop)
     {
-        const Style::StyleConfig& S = Style::Style;
-        const std::vector<Metar>& stations = Metars::Stations;
-        const double now = Core::g_Status.Now;
+        const Style::StyleConfig& style = Style::Style;
+        const D2D1_COLOR_F text = Core::Color(style.Text);
+        const D2D1_COLOR_F soft = Core::Color(style.TextSoft);
+        const float width = right - left;
+        const float iconX = left + width * 0.27f;
+        const float tempX = left + width * 0.33f;
+        const float conditionX = left + width * 0.46f;
 
-        if (stations.empty())
-            return;
-        Widgets::Break(Lang::T(L"WEATHER WHERE YOU'RE GOING", L"MÉTÉO À DESTINATION"), left, right, top + BreakBaseline);
+        Core::Text(Font::OverTitle, metar.Place, left, baseline, nextStop ? Core::Color(style.Info) : text, Align::Left, iconX - left - 21.f);
+        Widgets::Icon(metar.IconCode >= 0 ? Icons::CanadaIcon(metar.IconCode) : Icons::WeatherIcon(metar.Wx, metar.Cover, Metars::IsDay(metar, Core::g_Status.Now)), {iconX, baseline - 6.f}, 22.f, Core::Color(style.Info));
+        Core::Text(Font::HeroCount, Metars::Temperature(metar), tempX, baseline + 2.f, text, Align::Left, conditionX - tempX - 8.f);
 
-        float baseline = top + FirstRow;
-        for (size_t i = 0; i < std::min(stations.size(), MaxPlaces); ++i)
-        {
-            const Metar& metar = stations[i];
-            Core::Text(Font::HeroLabel, metar.Place, left, baseline, Core::Color(S.TextSoft), Align::Left, TempX - IconSize - 24, 2.f);
-            Widgets::Icon(Icons::WeatherIcon(metar.Wx, metar.Cover, Metars::IsDay(metar, now)), {left + TempX - IconSize / 2 - 12, baseline - 8}, IconSize, Core::Color(S.Text));
-            Core::Text(Font::HeroDestSmall, Metars::Temperature(metar), left + TempX, baseline + 4, Core::Color(S.Text));
-
-            const std::wstring wind = Metars::Wind(metar);
-            float windWidth = wind.empty() ? 0.f : Core::Text(Font::OverText, wind, right, baseline, Core::Color(S.TextSoft), Align::Right).width + 20;
-            Core::Text(Font::OverText, Metars::Condition(metar), left + ConditionX, baseline, Core::Color(S.Text), Align::Left, right - windWidth - left - ConditionX);
-            baseline += RowHeight;
-        }
+        const std::wstring wind = Metars::Wind(metar);
+        const float windWidth = Core::Text(Font::OverText, wind, right, baseline, soft, Align::Right, width * 0.27f).width;
+        Core::Text(Font::OverText, Metars::Condition(metar), conditionX, baseline, soft, Align::Left, right - windWidth - conditionX - 14.f);
     }
 
-    // Weather: Environment and Climate Change Canada · flights: FlightAware
-    void CreditsView(float left, float right, float baseline)
+    float PlacesView(float left, float right, float top)
     {
-        const Style::StyleConfig& S = Style::Style;
-        Core::Text(Font::Foot, Lang::T(L"WEATHER ENVIRONMENT AND CLIMATE CHANGE CANADA  ·  AVIATIONWEATHER.GOV  ·  FLIGHTS FLIGHTAWARE",
-                                       L"MÉTÉO ENVIRONNEMENT ET CHANGEMENT CLIMATIQUE CANADA  ·  AVIATIONWEATHER.GOV  ·  VOLS FLIGHTAWARE"),
-                   right, baseline, Core::Color(S.TextDisabled), Align::Right, right - left, 1.f);
+        const Style::StyleConfig& style = Style::Style;
+        const std::vector<Metar>& stations = Metars::Stations;
+        const size_t count = std::min(stations.size(), MaxPlaces);
+        const float bottom = top + PanelHeaderHeight + std::max(61.f, static_cast<float>(count) * RowHeight + 6.f);
+        DrawPanel({left, top, right, bottom}, Lang::T(L"Destination Weather", L"Météo à destination"), style.Info);
+
+        left += PanelPadding;
+        right -= PanelPadding;
+        if (count == 0)
+        {
+            Core::Text(Font::HeroText, Lang::T(L"Airport weather reports are unavailable.", L"Les relevés météo des aéroports sont indisponibles."),
+                       left, top + 82.f, Core::Color(style.TextSoft), Align::Left, right - left);
+            return bottom;
+        }
+
+        const std::string& destination = Features::Flights::BoardData::Current().Next.DestCode;
+        const auto match = std::find_if(stations.begin(), stations.end(), [&](const Metar& metar)
+                                       { return metar.Station == destination; });
+        const Metar* nextStop = match == stations.end() ? nullptr : &*match;
+        float baseline = top + PanelHeaderHeight + 26.f;
+        size_t drawn = 0;
+        if (nextStop)
+        {
+            DrawPlace(*nextStop, left, right, baseline, true);
+            baseline += RowHeight;
+            ++drawn;
+        }
+        for (const Metar& metar : stations)
+        {
+            if (drawn == count)
+                break;
+            if (&metar == nextStop)
+                continue;
+
+            DrawPlace(metar, left, right, baseline, false);
+            baseline += RowHeight;
+            ++drawn;
+        }
+        return bottom;
     }
 }

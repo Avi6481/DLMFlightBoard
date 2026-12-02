@@ -2,6 +2,13 @@
 
 namespace UI::Style
 {
+    struct QuietStyle
+    {
+        bool CompactEmptyFlights = true;
+        float RoadScrollSpeed = 40.f;
+        float RoadScrollPauseSeconds = 2.f;
+    };
+
     // Colours by job (0xRRGGBB). Drawing code only ever uses these names.
     struct StyleConfig
     {
@@ -26,6 +33,7 @@ namespace UI::Style
         uint32_t Aurora; // northern lights
 
         float NightBrightness; // the night screen's text and accents are dimmed to this
+        QuietStyle Quiet;
     };
 
     extern StyleConfig Style;

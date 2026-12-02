@@ -7,6 +7,8 @@
 #include "UI/Style/Layout.h"
 #include "UI/Style/Tones.h"
 #include "UI/Widgets/Animation/Animation.h"
+#include "UI/Widgets/Card/Card.h"
+#include "UI/Widgets/Highlight/Highlight.h"
 #include "UI/Widgets/Pill/Pill.h"
 #include "UI/Widgets/Progress/Progress.h"
 
@@ -26,6 +28,8 @@ namespace UI::Widgets
         float Rise = 0.f;
         bool Alive = false;
         bool Init = false;
+        bool NextDeparture = false;
+        float Highlight = 0.f;
 
         D2D1_COLOR_F StatusColor{};
         D2D1_COLOR_F EstColor{};
@@ -50,8 +54,8 @@ namespace UI::Widgets
 
         FlightRowColumns columns;
         columns.Flight = left;
-        columns.Place = left + width * 0.265f;
-        columns.PlaceWidth = width * 0.30f;
+        columns.Place = left + width * 0.245f;
+        columns.PlaceWidth = width * 0.32f;
         columns.Sched = left + width * 0.585f;
         columns.Est = left + width * 0.70f;
         columns.Status = left + width * 0.815f;
@@ -65,7 +69,7 @@ namespace UI::Widgets
             state.Alive = false;
     }
 
-    void FlightRow(const BoardRow& row, float y)
+    void FlightRow(const BoardRow& row, float y, bool nextDeparture)
     {
         const Animation::AnimationStyle& motion = Animation::g_AnimationStyle;
         const bool primed = Core::g_Status.Primed;
@@ -78,6 +82,7 @@ namespace UI::Widgets
             state.Y = y;
             state.Alpha = primed ? 0.f : 1.f;
             state.Rise = primed ? motion.EntranceRise : 0.f;
+            state.Highlight = !primed && nextDeparture ? 1.f : 0.f;
             state.StatusColor = Style::ToneColor(row.StatusTone);
             state.EstColor = Style::ToneColor(row.EstTone);
             state.Progress = static_cast<float>(row.Progress);
@@ -100,6 +105,7 @@ namespace UI::Widgets
         }
 
         state.Row = row;
+        state.NextDeparture = nextDeparture;
         state.TargetY = y;
         state.Alive = true;
     }
@@ -116,6 +122,7 @@ namespace UI::Widgets
                 state.Y = Animation::Ease(state.Y, state.TargetY, motion.RowGlide);
                 state.Alpha = Animation::Ease(state.Alpha, 1.f, motion.RowFade);
                 state.Rise = Animation::Ease(state.Rise, 0.f, motion.RowFade);
+                state.Highlight = Animation::Ease(state.Highlight, state.NextDeparture ? 1.f : 0.f, motion.HighlightGlide);
                 state.StatusColor = Animation::EaseColor(state.StatusColor, Style::ToneColor(state.Row.StatusTone), motion.ToneFade);
                 state.EstColor = Animation::EaseColor(state.EstColor, Style::ToneColor(state.Row.EstTone), motion.ToneFade);
                 state.StatusMix = Animation::Ease(state.StatusMix, 1.f, motion.TextFade);
@@ -157,9 +164,17 @@ namespace UI::Widgets
         const float y = Core::Snap(top + state.Y + state.Rise);
         const float line1 = y + S.Height * 0.434f;
         const float line2 = y + S.Height * 0.763f;
-        const float width = columns.Right - columns.Flight;
+        const float flightWidth = columns.Place - columns.Flight - 10.f;
 
-        Core::HLine(columns.Flight - 10, columns.Right + 10, y + S.Height - 1, Core::Color(S.Line, 0.5f * alpha));
+        const float left = columns.Flight - 6.f;
+        if (state.Highlight > 0.01f)
+        {
+            const D2D1_RECT_F highlight{Core::Snap(left), Core::Snap(y + 4.f), Core::Snap(columns.Right + 4.f), Core::Snap(y + S.Height - 4.f)};
+            const float highlightAlpha = state.Highlight * alpha;
+            Highlight(highlight, highlightAlpha);
+            LeftAccent(highlight, g_HighlightStyle.Rounding, g_CardStyle.AccentBar, Style::ToneColor(Tone::Info, highlightAlpha));
+        }
+        Core::HLine(left, columns.Right + 4.f, y + S.Height - 1, Core::Color(S.Line, 0.5f * alpha));
 
         if (row.Live)
         {
@@ -170,8 +185,8 @@ namespace UI::Widgets
         }
 
         // flight + aircraft
-        Core::Text(Font::Flight, row.Flight, columns.Flight, line1, Core::Color(row.Unscheduled ? S.Unscheduled : S.Text, alpha), Align::Left, width * 0.25f, 0.5f);
-        Core::Text(Font::Sub, row.Sub, columns.Flight, line2, Core::Color(S.TextSoft, alpha), Align::Left, width * 0.25f + 6);
+        Core::Text(Font::Flight, row.Flight, columns.Flight, line1, Core::Color(row.Unscheduled ? S.Unscheduled : S.Text, alpha), Align::Left, flightWidth, 0.5f);
+        Core::Text(Font::Sub, row.Sub, columns.Flight, line2, Core::Color(S.TextSoft, alpha), Align::Left, flightWidth);
 
         // where to, and under it either how far along it is or a line about its aircraft
         const Font placeFont = Core::TextWidth(Font::Place, row.Place, 1.f) > columns.PlaceWidth ? Font::PlaceSmall : Font::Place;
@@ -184,7 +199,7 @@ namespace UI::Widgets
             Progress(columns.Place, columns.Place + columns.PlaceWidth - 28, line2 - 5, state.Progress, color, alpha);
         }
         else
-            Core::Text(Font::Placesub, row.PlaceSub, columns.Place, line2, Style::ToneColor(row.PlaceSubTone, alpha), Align::Left, width * 0.31f);
+            Core::Text(Font::Placesub, row.PlaceSub, columns.Place, line2, Style::ToneColor(row.PlaceSubTone, alpha), Align::Left, columns.PlaceWidth);
 
         // scheduled, estimated (cross-fading when it changes) and the delay line typing out under it
         Core::Text(Font::Time, row.Sched, columns.Sched, line1, Core::Color(S.TextSoft, alpha));

@@ -23,18 +23,18 @@ namespace View::Board
         WeatherView();
 
         AlertView();
-        InboundView();
+        const std::string_view featuredDeparture = FlightFocusView();
         OtherInboundView();
-        LaterTodayView();
-        ComingUpView();
+        LaterTodayView(featuredDeparture);
         TodayView();
+        ComingUpView();
         OverheadView();
     }
 
     void Reset()
     {
         Widgets::ResetFlightRows();
-        ResetInbound();
+        ResetFlightFocus();
         ResetOverhead();
     }
 }

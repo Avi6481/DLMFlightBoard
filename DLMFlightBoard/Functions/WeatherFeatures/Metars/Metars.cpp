@@ -14,6 +14,7 @@ namespace Features::Weather::Metars
     static std::mutex s_Mutex;
     static std::condition_variable s_Cv;
     static bool s_Stop = false;
+    static bool s_Kick = false; // CheckNow: ask again without waiting
     static std::thread s_Thread;
     static std::vector<Metar> s_Data;
 
@@ -81,6 +82,12 @@ namespace Features::Weather::Metars
                         break;
                     }
                 }
+                for (const auto& city : settings.WeatherCityPages)
+                {
+                    Metar m;
+                    if (FetchCityPage(city, m))
+                        list.push_back(m);
+                }
                 std::lock_guard<std::mutex> lock(s_Mutex);
                 s_Data = list;
                 return true;
@@ -98,8 +105,10 @@ namespace Features::Weather::Metars
             std::unique_lock<std::mutex> lock(s_Mutex);
             double wait = ok ? Config::g_Settings.WeatherIntervalMin * 60 : 120;
             if (s_Cv.wait_for(lock, std::chrono::milliseconds(static_cast<long long>(wait * 1000)), []
-                              { return s_Stop; }))
+                              { return s_Stop || s_Kick; }) &&
+                s_Stop)
                 return;
+            s_Kick = false;
         }
     }
 
@@ -124,6 +133,15 @@ namespace Features::Weather::Metars
         s_Cv.notify_all();
         if (s_Thread.joinable())
             s_Thread.join();
+    }
+
+    void CheckNow()
+    {
+        {
+            std::lock_guard<std::mutex> lock(s_Mutex);
+            s_Kick = true;
+        }
+        s_Cv.notify_all();
     }
 
     void Refresh()
@@ -163,14 +181,15 @@ namespace Features::Weather::Metars
 
     std::wstring Wind(const Metar& metar)
     {
-        if (metar.WindKt < 0)
+        const bool metric = metar.WindKmh >= 0;
+        if (!metric && metar.WindKt < 0)
             return L"";
 
-        if (metar.WindKt == 0)
+        if ((metric ? metar.WindKmh : metar.WindKt) == 0)
             return Lang::T(L"calm", L"calme");
 
-        int kmh = UI::Units::KmhFromKnots(metar.WindKt);
-        int gust = metar.GustKt > 0 ? UI::Units::KmhFromKnots(metar.GustKt) : 0;
+        int kmh = metric ? metar.WindKmh : UI::Units::KmhFromKnots(metar.WindKt);
+        int gust = metric ? std::max(metar.GustKmh, 0) : metar.GustKt > 0 ? UI::Units::KmhFromKnots(metar.GustKt) : 0;
         return std::to_wstring(kmh) + (gust > kmh ? L"–" + std::to_wstring(gust) : L"") + L" km/h";
     }
 
@@ -180,6 +199,17 @@ namespace Features::Weather::Metars
         if (condition.empty())
             return L"";
 
-        return Lang::Fr() ? Lang::SentenceCase(condition) : Flights::TitleCase(condition);
+        if (Lang::Fr())
+            return Lang::SentenceCase(condition);
+
+        // "A Mix of Sun and Cloud": small words stay lower case inside a title.
+        std::wstring title = Flights::TitleCase(condition);
+        for (const wchar_t* word : {L" Of ", L" And ", L" With ", L" Or ", L" The ", L" In "})
+        {
+            const std::wstring lower = Lang::Lower(word);
+            for (size_t at = title.find(word); at != std::wstring::npos; at = title.find(word, at + 1))
+                title.replace(at, lower.size(), lower);
+        }
+        return title;
     }
 }

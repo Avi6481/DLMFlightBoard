@@ -41,7 +41,7 @@ namespace View::Roads
         s_Pictures.clear();
     }
 
-    static ID2D1Bitmap* Picture(const RoadCamera& camera, UINT pixelWidth, UINT pixelHeight)
+    static ID2D1Bitmap* Picture(const RoadCamera& camera, UINT pixelWidth, UINT pixelHeight, bool requireCurrent)
     {
         CameraPicture& picture = s_Pictures[camera.ViewId];
         picture.UsedFrame = Core::g_Status.Frame;
@@ -49,7 +49,7 @@ namespace View::Roads
             return picture.Bitmap.Get();
 
         if (!camera.Jpeg)
-            return picture.Bitmap.Get();
+            return requireCurrent ? nullptr : picture.Bitmap.Get();
 
         if (ComPtr<ID2D1Bitmap> bitmap = Core::DecodeImage(*camera.Jpeg, pixelWidth, pixelHeight))
         {
@@ -57,8 +57,9 @@ namespace View::Roads
             picture.Fetched = camera.Fetched;
             picture.Width = pixelWidth;
             picture.Height = pixelHeight;
+            return picture.Bitmap.Get();
         }
-        return picture.Bitmap.Get();
+        return requireCurrent ? nullptr : picture.Bitmap.Get();
     }
 
     static void ForgetUnusedPictures()
@@ -75,22 +76,29 @@ namespace View::Roads
         }
     }
 
-    static void DrawPicture(const RoadCamera* camera, const D2D1_RECT_F& frame, float alpha)
+    static bool DrawPicture(const RoadCamera* camera, const D2D1_RECT_F& frame, float alpha, bool requireCurrent = false)
     {
-        if (!camera || alpha <= 0.003f)
-            return;
+        if (!camera || alpha <= 0.003f || frame.right <= frame.left || frame.bottom <= frame.top)
+            return false;
 
         const float scale = Core::g_Status.Dpi / 96.f;
         const float pixelWidth = (frame.right - frame.left) * scale;
         const float pixelHeight = (frame.bottom - frame.top) * scale;
-        ID2D1Bitmap* bitmap = Picture(*camera, static_cast<UINT>(std::lround(pixelWidth)), static_cast<UINT>(std::lround(pixelHeight)));
+        ID2D1Bitmap* bitmap = Picture(*camera, static_cast<UINT>(std::lround(pixelWidth)), static_cast<UINT>(std::lround(pixelHeight)), requireCurrent);
         if (!bitmap)
-            return;
+            return false;
 
         // Already scaled to cover the frame; crop the overhang.
         const D2D1_SIZE_F size = bitmap->GetSize();
         const D2D1_RECT_F source{(size.width - pixelWidth) / 2, (size.height - pixelHeight) / 2, (size.width + pixelWidth) / 2, (size.height + pixelHeight) / 2};
         Core::Context()->DrawBitmap(bitmap, frame, alpha, D2D1_INTERPOLATION_MODE_LINEAR, &source);
+        return true;
+    }
+
+    bool DrawCameraSnapshot(const RoadCamera& camera, const D2D1_RECT_F& frame)
+    {
+        ForgetUnusedPictures();
+        return DrawPicture(&camera, frame, 1.f, true);
     }
 
     // COCHRANE – NORTH BAY · Highway 11 near Highway 65                [12 min ago]

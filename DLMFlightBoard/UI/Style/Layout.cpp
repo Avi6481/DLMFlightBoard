@@ -27,8 +27,8 @@ namespace UI::Style
         Layout.RoadsHeight = 276.f;
         Layout.TickerHeight = 40.f;
 
-        Layout.HeroHeight = 312.f;
-        Layout.RowHeight = 76.f;
+        Layout.HeroHeight = 272.f;
+        Layout.RowHeight = 68.f;
         Layout.ListRowHeight = 46.f;
         Layout.SideInset = 30.f;
 

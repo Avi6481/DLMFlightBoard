@@ -16,6 +16,7 @@ namespace View::Board
 {
     static constexpr float RowHeight = 44.f;
     static constexpr float GapBelow = 18.f;
+    static constexpr size_t MaxRows = 3;
 
     // "arrived about 10:22", "left 07:24"
     static std::wstring WhenText(const TodayItem& item)
@@ -37,20 +38,12 @@ namespace View::Board
         const std::vector<TodayItem>& today = BoardData::Current().Today;
 
         const size_t fit = Widgets::RowsThatFit(RowHeight, Widgets::g_BreakStyle.Height);
-        if (fit == 0)
+        if (fit == 0 || today.empty())
             return;
 
-        Widgets::Break(Lang::T(L"TODAY", L"AUJOURD'HUI"));
+        Widgets::Break(Lang::T(L"Recent Flights", L"Vols récents"), Lang::T(L"Today", L"Aujourd'hui"));
 
-        if (today.empty())
-        {
-            const Widgets::WidgetData row = Widgets::Begin(48);
-            Core::Text(Font::OverText, Lang::T(L"Nothing has landed or left yet today.", L"Rien n'a encore atterri ni décollé aujourd'hui."), row.X + 4, row.Y + 28,
-                       Core::Color(S.TextDisabled), Align::Left, row.Width);
-            return;
-        }
-
-        const size_t count = std::min(fit, today.size());
+        const size_t count = std::min({fit, today.size(), MaxRows});
         for (size_t i = 0; i < count; ++i)
         {
             const TodayItem& item = today[i];

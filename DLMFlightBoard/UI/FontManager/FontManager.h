@@ -42,6 +42,7 @@ namespace UI
         AlertTitle,
         NightClock,
         NightDate,
+        QuietTemp,
         Count
     };
 }

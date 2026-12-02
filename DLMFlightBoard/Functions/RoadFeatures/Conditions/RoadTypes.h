@@ -13,6 +13,7 @@ namespace Features::Roads
         bool PoorVisibility = false;
         bool Drifting = false;
         std::wstring Incident[2]; // a collision or incident on it right now (511), if any
+        std::wstring EventDescription[2]; // full 511 text for the incident or closure shown on this stretch
         struct Section
         {
             double Km = 0, MidLat = 0;

@@ -33,7 +33,7 @@
     "oldTextMaxAlpha": 0.35,
     "labelGlide": 12,        // map labels moving to a new spot
     "planeFade": 8,
-    "typeCharsPerSec": 40,   // typewriter speed for delay lines, notices, notifications
+    "typeCharsPerSec": 40,   // characters revealed per second for animated text
     "breathePeriod": 3.2,    // seconds per breath
     "pillPulseAlpha": 0.18,  // ARRIVING pills
     "screenFade": 6,         // whole-screen cross-fade for a language switch or night mode (~0.5 s)
@@ -52,6 +52,12 @@
     "gap": 56                // space between items
   },
 
+  "quiet": {
+    "compactEmptyFlights": true, // give the forecast the space when no flights are listed
+    "roadScrollSpeed": 40,       // DIPs per second for long 511 text on both screens, 0 uses an ellipsis
+    "roadScrollPauseSec": 2      // hold at each end so the text is easier to read
+  },
+
   "night": {
     "brightness": 0.6,       // night screen text and accents are dimmed to this
     "drift": 16,             // px the night screen wanders so nothing burns in
@@ -59,7 +65,7 @@
   },
 
   "board": {
-    "rowHeight": 76,
+    "rowHeight": 68,
     "sideInset": 30,
     "highlightFill": 0.086,  // 22/255
     "highlightBorder": 0.149,// 38/255

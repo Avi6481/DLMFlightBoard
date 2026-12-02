@@ -5,43 +5,84 @@
 #include "UI/Core/Draw.h"
 #include "UI/Core/Text.h"
 #include "UI/Style/Style.h"
-#include "UI/Widgets/Card/Card.h"
+#include "UI/Style/Tones.h"
+#include "UI/Widgets/Plane/Plane.h"
 
 using namespace UI;
 using namespace Features::Flights;
 
 namespace View::Quiet
 {
-    static constexpr float CardHeight = 150.f;
-    static constexpr float Pad = 30.f;
-
-    // NEXT DEPARTURE                         IN 1 H 36
-    // 13:45  TIMMINS
-    // PAG 4311 · Dash 8-300
-    float DepartureView(float left, float right, float top)
+    static D2D1_COLOR_F InboundColor(int phase)
     {
-        const Style::StyleConfig& S = Style::Style;
-        const NextFlight& next = BoardData::Current().Next;
-        const D2D1_RECT_F card{left, top, right, top + CardHeight};
-        const float x = card.left + Pad + 4;
-        const float r = card.right - Pad;
+        switch (phase)
+        {
+            case 2:
+                return Style::ToneColor(Features::Tone::Info);
+            case 3:
+                return Style::ToneColor(Features::Tone::Good);
+            case 4:
+                return Style::ToneColor(Features::Tone::Bad);
+            default:
+                return Core::Color(Style::Style.TextSoft);
+        }
+    }
 
-        Widgets::Card(card, Core::Color(S.Panel), Core::Color(S.Accent));
-        Core::Text(Font::HeroLabel, Lang::T(L"NEXT DEPARTURE", L"PROCHAIN DÉPART"), x, card.top + 40, Core::Color(S.TextDisabled), Align::Left, 0.f, 3.f);
+    void DepartureView(D2D1_RECT_F panel)
+    {
+        const Style::StyleConfig& style = Style::Style;
+        const NextFlight& next = BoardData::Current().Next;
+        DrawPanel(panel, Lang::T(L"Next Departure", L"Prochain départ"), style.Info, next.Countdown);
+
+        const float left = panel.left + PanelPadding;
+        const float right = panel.right - PanelPadding;
+        const float top = panel.top;
+        const D2D1_COLOR_F text = Core::Color(style.Text);
+        const D2D1_COLOR_F soft = Core::Color(style.TextSoft);
 
         if (!next.Valid)
         {
-            Core::Text(Font::HeroText, Lang::T(L"The next departure shows here as soon as FlightAware lists it.",
-                                               L"Le prochain départ s'affiche ici dès que FlightAware l'annonce."),
-                       x, card.top + 96, Core::Color(S.TextSoft), Align::Left, r - x);
-            return card.bottom;
+            Core::Text(Font::HeroDestSmall, Lang::T(L"No Departure Listed", L"Aucun départ affiché"), left, top + 121.f, text, Align::Left, right - left);
+            Core::Text(Font::HeroText, Lang::T(L"Check with dispatch for flight updates.", L"Consultez la répartition pour les mises à jour."),
+                       left, top + 156.f, soft, Align::Left, right - left);
+            return;
         }
 
-        Core::Text(Font::HeroCount, next.LaterDay ? next.DayLabel : next.Countdown, r, card.top + 40, Core::Color(S.TextSoft), Align::Right, 0.f, 2.f);
-        const float timeWidth = Core::Text(Font::HeroDest, FormatHHMM(next.EstDep), x - 2, card.top + 100, Core::Color(S.Text)).width;
-        const float cityX = x + timeWidth + 26;
-        Core::Text(next.DestCity.size() > 14 ? Font::Place : Font::HeroDestSmall, next.DestCity, cityX, card.top + 98, Core::Color(S.Text), Align::Left, r - cityX, 1.f);
-        Core::Text(Font::HeroText, next.Flight + (next.Aircraft.empty() ? L"" : L"  ·  " + next.Aircraft), x, card.top + 132, Core::Color(S.TextSoft), Align::Left, r - x);
-        return card.bottom;
+        const float timeWidth = Core::Text(Font::HeroTime, FormatHHMM(next.EstDep), left, top + 129.f, Core::Color(style.Info)).width;
+        const float cityX = left + timeWidth + 24.f;
+        const float cityWidth = right - cityX;
+        Font cityFont = Font::HeroDest;
+        if (Core::TextWidth(cityFont, next.DestCity) > cityWidth)
+            cityFont = Core::TextWidth(Font::HeroDestSmall, next.DestCity) <= cityWidth ? Font::HeroDestSmall : Font::Flight;
+        Core::Text(cityFont, next.DestCity, cityX, top + 113.f, text, Align::Left, cityWidth);
+
+        std::wstring flight = next.Flight;
+        if (!next.Aircraft.empty())
+            flight += L"  ·  " + next.Aircraft;
+        Core::Text(Font::HeroText, flight, cityX, top + 143.f, soft, Align::Left, cityWidth);
+
+        if (next.SchedDep > 0 && std::abs(next.EstDep - next.SchedDep) >= 60)
+        {
+            const std::wstring scheduled = Lang::T(L"Scheduled ", L"Prévu à ") + FormatHHMM(next.SchedDep);
+            Core::Text(Font::OverText, scheduled, left, top + 154.f, Style::ToneColor(next.TimeTone), Align::Left, timeWidth + 14.f);
+        }
+
+        const float baseline = panel.bottom - 20.f;
+        if (!next.AircraftText.empty())
+        {
+            Core::HLine(left, right, panel.bottom - 52.f, Core::Color(style.Border));
+            const D2D1_COLOR_F color = InboundColor(next.AircraftPhase);
+            Widgets::Plane({left + 9.f, baseline - 7.f}, next.AircraftPhase == 2 ? Widgets::PlaneHeading::Descending : Widgets::PlaneHeading::Level, 0.58f, color);
+            Core::Text(Font::HeroText, next.AircraftText, left + 30.f, baseline, color, Align::Left, right - left - 30.f);
+        }
+        else if (next.EstArr > next.EstDep)
+        {
+            Core::HLine(left, right, panel.bottom - 52.f, Core::Color(style.Border));
+            std::wstring eta = Lang::T(L"Destination ETA ", L"Arrivée à destination vers ") + FormatHHMM(next.EstArr);
+            const LocalDate arrival = LocalDateOf(next.EstArr);
+            if (arrival.Key() != LocalDateOf(next.EstDep).Key())
+                eta += L"  ·  " + FormatDateLine(next.EstArr);
+            Core::Text(Font::HeroText, eta, left, baseline, soft, Align::Left, right - left);
+        }
     }
 }

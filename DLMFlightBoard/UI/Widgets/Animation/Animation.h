@@ -23,4 +23,21 @@ namespace UI::Animation
         std::wstring Visible() const;
         double DoneAt() const;
     };
+
+    class TypewriterTransition
+    {
+    public:
+        void Set(const std::wstring& text);
+        const std::wstring& Text() const;
+        size_t Count() const;
+        std::wstring Visible() const;
+        float Alpha() const;
+
+    private:
+        TypewriterState m_Writer;
+        std::wstring m_Target;
+        uint64_t m_Frame = 0;
+        double m_FadeStart = 0;
+        bool m_Fading = false;
+    };
 }

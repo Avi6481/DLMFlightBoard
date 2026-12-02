@@ -19,4 +19,8 @@ namespace UI
     };
     void ForceScreen(Screen screen);
     Screen ForcedScreen();
+
+    // --debug: "en", "fr" or "alternate" in place of settings.json. Empty goes back to the setting.
+    void ForceLanguage(const std::string& language);
+    const std::string& ForcedLanguage();
 }

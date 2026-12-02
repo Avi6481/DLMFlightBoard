@@ -331,6 +331,9 @@
     <ClCompile Include="Functions\WeatherFeatures\Metars\Metars.cpp">
       <Filter>Functions\WeatherFeatures\Metars</Filter>
     </ClCompile>
+    <ClCompile Include="Functions\WeatherFeatures\Metars\CityPage.cpp">
+      <Filter>Functions\WeatherFeatures\Metars</Filter>
+    </ClCompile>
     <ClCompile Include="Main\Main.cpp">
       <Filter>Main</Filter>
     </ClCompile>
@@ -496,7 +499,7 @@
     <ClCompile Include="View\BoardView\ComingUpView.cpp">
       <Filter>View\BoardView</Filter>
     </ClCompile>
-    <ClCompile Include="View\BoardView\InboundView.cpp">
+    <ClCompile Include="View\BoardView\FlightFocusView.cpp">
       <Filter>View\BoardView</Filter>
     </ClCompile>
     <ClCompile Include="View\BoardView\LaterTodayView.cpp">
@@ -559,7 +562,16 @@
     <ClCompile Include="View\QuietView\DepartureView.cpp">
       <Filter>View\QuietView</Filter>
     </ClCompile>
+    <ClCompile Include="View\QuietView\ArrivalView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
     <ClCompile Include="View\QuietView\TodayView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\HeadlinesView.cpp">
+      <Filter>View\QuietView</Filter>
+    </ClCompile>
+    <ClCompile Include="View\QuietView\RoadsHomeView.cpp">
       <Filter>View\QuietView</Filter>
     </ClCompile>
     <ClCompile Include="View\QuietView\PlacesView.cpp">

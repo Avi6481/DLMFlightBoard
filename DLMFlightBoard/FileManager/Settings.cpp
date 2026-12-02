@@ -199,6 +199,13 @@ namespace Config
                 for (auto& x : st)
                     s.WeatherStations.push_back(ToUpperAscii(x));
             }
+            if (wx["cityPages"].IsArray())
+            {
+                s.WeatherCityPages.clear();
+                for (const Json::Value& city : wx["cityPages"].Arr)
+                    if (!city["city"].Str().empty() && !city["id"].Str().empty())
+                        s.WeatherCityPages.push_back({Widen(ToUpperAscii(city["city"].Str())), city["id"].Str()});
+            }
             s.WeatherIntervalMin = std::max(2.0, wx["intervalMin"].Num(10));
         }
 
@@ -287,6 +294,24 @@ namespace Config
                 s.NewsSource[0] = Widen(tk["sourceEn"].Str());
             if (tk.Has("sourceFr"))
                 s.NewsSource[1] = Widen(tk["sourceFr"].Str());
+            for (int language = 0; language < 2; ++language)
+            {
+                const Json::Value& feeds = tk[language == 0 ? "newsFeedsEn" : "newsFeedsFr"];
+                if (!feeds.IsArray())
+                    continue;
+
+                auto& extra = s.ExtraNewsFeeds[language];
+                extra.clear();
+                for (const Json::Value& feed : feeds.Arr)
+                {
+                    const std::string source = Trim(feed["source"].Str());
+                    const std::string url = Trim(feed["url"].Str());
+                    if (!source.empty() && (url.starts_with("https://") || url.starts_with("http://")))
+                        extra.push_back({Widen(source), Widen(url)});
+                    if (extra.size() >= 8)
+                        break;
+                }
+            }
         }
 
         const auto& rd = root["roads"];

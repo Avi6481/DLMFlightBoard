@@ -62,6 +62,18 @@ namespace UI
         return s_Forced;
     }
 
+    static std::string s_ForcedLanguage;
+
+    void ForceLanguage(const std::string& language)
+    {
+        s_ForcedLanguage = language;
+    }
+
+    const std::string& ForcedLanguage()
+    {
+        return s_ForcedLanguage;
+    }
+
     bool Idle()
     {
         return s_ModeInit && Core::g_Status.Night && s_FadeAlpha <= 0.f;
@@ -94,10 +106,12 @@ namespace UI
     {
         const Config::Settings& settings = Config::g_Settings;
 
-        if (settings.Language == "fr")
+        const std::string& language = s_ForcedLanguage.empty() ? settings.Language : s_ForcedLanguage;
+
+        if (language == "fr")
             return Lang::Language::Fr;
 
-        if (settings.Language == "en")
+        if (language == "en")
             return Lang::Language::En;
 
         const long long slot = static_cast<long long>(std::floor(now / std::max(5.0, settings.LanguageSeconds)));

@@ -117,11 +117,24 @@ namespace UI::Style
         };
         ReadFloats(root["night"], night);
 
+        const Json::Value& quiet = root["quiet"];
+        Style.Quiet.CompactEmptyFlights = quiet["compactEmptyFlights"].Boolean(Style.Quiet.CompactEmptyFlights);
+        const FloatField quietFields[] = {
+            {"roadScrollSpeed", &Style.Quiet.RoadScrollSpeed},
+            {"roadScrollPauseSec", &Style.Quiet.RoadScrollPauseSeconds},
+        };
+        ReadFloats(quiet, quietFields);
+
         // Keep values sane: a typo must never break the screen.
         Layout.RowHeight = std::clamp(Layout.RowHeight, 48.f, 140.f);
         Layout.TickerHeight = std::clamp(Layout.TickerHeight, 28.f, 80.f);
         Layout.NightDriftPeriod = std::max(30.f, Layout.NightDriftPeriod);
         Style.NightBrightness = std::clamp(Style.NightBrightness, 0.15f, 1.f);
+        if (Style.Quiet.RoadScrollSpeed > 0.f)
+            Style.Quiet.RoadScrollSpeed = std::clamp(Style.Quiet.RoadScrollSpeed, 10.f, 120.f);
+        else
+            Style.Quiet.RoadScrollSpeed = 0.f;
+        Style.Quiet.RoadScrollPauseSeconds = std::clamp(Style.Quiet.RoadScrollPauseSeconds, 0.f, 8.f);
     }
 
     static void ApplyMap(const Json::Value& root)

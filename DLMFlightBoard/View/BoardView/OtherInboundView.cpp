@@ -26,6 +26,8 @@ namespace View::Board
 
         for (size_t i = 1; i < board.Inbound.size() && i < MaxFlights; ++i)
         {
+            if (Widgets::Remaining() < RowHeight)
+                break;
             const InboundInfo& flight = board.Inbound[i];
             if (flight.Stage == 3)
                 continue; // already arrived

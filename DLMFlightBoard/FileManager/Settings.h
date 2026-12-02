@@ -8,6 +8,17 @@ namespace Json
 // Config\settings.json, read once at start-up.
 namespace Config
 {
+    struct NewsFeed
+    {
+        std::wstring Source, Url;
+    };
+
+    struct CityWeather
+    {
+        std::wstring City; // what the board shows, e.g. BARRIE
+        std::string Id;    // Environment Canada city page, e.g. on-151
+    };
+
     struct Airport
     {
         std::string Code;  // e.g. CDT9
@@ -96,6 +107,7 @@ namespace Config
 
         bool WeatherEnabled = true;
         std::vector<std::string> WeatherStations{"CYSB", "CYYB", "CYTS", "CYYZ"};
+        std::vector<CityWeather> WeatherCityPages{{L"BARRIE", "on-151"}}; // towns with no airport report
         double WeatherIntervalMin = 10;
         MineWeatherConfig MineWeather;
         QuietConfig Quiet;
@@ -113,8 +125,8 @@ namespace Config
         double DepartedHoldMin = 30;   // keep departed flights on the board this long
         double OnTimeToleranceMin = 5;
         // Board language: "en", "fr", or "alternate" (switches every languageSeconds).
-        std::string Language = "alternate";
-        double LanguageSeconds = 20;
+        std::string Language = "en";
+        double LanguageSeconds = 60;
         // Night screen: a dim clock + next departure while nothing is flying and nothing leaves soon.
         bool NightEnabled = true;
         double NightWakeBeforeMin = 90;                  // full board this long before the next departure
@@ -130,6 +142,7 @@ namespace Config
         bool TickerNews = true;
         std::wstring NewsUrl[2] = {L"https://www.cbc.ca/webfeed/rss/rss-canada", L"https://ici.radio-canada.ca/rss/4159"};
         std::wstring NewsSource[2] = {L"CBC NEWS", L"RADIO-CANADA"};
+        std::vector<NewsFeed> ExtraNewsFeeds[2]; // more RSS feeds from settings.json, none by default
         // Ontario 511 roads (needs the free developer key from 511on.ca)
         bool RoadsEnabled = true;
         std::string RoadsKey;
