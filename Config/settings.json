@@ -37,7 +37,8 @@
 
   // METAR weather from aviationweather.gov (CDT9 has no weather report; these are the origin airports).
   // Shown left to right in the header. If they don't all fit, the first ones in the list are dropped.
-  "weather": { "enabled": true, "stations": ["CYSB", "CYYB", "CYTS", "CYYZ"], "intervalMin": 10 },
+  // Towns with no airport report come from Environment Canada city pages (Barrie = on-151).
+  "weather": { "enabled": true, "stations": ["CYSB", "CYYB", "CYTS", "CYYZ"], "cityPages": [{ "city": "BARRIE", "id": "on-151" }], "intervalMin": 10 },
 
   // Weather at the mine from Environment Canada (free). CDT9 has no weather report, so "now" is the
   // nearest automatic station (KES = Kesagami, ~45 km) and the outlook is the area's public
@@ -61,21 +62,30 @@
     "landedHoldMin": 45,       // landed arrivals stay on the board this long
     "departedHoldMin": 30,
     "onTimeToleranceMin": 5,   // within +/- this many minutes counts as ON TIME
-    "language": "alternate",   // "en", "fr", or "alternate" (switches with a cross-fade)
-    "languageSeconds": 20,     // how long each language stays up when alternating
+    "language": "en",          // "en", "fr", or "alternate" (switches with a cross-fade); the debug panel can override it
+    "languageSeconds": 60,     // how long each language stays up when alternating
     // Night screen: a dim clock and the next departure, only between "from" and "to", while
     // nothing is flying and the next departure is more than wakeBeforeMin away.
     "night": { "enabled": true, "from": "21:00", "to": "05:00", "afterLastFlightMin": 30, "wakeBeforeMin": 90 }
   },
 
   // CP24-style ticker along the bottom: closures and incidents on the roads home (Ontario 511),
-  // Environment Canada warnings, and Canada headlines (CBC News in English, Radio-Canada in
-  // French; headlines only, credited). "news": false keeps just the road and weather alerts.
+  // Environment Canada warnings, and headlines (CBC News in English, Radio-Canada in French, plus
+  // the newsFeedsEn/Fr outlets; headlines only, credited). "news": false also hides the
+  // quiet-screen headlines. The outlets take turns, so one busy feed doesn't fill the list.
   "ticker": {
     "enabled": true,
     "news": true,
     "newsEn": "https://www.cbc.ca/webfeed/rss/rss-canada",
-    "newsFr": "https://ici.radio-canada.ca/rss/4159"
+    "newsFr": "https://ici.radio-canada.ca/rss/4159",
+    "newsFeedsEn": [
+      { "source": "CP24", "url": "https://www.cp24.com/arc/outboundfeeds/rss/" },
+      { "source": "Global News", "url": "https://globalnews.ca/feed/" },
+      { "source": "CBC Sudbury", "url": "https://www.cbc.ca/webfeed/rss/rss-canada-sudbury" }
+    ],
+    "newsFeedsFr": [
+      { "source": "ICI Nord de l'Ontario", "url": "https://ici.radio-canada.ca/info/rss/regions/nord-de-ontario/en-continu" }
+    ]
   },
 
   // Ontario 511 road conditions, closures and highway cameras for the drives home.
