@@ -36,10 +36,14 @@ Every push to `main` is also built on GitHub. The ready-to-run app goes to the `
 
 ## Putting it on the TV
 
-1. On the TV PC, get the built app:
-   `git clone -b release https://github.com/Avi6481/DLMFlightBoard.git C:\DLMFlightBoard`
-2. Put the Ontario 511 key in `Config\secrets.json`.
-3. Press **Win+R**, type `shell:startup`, and put a shortcut to `update.bat` there.
+On the TV PC, open PowerShell (no admin needed) and run:
 
-`update.bat` closes the board, pulls the latest build and starts it again. It runs on every
-start-up, so restarting the PC is enough to update it.
+```powershell
+irm https://raw.githubusercontent.com/Avi6481/DLMFlightBoard/main/Deploy/install.ps1 | iex
+```
+
+It asks for the Ontario 511 key, installs the board to `%LOCALAPPDATA%\DLMFlightBoard` and starts
+it at every log-on. It doesn't need git or a GitHub login.
+
+From then on `Board.ps1` runs hidden in the background. Every 10 minutes it checks the `release`
+branch and installs a new build if there is one, and it reopens the board if it closes.

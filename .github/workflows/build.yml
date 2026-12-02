@@ -46,8 +46,7 @@ jobs:
           Copy-Item x64\Release\DLMFlightBoard.exe $dir
           Copy-Item x64\Release\Assets $dir -Recurse
           Copy-Item x64\Release\Config $dir -Recurse
-          Copy-Item Deploy\update.bat $dir
-          Copy-Item Deploy\.gitignore $dir
+          Copy-Item Deploy\Board.ps1 $dir
 
           git -C $dir add -A
           if (git -C $dir status --porcelain) {
