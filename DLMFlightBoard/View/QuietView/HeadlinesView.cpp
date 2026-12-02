@@ -17,8 +17,14 @@ namespace View::Quiet
 {
     static constexpr double MinStorySeconds = 10.0;
     static constexpr double MaxStorySeconds = 20.0;
-    static constexpr double BaseSeconds = 4.0;     // to notice a new story
-    static constexpr double SecondsPerChar = 0.05; // then time to read it
+    static constexpr double MaxLongStorySeconds = 40.0; // a summary that has to scroll
+    static constexpr double BaseSeconds = 4.0;          // to notice a new story
+    static constexpr double SecondsPerChar = 0.05;      // then time to read it
+    static constexpr double ScrollFrom = 0.45;          // share of the story's time before the summary starts to move
+    static constexpr double TailSeconds = 3.0;          // the end of the summary stays still before the next story
+    static constexpr double MaxScrollSpeed = 12.0;      // DIPs a second, slow enough to keep reading
+    static constexpr size_t MaxSummaryLines = 40;
+    static constexpr float EdgeAlpha = 0.35f;           // a line half out of view, so it is clear there is more
     static constexpr size_t MaxWarnings = 2;
     static constexpr float WarningRow = 32.f;
     static constexpr float TagBaseline = 22.f;     // the outlet, under the header or the warnings
@@ -37,6 +43,11 @@ namespace View::Quiet
         double Shown = 0; // seconds on screen so far
         float Alpha = 1.f;
         bool Leaving = false;
+
+        // The wrapped story, kept until the story or the width changes.
+        std::wstring WrappedTitle;
+        float WrappedWidth = 0;
+        std::vector<std::wstring> TitleLines, SummaryLines;
     };
 
     static StoryState s_Story[2];
@@ -47,10 +58,26 @@ namespace View::Quiet
             state.Leaving = true;
     }
 
-    static double StorySeconds(const Headline& story)
+    // Reading time; a summary that scrolls `overflow` DIPs gets longer, so it never moves too fast.
+    static double StorySeconds(const Headline& story, float overflow)
     {
         const double chars = static_cast<double>(story.Title.size() + story.Summary.size());
-        return std::clamp(BaseSeconds + chars * SecondsPerChar, MinStorySeconds, MaxStorySeconds);
+        const double read = BaseSeconds + chars * SecondsPerChar;
+        if (overflow <= 0.f)
+            return std::clamp(read, MinStorySeconds, MaxStorySeconds);
+        const double scrolling = (overflow / MaxScrollSpeed + TailSeconds) / (1.0 - ScrollFrom);
+        return std::clamp(std::max(read, scrolling), MinStorySeconds, MaxLongStorySeconds);
+    }
+
+    // How far the summary has moved up: still, then an eased glide, then still at the end.
+    static float ScrollOffset(double shown, double seconds, float overflow)
+    {
+        if (overflow <= 0.f)
+            return 0.f;
+        const double start = seconds * ScrollFrom;
+        const double end = seconds - TailSeconds;
+        const double t = std::clamp((shown - start) / std::max(1.0, end - start), 0.0, 1.0);
+        return overflow * static_cast<float>(t * t * (3.0 - 2.0 * t));
     }
 
     // Word-wraps into at most `maxLines`; the last line keeps the rest and trims with an ellipsis.
@@ -129,9 +156,26 @@ namespace View::Quiet
             return;
         }
 
-        // The story stays its turn, fades out, and the next one fades in.
         const Headline& story = stories[state.Index];
-        const double seconds = StorySeconds(story);
+        const float width = right - left;
+        if (state.WrappedTitle != story.Title || state.WrappedWidth != width)
+        {
+            state.WrappedTitle = story.Title;
+            state.WrappedWidth = width;
+            state.TitleLines = Wrap(Font::HeroCount, story.Title, width, HeadlineLines);
+            state.SummaryLines = story.Summary.empty() ? std::vector<std::wstring>{} : Wrap(Font::HeroText, story.Summary, width, MaxSummaryLines);
+        }
+
+        // The summary area: whatever is left under the headline. A longer summary scrolls up through it.
+        const float titleLines = static_cast<float>(std::max<size_t>(state.TitleLines.size(), 1));
+        const float summaryTop = top + HeadlineBaseline + HeadlineLine * (titleLines - 1.f) + SummaryGap;
+        const float lastBaseline = panel.bottom - BottomPad;
+        const size_t fits = summaryTop <= lastBaseline ? static_cast<size_t>((lastBaseline - summaryTop) / SummaryLine) + 1 : 0;
+        const float overflow = state.SummaryLines.size() > fits && fits > 0 ? (state.SummaryLines.size() - fits) * SummaryLine : 0.f;
+        const float summaryBottom = summaryTop + SummaryLine * (fits > 0 ? fits - 1 : 0); // the last line that fits
+
+        // The story stays its turn, fades out, and the next one fades in.
+        const double seconds = StorySeconds(story, overflow);
         state.Shown += Core::g_Status.DeltaTime;
         if (state.Shown >= seconds && stories.size() > 1)
             state.Leaving = true;
@@ -144,27 +188,35 @@ namespace View::Quiet
         }
         const float alpha = state.Alpha;
 
-        const float width = right - left;
         Core::Text(Font::HeroLabel, Lang::Upper(story.Source), left, top + TagBaseline, Core::Color(style.Info, alpha), Align::Left, width, 2.f);
 
         float baseline = top + HeadlineBaseline;
-        for (const std::wstring& line : Wrap(Font::HeroCount, story.Title, width, HeadlineLines))
+        for (const std::wstring& line : state.TitleLines)
         {
             Core::Text(Font::HeroCount, line, left, baseline, Core::Color(style.Text, alpha), Align::Left, width);
             baseline += HeadlineLine;
         }
 
-        const float summaryTop = baseline - HeadlineLine + SummaryGap;
-        const float lastBaseline = panel.bottom - BottomPad;
-        if (!story.Summary.empty() && summaryTop <= lastBaseline)
+        if (fits > 0 && !state.SummaryLines.empty())
         {
-            const size_t lines = static_cast<size_t>((lastBaseline - summaryTop) / SummaryLine) + 1;
-            float y = summaryTop;
-            for (const std::wstring& line : Wrap(Font::HeroText, story.Summary, width, lines))
+            // Where text is hidden (below at first, above once it has moved), the edge line fades.
+            const float scroll = ScrollOffset(state.Shown, seconds, overflow);
+            const bool moreAbove = scroll > 0.5f;
+            const bool moreBelow = scroll < overflow - 0.5f;
+            Core::PushClip({left, summaryTop - SummaryLine + 5.f, right, std::min(summaryBottom + 7.f, panel.bottom - ProgressInset - 1.f)});
+            float y = summaryTop - scroll;
+            for (const std::wstring& line : state.SummaryLines)
             {
-                Core::Text(Font::HeroText, line, left, y, Core::Color(style.TextSoft, alpha), Align::Left, width);
+                float edge = 1.f;
+                if (moreBelow)
+                    edge = std::min(edge, EdgeAlpha + (1.f - EdgeAlpha) * (summaryBottom - y) / SummaryLine);
+                if (moreAbove)
+                    edge = std::min(edge, EdgeAlpha + (1.f - EdgeAlpha) * (y - summaryTop) / SummaryLine);
+                if (edge > 0.f)
+                    Core::Text(Font::HeroText, line, left, y, Core::Color(style.TextSoft, alpha * std::min(edge, 1.f)), Align::Left, width);
                 y += SummaryLine;
             }
+            Core::PopClip();
         }
 
         if (stories.size() > 1)
