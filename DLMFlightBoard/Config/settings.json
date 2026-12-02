@@ -65,8 +65,9 @@
     "language": "en",          // "en", "fr", or "alternate" (switches with a cross-fade); the debug panel can override it
     "languageSeconds": 60,     // how long each language stays up when alternating
     // Night screen: a dim clock and the next departure, only between "from" and "to", while
-    // nothing is flying and the next departure is more than wakeBeforeMin away.
-    "night": { "enabled": true, "from": "21:00", "to": "05:00", "afterLastFlightMin": 30, "wakeBeforeMin": 90 }
+    // nothing is flying and the next departure is more than wakeBeforeMin away. After a flight lands
+    // or leaves the board stays up afterLastFlightMin, then goes back to the quiet screen.
+    "night": { "enabled": true, "from": "21:00", "to": "05:00", "afterLastFlightMin": 10, "wakeBeforeMin": 90 }
   },
 
   // CP24-style ticker along the bottom: closures and incidents on the roads home (Ontario 511),

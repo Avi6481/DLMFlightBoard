@@ -130,7 +130,7 @@ namespace Config
         // Night screen: a dim clock + next departure while nothing is flying and nothing leaves soon.
         bool NightEnabled = true;
         double NightWakeBeforeMin = 90;                  // full board this long before the next departure
-        double NightAfterLastMin = 30;                   // ...and for this long after a flight lands or leaves
+        double NightAfterLastMin = 10;                   // ...and for this long after a flight lands or leaves
         int NightFromMin = 21 * 60, NightToMin = 5 * 60; // night screen only between these times
         // extras (all free)
         bool WeatherAlerts = true;  // Environment Canada alerts covering the mine / destinations
